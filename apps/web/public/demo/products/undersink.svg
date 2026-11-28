@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+  <rect width="600" height="600" fill="#F8FBFF"/>
+  <circle cx="300" cy="290" r="215" fill="#0A12A1" opacity="0.09"/>
+  <g transform="translate(155,115)">
+    <rect x="15" y="45" width="165" height="315" rx="26" fill="#FFFFFF" stroke="#94B5DE" stroke-width="5"/>
+    <rect x="42" y="85" width="110" height="90" rx="14" fill="#0A12A1"/>
+    <path d="M97 104C97 104 79 124 79 136C79 145.9 87.1 154 97 154C106.9 154 115 145.9 115 136C115 124 97 104 97 104Z" fill="#38BDF8"/>
+    <rect x="200" y="115" width="90" height="245" rx="42" fill="#FFFFFF" stroke="#94B5DE" stroke-width="4"/>
+    <path d="M245 115V55C245 30 272 20 285 45" fill="none" stroke="#64748B" stroke-width="10" stroke-linecap="round"/>
+  </g>
+  <text x="300" y="545" text-anchor="middle" font-family="Arial, sans-serif" font-weight="700" font-size="22" fill="#0F1740">Under-Sink Compact RO</text>
+</svg>

@@ -1,27 +1,23 @@
 {
-  "name": "aquacare",
+  "name": "aquacare-monorepo",
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "eslint"
-  },
-  "dependencies": {
-    "next": "16.4.6",
-    "react": "19.3.0",
-    "react-dom": "19.3.0"
-  },
-  "devDependencies": {
-    "@tailwindcss/turbopack": "4.3.3",
-    "@types/node": "^20",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
-    "eslint": "^9",
-    "eslint-config-next": "16.4.6",
-    "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "dev": "pnpm --parallel --filter \"./apps/*\" dev",
+    "dev:web": "pnpm --filter @aquacare/web dev",
+    "dev:admin": "pnpm --filter @aquacare/admin dev",
+    "build": "pnpm build:web && pnpm build:admin",
+    "build:web": "pnpm --filter @aquacare/web build",
+    "build:admin": "pnpm --filter @aquacare/admin build",
+    "lint": "pnpm -r lint",
+    "typecheck": "pnpm -r typecheck",
+    "db:generate": "pnpm --filter @aquacare/db db:generate",
+    "db:migrate": "pnpm --filter @aquacare/db db:migrate",
+    "db:migrate:deploy": "pnpm --filter @aquacare/db db:migrate:deploy",
+    "db:push": "pnpm --filter @aquacare/db db:push",
+    "db:studio": "pnpm --filter @aquacare/db db:studio",
+    "start:web": "pnpm --filter @aquacare/web start",
+    "start:admin": "pnpm --filter @aquacare/admin start"
   },
   "packageManager": "pnpm@10.14.0"
 }

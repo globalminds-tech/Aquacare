@@ -1,0 +1,358 @@
+"use client";
+
+import * as React from "react";
+import { FileText, HelpCircle, Image as ImageIcon, Plus, Trash2, Video } from "lucide-react";
+import { Button } from "@aquacare/ui/components/ui/button";
+import { Input } from "@aquacare/ui/components/ui/input";
+import { Label } from "@aquacare/ui/components/ui/label";
+import { Textarea } from "@aquacare/ui/components/ui/textarea";
+import { Badge } from "@aquacare/ui/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@aquacare/ui/components/ui/card";
+import { ImageUploader } from "@/components/image-uploader";
+
+type BannerRow = {
+  id: string;
+  title: string;
+  subtitle: string | null;
+  imageUrl: string;
+  ctaText: string | null;
+  ctaUrl: string | null;
+  sortOrder: number;
+  isActive: boolean;
+};
+
+type TestimonialRow = {
+  id: string;
+  platform: "INSTAGRAM" | "YOUTUBE" | "TEXT";
+  embedUrl: string | null;
+  authorName: string;
+  authorRole: string | null;
+  rating: number;
+  quote: string | null;
+  thumbnailUrl: string | null;
+  sortOrder: number;
+};
+
+type CmsPageRow = {
+  id: string;
+  slug: string;
+  title: string;
+  content: string;
+};
+
+type FaqRow = {
+  id: string;
+  category: string;
+  question: string;
+  answer: string;
+};
+
+export function CmsManager({
+  initialBanners,
+  initialTestimonials,
+  initialPages,
+  initialFaqs,
+}: {
+  initialBanners: BannerRow[];
+  initialTestimonials: TestimonialRow[];
+  initialPages: CmsPageRow[];
+  initialFaqs: FaqRow[];
+}) {
+  const [banners, setBanners] = React.useState(initialBanners);
+  const [testimonials, setTestimonials] = React.useState(initialTestimonials);
+  const [pages, setPages] = React.useState(initialPages);
+  const [faqs, setFaqs] = React.useState(initialFaqs);
+  const [tab, setTab] = React.useState<"banners" | "testimonials" | "pages" | "faqs">("banners");
+
+  // Banner form
+  const [bTitle, setBTitle] = React.useState("");
+  const [bSub, setBSub] = React.useState("");
+  const [bImg, setBImg] = React.useState("/demo/banners/hero-1.svg");
+  const [bCta, setBCta] = React.useState("Shop Now");
+  const [bUrl, setBUrl] = React.useState("/shop");
+
+  // Testimonial form
+  const [tUrl, setTUrl] = React.useState("");
+  const [tAuthor, setTAuthor] = React.useState("");
+  const [tRole, setTRole] = React.useState("");
+  const [tQuote, setTQuote] = React.useState("");
+  const [tThumb, setTThumb] = React.useState("");
+
+  // CMS Page edit
+  const [selectedSlug, setSelectedSlug] = React.useState(initialPages[0]?.slug || "about");
+  const currentPage = pages.find((p) => p.slug === selectedSlug);
+  const [pTitle, setPTitle] = React.useState(currentPage?.title || "");
+  const [pContent, setPContent] = React.useState(currentPage?.content || "");
+
+  // FAQ form
+  const [fCat, setFCat] = React.useState("General");
+  const [fQ, setFQ] = React.useState("");
+  const [fA, setFA] = React.useState("");
+
+  function selectCmsPage(pg: CmsPageRow) {
+    setSelectedSlug(pg.slug);
+    setPTitle(pg.title);
+    setPContent(pg.content);
+  }
+
+  async function refresh() {
+    const res = await fetch("/api/cms");
+    const d = await res.json();
+    if (d.banners) setBanners(d.banners);
+    if (d.testimonials) setTestimonials(d.testimonials);
+    if (d.pages) setPages(d.pages);
+    if (d.faqs) setFaqs(d.faqs);
+  }
+
+  async function addBanner(e: React.FormEvent) {
+    e.preventDefault();
+    await fetch("/api/cms", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        section: "banner",
+        title: bTitle,
+        subtitle: bSub,
+        imageUrl: bImg,
+        ctaText: bCta,
+        ctaUrl: bUrl,
+        sortOrder: banners.length + 1,
+      }),
+    });
+    setBTitle("");
+    await refresh();
+  }
+
+  async function addTestimonial(e: React.FormEvent) {
+    e.preventDefault();
+    await fetch("/api/cms", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        section: "testimonial",
+        embedUrl: tUrl || null,
+        authorName: tAuthor,
+        authorRole: tRole || null,
+        quote: tQuote || null,
+        thumbnailUrl: tThumb || null,
+        sortOrder: testimonials.length + 1,
+      }),
+    });
+    setTUrl("");
+    setTAuthor("");
+    setTQuote("");
+    await refresh();
+  }
+
+  async function savePage(e: React.FormEvent) {
+    e.preventDefault();
+    await fetch("/api/cms", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        section: "page",
+        slug: selectedSlug,
+        title: pTitle,
+        content: pContent,
+      }),
+    });
+    await refresh();
+    alert("CMS Page saved!");
+  }
+
+  async function addFaq(e: React.FormEvent) {
+    e.preventDefault();
+    await fetch("/api/cms", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ section: "faq", category: fCat, question: fQ, answer: fA }),
+    });
+    setFQ("");
+    setFA("");
+    await refresh();
+  }
+
+  async function del(section: string, id: string) {
+    await fetch(`/api/cms?section=${section}&id=${id}`, { method: "DELETE" });
+    await refresh();
+  }
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight">CMS, Hero Banners & Video Reels</h1>
+        <p className="text-sm text-muted-foreground">
+          Manage homepage carousel slides, Instagram Reels / YouTube Shorts testimonials, policy pages & FAQs.
+        </p>
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        {[
+          { key: "banners", label: "Hero Banners", icon: ImageIcon },
+          { key: "testimonials", label: "Video Reels & Testimonials", icon: Video },
+          { key: "pages", label: "Static & Policy Pages", icon: FileText },
+          { key: "faqs", label: "FAQs", icon: HelpCircle },
+        ].map((t) => {
+          const Icon = t.icon;
+          return (
+            <Button
+              key={t.key}
+              variant={tab === t.key ? "default" : "outline"}
+              onClick={() => setTab(t.key as typeof tab)}
+              className="gap-1.5"
+            >
+              <Icon className="size-4" />
+              {t.label}
+            </Button>
+          );
+        })}
+      </div>
+
+      {tab === "banners" && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <Card>
+            <CardHeader><CardTitle className="text-base">Add Hero Slide</CardTitle></CardHeader>
+            <CardContent>
+              <form onSubmit={addBanner} className="space-y-3">
+                <Input required placeholder="Slide Title" value={bTitle} onChange={(e) => setBTitle(e.target.value)} />
+                <Input placeholder="Subtitle" value={bSub} onChange={(e) => setBSub(e.target.value)} />
+                <ImageUploader value={bImg} onChange={setBImg} folder="banners" />
+                <div className="grid grid-cols-2 gap-2">
+                  <Input placeholder="CTA Label" value={bCta} onChange={(e) => setBCta(e.target.value)} />
+                  <Input placeholder="CTA Link (/shop)" value={bUrl} onChange={(e) => setBUrl(e.target.value)} />
+                </div>
+                <Button type="submit" className="gap-1"><Plus className="size-4" /> Add Banner</Button>
+              </form>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader><CardTitle className="text-base">Active Carousel Slides</CardTitle></CardHeader>
+            <CardContent className="space-y-3">
+              {banners.map((b) => (
+                <div key={b.id} className="flex items-center justify-between gap-3 rounded-xl border border-border p-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <img src={b.imageUrl} alt={b.title} className="h-12 w-20 rounded-lg object-cover border border-border" />
+                    <div className="min-w-0">
+                      <p className="font-semibold text-sm truncate">{b.title}</p>
+                      <p className="text-xs text-muted-foreground truncate">{b.ctaUrl}</p>
+                    </div>
+                  </div>
+                  <Button variant="ghost" size="icon-xs" onClick={() => del("banner", b.id)}>
+                    <Trash2 className="size-4 text-destructive" />
+                  </Button>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {tab === "testimonials" && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <Card>
+            <CardHeader><CardTitle className="text-base">Add Reel / Short / Text Review</CardTitle></CardHeader>
+            <CardContent>
+              <form onSubmit={addTestimonial} className="space-y-3">
+                <Input
+                  placeholder="Instagram Reel or YouTube Shorts URL (auto-detected, optional)"
+                  value={tUrl}
+                  onChange={(e) => setTUrl(e.target.value)}
+                />
+                <div className="grid grid-cols-2 gap-2">
+                  <Input required placeholder="Customer Name" value={tAuthor} onChange={(e) => setTAuthor(e.target.value)} />
+                  <Input placeholder="City / Purifier Owned" value={tRole} onChange={(e) => setTRole(e.target.value)} />
+                </div>
+                <Textarea placeholder="Customer quote..." value={tQuote} onChange={(e) => setTQuote(e.target.value)} />
+                <ImageUploader value={tThumb} onChange={setTThumb} folder="testimonials" placeholder="Thumbnail URL (optional)" />
+                <Button type="submit" className="gap-1"><Plus className="size-4" /> Add Testimonial</Button>
+              </form>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader><CardTitle className="text-base">Published Reels & Reviews</CardTitle></CardHeader>
+            <CardContent className="space-y-2.5">
+              {testimonials.map((t) => (
+                <div key={t.id} className="flex items-center justify-between gap-3 rounded-xl border border-border p-3 text-sm">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <Badge variant="aqua">{t.platform}</Badge>
+                      <span className="font-semibold">{t.authorName}</span>
+                    </div>
+                    <p className="text-xs text-muted-foreground truncate mt-1">{t.embedUrl || t.quote}</p>
+                  </div>
+                  <Button variant="ghost" size="icon-xs" onClick={() => del("testimonial", t.id)}>
+                    <Trash2 className="size-4 text-destructive" />
+                  </Button>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {tab === "pages" && (
+        <Card>
+          <CardContent className="p-5 space-y-4">
+            <div className="flex flex-wrap gap-2">
+              {pages.map((p) => (
+                <Button
+                  key={p.slug}
+                  size="sm"
+                  variant={selectedSlug === p.slug ? "default" : "outline"}
+                  onClick={() => selectCmsPage(p)}
+                >
+                  /{p.slug}
+                </Button>
+              ))}
+            </div>
+            <form onSubmit={savePage} className="space-y-3">
+              <div className="space-y-1">
+                <Label>Page Title</Label>
+                <Input value={pTitle} onChange={(e) => setPTitle(e.target.value)} />
+              </div>
+              <div className="space-y-1">
+                <Label>Page Content</Label>
+                <Textarea rows={8} value={pContent} onChange={(e) => setPContent(e.target.value)} />
+              </div>
+              <Button type="submit">Save Page</Button>
+            </form>
+          </CardContent>
+        </Card>
+      )}
+
+      {tab === "faqs" && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <Card>
+            <CardHeader><CardTitle className="text-base">Add FAQ</CardTitle></CardHeader>
+            <CardContent>
+              <form onSubmit={addFaq} className="space-y-3">
+                <Input placeholder="Category" value={fCat} onChange={(e) => setFCat(e.target.value)} />
+                <Input required placeholder="Question" value={fQ} onChange={(e) => setFQ(e.target.value)} />
+                <Textarea required placeholder="Answer" value={fA} onChange={(e) => setFA(e.target.value)} />
+                <Button type="submit" className="gap-1"><Plus className="size-4" /> Add FAQ</Button>
+              </form>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader><CardTitle className="text-base">All FAQs</CardTitle></CardHeader>
+            <CardContent className="space-y-2.5">
+              {faqs.map((f) => (
+                <div key={f.id} className="flex items-start justify-between gap-2 rounded-xl border border-border p-3 text-sm">
+                  <div>
+                    <p className="font-semibold">{f.question}</p>
+                    <p className="text-xs text-muted-foreground mt-1">{f.answer}</p>
+                  </div>
+                  <Button variant="ghost" size="icon-xs" onClick={() => del("faq", f.id)}>
+                    <Trash2 className="size-4 text-destructive" />
+                  </Button>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        </div>
+      )}
+    </div>
+  );
+}

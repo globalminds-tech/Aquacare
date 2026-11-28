@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+  <rect width="600" height="600" fill="#F8FBFF"/>
+  <circle cx="300" cy="290" r="210" fill="#0EA5E9" opacity="0.09"/>
+  <g transform="translate(115,175)">
+    <rect x="45" y="45" width="210" height="145" rx="24" fill="#0A12A1" stroke="#01127E" stroke-width="5"/>
+    <line x1="85" y1="68" x2="215" y2="68" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.35"/>
+    <line x1="85" y1="95" x2="215" y2="95" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.35"/>
+    <line x1="85" y1="122" x2="215" y2="122" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.35"/>
+    <line x1="85" y1="149" x2="215" y2="149" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.35"/>
+    <rect x="255" y="65" width="75" height="105" rx="14" fill="#1E293B"/>
+    <circle cx="292" cy="117" r="24" fill="#0EA5E9"/>
+    <rect x="115" y="10" width="50" height="36" rx="8" fill="#01127E"/>
+    <rect x="75" y="190" width="160" height="22" rx="8" fill="#334155"/>
+  </g>
+  <text x="300" y="545" text-anchor="middle" font-family="Arial, sans-serif" font-weight="700" font-size="22" fill="#0F1740">Booster Pump & Spares</text>
+</svg>

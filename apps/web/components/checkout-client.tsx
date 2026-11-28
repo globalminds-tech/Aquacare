@@ -1,0 +1,293 @@
+"use client";
+
+import * as React from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { CreditCard, Lock, ShieldCheck, Truck } from "lucide-react";
+import { formatINR } from "@aquacare/ui/lib/format";
+import { Button } from "@aquacare/ui/components/ui/button";
+import { Input } from "@aquacare/ui/components/ui/input";
+import { Label } from "@aquacare/ui/components/ui/label";
+import { useStorefront } from "@/components/storefront-context";
+
+export function CheckoutClient() {
+  const router = useRouter();
+  const sp = useSearchParams();
+  const { cartItems, cartSubtotal, refreshCart, showToast } = useStorefront();
+
+  const [fullName, setFullName] = React.useState("");
+  const [email, setEmail] = React.useState("");
+  const [phone, setPhone] = React.useState("");
+  const [line1, setLine1] = React.useState("");
+  const [line2, setLine2] = React.useState("");
+  const [city, setCity] = React.useState("");
+  const [state, setState] = React.useState("");
+  const [pincode, setPincode] = React.useState("");
+  const [shippingMethod, setShippingMethod] = React.useState<"standard" | "express">("standard");
+  const [paymentMethod, setPaymentMethod] = React.useState<"RAZORPAY" | "COD">("RAZORPAY");
+  const [couponCode, setCouponCode] = React.useState(sp.get("coupon") || "");
+  const [couponDiscount, setCouponDiscount] = React.useState(0);
+  const [submitting, setSubmitting] = React.useState(false);
+
+  const [testModal, setTestModal] = React.useState<{
+    orderId: string;
+    orderNumber: string;
+    razorpayOrderId: string;
+    amount: number;
+  } | null>(null);
+
+  React.useEffect(() => {
+    if (couponCode && cartSubtotal > 0) {
+      fetch("/api/coupons/validate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: couponCode, subtotal: cartSubtotal }),
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (d?.valid) setCouponDiscount(d.discount);
+        })
+        .catch(() => {});
+    }
+  }, [couponCode, cartSubtotal]);
+
+  const shippingFee = shippingMethod === "express" ? 249 : cartSubtotal >= 999 ? 0 : 99;
+  const grandTotal = Math.max(0, cartSubtotal - couponDiscount + shippingFee);
+  const includedGst = Math.round((grandTotal * 18) / 118);
+
+  async function placeOrder(e: React.FormEvent) {
+    e.preventDefault();
+    if (cartItems.length === 0) {
+      showToast("Your cart is empty", "error");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fullName,
+          email,
+          phone,
+          line1,
+          line2,
+          city,
+          state,
+          pincode,
+          shippingMethod,
+          paymentMethod,
+          couponCode: couponCode || null,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || "Checkout failed", "error");
+        return;
+      }
+
+      if (paymentMethod === "COD") {
+        await refreshCart();
+        router.push(`/orders/${data.orderNumber}`);
+        return;
+      }
+
+      if (data.simulatedTestMode || !data.razorpayKeyId) {
+        setTestModal({
+          orderId: data.orderId,
+          orderNumber: data.orderNumber,
+          razorpayOrderId: data.razorpayOrderId,
+          amount: data.grandTotal,
+        });
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function completeSimulatedRazorpay() {
+    if (!testModal) return;
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/payments/razorpay/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          orderId: testModal.orderId,
+          razorpay_order_id: testModal.razorpayOrderId,
+          razorpay_payment_id: `pay_test_${Date.now()}`,
+          simulated: true,
+        }),
+      });
+      const d = await res.json();
+      if (res.ok) {
+        await refreshCart();
+        router.push(`/orders/${d.orderNumber}`);
+      } else {
+        showToast(d.error || "Payment verification failed", "error");
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 w-full space-y-6">
+      <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">Secure Checkout</h1>
+
+      <form onSubmit={placeOrder} className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="lg:col-span-7 space-y-6">
+          <div className="aqua-card p-6 space-y-4">
+            <h2 className="text-lg font-extrabold flex items-center gap-2">
+              <Truck className="size-5 text-primary" />
+              Delivery &amp; Installation Address
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <Label>Full Name</Label>
+                <Input required value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Priya Sharma" />
+              </div>
+              <div className="space-y-1">
+                <Label>Email (for GST Invoice)</Label>
+                <Input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" />
+              </div>
+              <div className="space-y-1">
+                <Label>Mobile Number</Label>
+                <Input required value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+91 98401 12233" />
+              </div>
+              <div className="space-y-1">
+                <Label>PIN Code</Label>
+                <Input required value={pincode} onChange={(e) => setPincode(e.target.value)} placeholder="600088" />
+              </div>
+              <div className="space-y-1 sm:col-span-2">
+                <Label>Address Line 1</Label>
+                <Input required value={line1} onChange={(e) => setLine1(e.target.value)} placeholder="House / Flat No, Street" />
+              </div>
+              <div className="space-y-1 sm:col-span-2">
+                <Label>Landmark / Line 2 (Optional)</Label>
+                <Input value={line2} onChange={(e) => setLine2(e.target.value)} />
+              </div>
+              <div className="space-y-1">
+                <Label>City</Label>
+                <Input required value={city} onChange={(e) => setCity(e.target.value)} placeholder="Chennai" />
+              </div>
+              <div className="space-y-1">
+                <Label>State</Label>
+                <Input required value={state} onChange={(e) => setState(e.target.value)} placeholder="Tamil Nadu" />
+              </div>
+            </div>
+          </div>
+
+          <div className="aqua-card p-6 space-y-4">
+            <h2 className="text-lg font-extrabold">Shipping &amp; Payment Method</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+              <label className={`rounded-xl border p-3.5 cursor-pointer ${shippingMethod === "standard" ? "border-primary bg-secondary/60" : "border-border"}`}>
+                <input type="radio" name="ship" checked={shippingMethod === "standard"} onChange={() => setShippingMethod("standard")} className="mr-2" />
+                <span className="font-bold">Standard Delivery</span>
+                <p className="text-xs text-muted-foreground mt-1">2–5 days · {cartSubtotal >= 999 ? "FREE" : "₹99"}</p>
+              </label>
+              <label className={`rounded-xl border p-3.5 cursor-pointer ${shippingMethod === "express" ? "border-primary bg-secondary/60" : "border-border"}`}>
+                <input type="radio" name="ship" checked={shippingMethod === "express"} onChange={() => setShippingMethod("express")} className="mr-2" />
+                <span className="font-bold">Express Priority</span>
+                <p className="text-xs text-muted-foreground mt-1">1–2 days · ₹249</p>
+              </label>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm pt-2">
+              <label className={`rounded-xl border p-3.5 cursor-pointer ${paymentMethod === "RAZORPAY" ? "border-primary bg-secondary/60" : "border-border"}`}>
+                <input type="radio" name="pay" checked={paymentMethod === "RAZORPAY"} onChange={() => setPaymentMethod("RAZORPAY")} className="mr-2" />
+                <span className="font-bold inline-flex items-center gap-1.5"><CreditCard className="size-4 text-primary" /> Razorpay (UPI / Card)</span>
+                <p className="text-xs text-muted-foreground mt-1">Test Mode Gateway</p>
+              </label>
+              <label className={`rounded-xl border p-3.5 cursor-pointer ${paymentMethod === "COD" ? "border-primary bg-secondary/60" : "border-border"}`}>
+                <input type="radio" name="pay" checked={paymentMethod === "COD"} onChange={() => setPaymentMethod("COD")} className="mr-2" />
+                <span className="font-bold">Cash on Delivery (COD)</span>
+                <p className="text-xs text-muted-foreground mt-1">Pay at doorstep delivery</p>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div className="lg:col-span-5 aqua-card p-6 space-y-4 sticky top-24">
+          <h2 className="text-lg font-extrabold">Order Summary ({cartItems.length} items)</h2>
+          <div className="space-y-2.5 max-h-60 overflow-y-auto pr-1">
+            {cartItems.map((i) => (
+              <div key={i.id} className="flex items-center justify-between gap-2 text-xs">
+                <span className="truncate font-medium">
+                  {i.quantity}× {i.name}
+                </span>
+                <span className="font-bold shrink-0">{formatINR(i.lineTotal)}</span>
+              </div>
+            ))}
+          </div>
+
+          <div className="flex gap-2 pt-2 border-t border-border">
+            <Input
+              placeholder="Coupon code"
+              value={couponCode}
+              onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+              className="font-mono text-xs uppercase"
+            />
+          </div>
+
+          <div className="space-y-1.5 text-sm border-t border-border pt-3">
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Subtotal</span>
+              <span>{formatINR(cartSubtotal)}</span>
+            </div>
+            {couponDiscount > 0 && (
+              <div className="flex justify-between text-success">
+                <span>Coupon Discount</span>
+                <span>-{formatINR(couponDiscount)}</span>
+              </div>
+            )}
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Shipping</span>
+              <span>{shippingFee === 0 ? "FREE" : formatINR(shippingFee)}</span>
+            </div>
+            <div className="flex justify-between text-xs text-muted-foreground">
+              <span>Included GST (18%)</span>
+              <span>{formatINR(includedGst)}</span>
+            </div>
+            <div className="flex justify-between text-xl font-extrabold text-primary pt-2 border-t border-border">
+              <span>Total</span>
+              <span>{formatINR(grandTotal)}</span>
+            </div>
+          </div>
+
+          <Button
+            type="submit"
+            disabled={submitting || cartItems.length === 0}
+            className="w-full h-12 rounded-full font-bold bg-success hover:bg-[#258220] gap-2"
+          >
+            <Lock className="size-4" />
+            {submitting ? "Placing Order..." : paymentMethod === "COD" ? "Place COD Order" : "Pay & Confirm Order"}
+          </Button>
+          <p className="text-[11px] text-center text-muted-foreground flex items-center justify-center gap-1">
+            <ShieldCheck className="size-3.5 text-success" />
+            Stock is reserved &amp; validated transactionally
+          </p>
+        </div>
+      </form>
+
+      {testModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl space-y-4 border border-border">
+            <div className="flex items-center justify-between border-b border-border pb-3">
+              <div>
+                <p className="text-xs font-bold uppercase text-primary">Razorpay Test Checkout</p>
+                <p className="font-mono text-sm font-bold">{testModal.orderNumber}</p>
+              </div>
+              <span className="text-xl font-extrabold text-primary">{formatINR(testModal.amount)}</span>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Razorpay Test Mode Gateway: Click below to authorize test payment and confirm stock deduction.
+            </p>
+            <Button onClick={completeSimulatedRazorpay} disabled={submitting} className="w-full h-11 rounded-full bg-success hover:bg-[#258220]">
+              {submitting ? "Verifying..." : "Simulate Successful Razorpay Payment"}
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

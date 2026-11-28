@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+  <rect width="600" height="600" fill="#F8FBFF"/>
+  <circle cx="300" cy="300" r="220" fill="#0EA5E9" opacity="0.08"/>
+  <g transform="translate(130,115)">
+    <rect x="0" y="30" width="84" height="330" rx="18" fill="#FFFFFF" stroke="#B7CEEC" stroke-width="4"/>
+    <rect x="12" y="10" width="60" height="28" rx="8" fill="#0EA5E9"/>
+    <rect x="12" y="75" width="60" height="16" rx="4" fill="#EBF5FE"/>
+    <rect x="125" y="15" width="90" height="345" rx="20" fill="#E6F3FF" stroke="#8EBCE8" stroke-width="4"/>
+    <rect x="139" y="0" width="62" height="24" rx="8" fill="#0A12A1"/>
+    <rect x="143" y="80" width="54" height="190" rx="10" fill="#FFFFFF" opacity="0.7"/>
+    <rect x="255" y="35" width="84" height="325" rx="18" fill="#FFFFFF" stroke="#B7CEEC" stroke-width="4"/>
+    <rect x="267" y="15" width="60" height="28" rx="8" fill="#2F9E28"/>
+    <circle cx="297" cy="195" r="24" fill="#EBF5FE"/>
+    <path d="M297 178C297 178 283 194 283 203C283 210.7 289.3 217 297 217C304.7 217 311 210.7 311 203C311 194 297 178 297 178Z" fill="#0EA5E9"/>
+  </g>
+  <text x="300" y="545" text-anchor="middle" font-family="Arial, sans-serif" font-weight="700" font-size="22" fill="#0F1740">Genuine Filter Kit</text>
+</svg>

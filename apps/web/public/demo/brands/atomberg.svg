@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 140" width="320" height="140">
+  <rect width="320" height="140" rx="20" fill="#FFFFFF"/>
+  <circle cx="48" cy="70" r="24" fill="#0F1740" opacity="0.12"/>
+  <path d="M48 53C48 53 36 67 36 75C36 81.6 41.4 87 48 87C54.6 87 60 81.6 60 75C60 67 48 53 48 53Z" fill="#0F1740"/>
+  <text x="86" y="72" font-family="Arial, sans-serif" font-weight="800" font-size="26" fill="#0F1740">Atomberg</text>
+  <text x="86" y="96" font-family="Arial, sans-serif" font-weight="600" font-size="13" fill="#4A5578">Intellon RO</text>
+</svg>

@@ -1,36 +1,47 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# AquaCareShop.com — Water Purifiers E-Commerce Platform
 
-## Getting Started
+Production-grade pnpm monorepo for **Aqua Care Hi-Tech Systems**, an e-commerce platform dedicated exclusively to residential & commercial water purifiers (RO, UV, UF, Alkaline, Copper, Under-Sink, Commercial RO plants) plus genuine replacement filters, membranes, booster pumps & spares.
 
-First, run the development server:
+## Monorepo Structure
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+- `apps/web` (`@aquacare/web`, port `3000`): Public storefront, Flipkart-style catalog filters, brand pages, product detail with zoom & deduplicated 24h view counter, cart, Razorpay test mode + COD checkout, and customer account.
+- `apps/admin` (`@aquacare/admin`, port `3001`): Protected `ADMIN` console with KPI dashboard & Recharts analytics, product CRUD + CSV import/export, brand & category attribute builders, inventory & stock movement ledger, central pricing & price history, offers/flash sales/coupons, orders with GST PDF invoices & packing slips, CMS (banners, Instagram Reels / YouTube Shorts testimonials, pages, FAQs), reviews moderation, and admins/audit logs.
+- `packages/db` (`@aquacare/db`): Prisma 7 + Neon PostgreSQL schema, auth/session crypto, offer pricing engine, and transactional stock ledger helpers.
+- `packages/storage` (`@aquacare/storage`): Cloudflare R2 S3-compatible object storage client & presigned/upload helpers.
+- `packages/ui` (`@aquacare/ui`): Tailwind CSS v4 + shadcn (`base-nova`) design system tokens, typography, wave/droplet SVG motifs, and shared UI primitives.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Setup & Local Development
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. **Install dependencies**:
+   ```bash
+   pnpm install
+   ```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+2. **Configure environment variables**:
+   Copy `.env.example` to `.env` and fill in your Neon PostgreSQL and **Cloudflare R2** credentials (`AWS_ENDPOINT_URL_S3`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION="auto"`, `S3_BUCKET_NAME`, and optional `S3_PUBLIC_URL`).
 
-## Learn More
+3. **Push database schema, generate Prisma client & seed demo data**:
+   ```bash
+   pnpm --filter @aquacare/db db:push
+   pnpm --filter @aquacare/db db:generate
+   pnpm --filter @aquacare/db db:seed
+   ```
 
-To learn more about Next.js, take a look at the following resources:
+4. **Run both apps simultaneously**:
+   ```bash
+   pnpm dev
+   ```
+   - Public Storefront: `http://localhost:3000`
+   - Admin Portal: `http://localhost:3001` (also reachable via redirect at `http://localhost:3000/admin`)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+5. **Production Verification Commands**:
+   ```bash
+   pnpm -r typecheck
+   pnpm -r lint
+   pnpm build
+   ```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Demo Credentials
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **Admin**: `admin@aquacareshop.com` / `Admin@123`
+- **Customer**: `priya.sharma@example.com` / `Customer@123`
