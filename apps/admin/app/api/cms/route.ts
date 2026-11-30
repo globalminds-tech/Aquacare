@@ -9,6 +9,9 @@ function detectPlatform(url?: string | null): TestimonialPlatform {
   if (lower.includes("youtube.com") || lower.includes("youtu.be")) {
     return TestimonialPlatform.YOUTUBE;
   }
+  if (/\.(mp4|webm|mov|m4v)(\?|$)/.test(lower) || lower.includes("/reels/")) {
+    return TestimonialPlatform.VIDEO;
+  }
   return TestimonialPlatform.TEXT;
 }
 

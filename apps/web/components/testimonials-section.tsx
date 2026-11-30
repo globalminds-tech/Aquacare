@@ -6,7 +6,7 @@ import { Badge } from "@aquacare/ui/components/ui/badge";
 
 export type TestimonialItem = {
   id: string;
-  platform: "INSTAGRAM" | "YOUTUBE" | "TEXT";
+  platform: "INSTAGRAM" | "YOUTUBE" | "VIDEO" | "TEXT";
   embedUrl: string | null;
   authorName: string;
   authorRole: string | null;
@@ -15,6 +15,11 @@ export type TestimonialItem = {
   thumbnailUrl: string | null;
 };
 
+function isDirectVideoUrl(url: string | null): boolean {
+  if (!url) return false;
+  return /\.(mp4|webm|mov|m4v)(\?|$)/i.test(url) || url.includes("/reels/");
+}
+
 function getOfficialEmbedSrc(platform: TestimonialItem["platform"], url: string | null): string | null {
   if (!url) return null;
   if (platform === "YOUTUBE") {
@@ -22,7 +27,7 @@ function getOfficialEmbedSrc(platform: TestimonialItem["platform"], url: string 
     const watchMatch = url.match(/[?&]v=([a-zA-Z0-9_-]+)/);
     const youtuMatch = url.match(/youtu\.be\/([a-zA-Z0-9_-]+)/);
     const id = shortsMatch?.[1] || watchMatch?.[1] || youtuMatch?.[1];
-    if (id) return `https://www.youtube.com/embed/${id}?autoplay=1&rel=0`;
+    if (id) return `https://www.youtube.com/embed/${id}?autoplay=1&playsinline=1&rel=0`;
   }
   if (platform === "INSTAGRAM") {
     const clean = url.split("?")[0]!.replace(/\/+$/, "");
@@ -32,14 +37,10 @@ function getOfficialEmbedSrc(platform: TestimonialItem["platform"], url: string 
 }
 
 export function TestimonialsSection({ items }: { items: TestimonialItem[] }) {
-  const [activeVideo, setActiveVideo] = React.useState<TestimonialItem | null>(null);
+  const [playingInlineId, setPlayingInlineId] = React.useState<string | null>(null);
 
-  const reels = items.filter((i) => i.platform === "INSTAGRAM" || i.platform === "YOUTUBE");
+  const reels = items.filter((i) => i.platform !== "TEXT");
   const textReviews = items.filter((i) => i.platform === "TEXT");
-
-  const activeEmbedSrc = activeVideo
-    ? getOfficialEmbedSrc(activeVideo.platform, activeVideo.embedUrl)
-    : null;
 
   return (
     <section className="max-w-7xl mx-auto px-4 sm:px-6 py-12 space-y-10">
@@ -57,44 +58,118 @@ export function TestimonialsSection({ items }: { items: TestimonialItem[] }) {
         </p>
       </div>
 
-      {/* Video Reels Row (Vertical 9:16 cards, lazy-loaded modal embed) */}
+      {/* Video Reels Row (every reel plays directly inside its 9:16 card with no popup dialog) */}
       {reels.length > 0 && (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-          {reels.map((r) => (
-            <button
-              key={r.id}
-              type="button"
-              onClick={() => setActiveVideo(r)}
-              className="group relative aspect-[9/16] rounded-2xl overflow-hidden border border-border bg-primary-deep text-left shadow-md hover:-translate-y-1 transition-transform"
-            >
-              {r.thumbnailUrl ? (
-                <img
-                  src={r.thumbnailUrl}
-                  alt={r.authorName}
-                  loading="lazy"
-                  className="h-full w-full object-cover opacity-85 group-hover:scale-105 transition-transform"
-                />
-              ) : (
-                <div className="h-full w-full bg-gradient-to-br from-[#01127E] via-[#0A12A1] to-[#0EA5E9]" />
-              )}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-              <div className="absolute top-3 left-3">
-                <Badge variant={r.platform === "YOUTUBE" ? "destructive" : "aqua"}>
-                  {r.platform === "YOUTUBE" ? "YouTube Shorts" : "Instagram Reel"}
-                </Badge>
-              </div>
-              <div className="absolute inset-0 flex items-center justify-center">
-                <span className="flex size-14 items-center justify-center rounded-full bg-white/95 text-primary shadow-xl group-hover:scale-110 transition-transform">
-                  <Play className="size-6 fill-primary ml-0.5" />
-                </span>
-              </div>
-              <div className="absolute bottom-3 left-3 right-3 text-white space-y-1">
-                <p className="font-bold text-sm truncate">{r.authorName}</p>
-                {r.authorRole && <p className="text-[11px] text-sky-200 truncate">{r.authorRole}</p>}
-                {r.quote && <p className="text-xs text-white/90 line-clamp-2">{r.quote}</p>}
-              </div>
-            </button>
-          ))}
+          {reels.map((r) => {
+            const isDirectVideo = r.platform === "VIDEO" || isDirectVideoUrl(r.embedUrl);
+            const embedSrc = !isDirectVideo ? getOfficialEmbedSrc(r.platform, r.embedUrl) : null;
+            const isPlayingInline = playingInlineId === r.id;
+
+            if (isPlayingInline) {
+              return (
+                <div
+                  key={r.id}
+                  className="relative aspect-[9/16] rounded-2xl overflow-hidden border border-primary/40 bg-black shadow-lg flex flex-col"
+                >
+                  {r.platform === "INSTAGRAM" ? (
+                    <>
+                      <div className="flex items-center justify-between bg-zinc-950 px-2.5 py-1.5 text-[11px] text-white shrink-0">
+                        <span className="font-medium truncate">{r.authorName}</span>
+                        <button
+                          type="button"
+                          onClick={() => setPlayingInlineId(null)}
+                          aria-label="Close reel"
+                          className="flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-[11px] hover:bg-white/25"
+                        >
+                          <X className="size-3.5" />
+                          Close
+                        </button>
+                      </div>
+                      {embedSrc ? (
+                        <iframe
+                          src={embedSrc}
+                          title={r.authorName}
+                          className="flex-1 w-full border-0 bg-white"
+                          allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
+                          allowFullScreen
+                        />
+                      ) : null}
+                    </>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => setPlayingInlineId(null)}
+                        aria-label="Stop video"
+                        className="absolute right-2 top-2 z-20 rounded-full bg-black/70 p-1.5 text-white hover:bg-black"
+                      >
+                        <X className="size-4" />
+                      </button>
+                      {isDirectVideo && r.embedUrl ? (
+                        <video
+                          src={r.embedUrl}
+                          poster={r.thumbnailUrl || undefined}
+                          controls
+                          autoPlay
+                          playsInline
+                          className="h-full w-full object-cover bg-black"
+                        />
+                      ) : embedSrc ? (
+                        <iframe
+                          src={embedSrc}
+                          title={r.authorName}
+                          className="h-full w-full border-0"
+                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                          allowFullScreen
+                        />
+                      ) : null}
+                    </>
+                  )}
+                </div>
+              );
+            }
+
+            return (
+              <button
+                key={r.id}
+                type="button"
+                onClick={() => setPlayingInlineId(r.id)}
+                className="group relative aspect-[9/16] rounded-2xl overflow-hidden border border-border bg-primary-deep text-left shadow-md hover:-translate-y-1 transition-transform"
+              >
+                {r.thumbnailUrl ? (
+                  <img
+                    src={r.thumbnailUrl}
+                    alt={r.authorName}
+                    loading="lazy"
+                    className="h-full w-full object-cover opacity-85 group-hover:scale-105 transition-transform"
+                  />
+                ) : (
+                  <div className="h-full w-full bg-gradient-to-br from-[#01127E] via-[#0A12A1] to-[#0EA5E9]" />
+                )}
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+                <div className="absolute top-3 left-3">
+                  <Badge variant={r.platform === "YOUTUBE" ? "destructive" : "aqua"}>
+                    {r.platform === "YOUTUBE"
+                      ? "YouTube Shorts"
+                      : isDirectVideo
+                        ? "Customer Reel"
+                        : "Instagram Reel"}
+                  </Badge>
+                </div>
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <span className="flex size-14 items-center justify-center rounded-full bg-white/95 text-primary shadow-xl group-hover:scale-110 transition-transform">
+                    <Play className="size-6 fill-primary ml-0.5" />
+                  </span>
+                </div>
+                <div className="absolute bottom-3 left-3 right-3 text-white space-y-1">
+                  <p className="font-bold text-sm truncate">{r.authorName}</p>
+                  {r.authorRole && <p className="text-[11px] text-sky-200 truncate">{r.authorRole}</p>}
+                  {r.quote && <p className="text-xs text-white/90 line-clamp-2">{r.quote}</p>}
+                </div>
+              </button>
+            );
+          })}
         </div>
       )}
 
@@ -120,44 +195,6 @@ export function TestimonialsSection({ items }: { items: TestimonialItem[] }) {
               </div>
             </div>
           ))}
-        </div>
-      )}
-
-      {/* Lazy-Loaded Official Embed Modal */}
-      {activeVideo && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
-          onClick={() => setActiveVideo(null)}
-        >
-          <div
-            className="relative w-full max-w-sm rounded-3xl overflow-hidden bg-black border border-white/20 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              type="button"
-              onClick={() => setActiveVideo(null)}
-              aria-label="Close video"
-              className="absolute right-3 top-3 z-20 rounded-full bg-black/60 p-2 text-white hover:bg-black"
-            >
-              <X className="size-5" />
-            </button>
-            <div className="aspect-[9/16] w-full bg-black">
-              {activeEmbedSrc ? (
-                <iframe
-                  src={activeEmbedSrc}
-                  title={activeVideo.authorName}
-                  className="h-full w-full border-0"
-                  allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
-                  allowFullScreen
-                />
-              ) : (
-                <div className="p-8 text-white text-center flex flex-col items-center justify-center h-full">
-                  <p className="font-bold">{activeVideo.authorName}</p>
-                  <p className="text-sm mt-2">{activeVideo.quote}</p>
-                </div>
-              )}
-            </div>
-          </div>
         </div>
       )}
     </section>

@@ -87,6 +87,7 @@ enum ReviewStatus {
 enum TestimonialPlatform {
   INSTAGRAM
   YOUTUBE
+  VIDEO
   TEXT
 }
 

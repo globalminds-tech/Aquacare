@@ -45,6 +45,7 @@ async function ProductsContent() {
           sellingPrice: Number(p.sellingPrice),
           costPrice: Number(p.costPrice),
           taxPercent: Number(p.taxPercent),
+          avgRating: Number(p.avgRating),
         }))}
       />
     </AdminShell>
