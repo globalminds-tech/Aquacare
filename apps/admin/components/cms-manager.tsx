@@ -23,7 +23,7 @@ type BannerRow = {
 
 type TestimonialRow = {
   id: string;
-  platform: "INSTAGRAM" | "YOUTUBE" | "TEXT";
+  platform: "INSTAGRAM" | "YOUTUBE" | "VIDEO" | "TEXT";
   embedUrl: string | null;
   authorName: string;
   authorRole: string | null;
@@ -140,7 +140,9 @@ export function CmsManager({
     });
     setTUrl("");
     setTAuthor("");
+    setTRole("");
     setTQuote("");
+    setTThumb("");
     await refresh();
   }
 
@@ -254,10 +256,13 @@ export function CmsManager({
             <CardHeader><CardTitle className="text-base">Add Reel / Short / Text Review</CardTitle></CardHeader>
             <CardContent>
               <form onSubmit={addTestimonial} className="space-y-3">
-                <Input
-                  placeholder="Instagram Reel or YouTube Shorts URL (auto-detected, optional)"
+                <ImageUploader
                   value={tUrl}
-                  onChange={(e) => setTUrl(e.target.value)}
+                  onChange={setTUrl}
+                  folder="reels"
+                  mediaType="video"
+                  buttonLabel="Upload Video"
+                  placeholder="YouTube Shorts / Instagram Reel URL, or upload MP4/WebM video (max 50MB)"
                 />
                 <div className="grid grid-cols-2 gap-2">
                   <Input required placeholder="Customer Name" value={tAuthor} onChange={(e) => setTAuthor(e.target.value)} />
