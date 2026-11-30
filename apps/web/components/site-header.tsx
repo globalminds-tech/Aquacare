@@ -4,14 +4,10 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  Droplets,
   Heart,
   Menu,
-  PhoneCall,
-  RefreshCw,
   Search,
   ShoppingCart,
-  Truck,
   User,
   X,
 } from "lucide-react";
@@ -42,7 +38,7 @@ const NAV_LINKS = [
 
 export function SiteHeader({
   customer,
-  announcement = "Pure Water. Smarter Living. Free Delivery Above ₹999 & Complimentary Standard Installation!",
+  announcement,
 }: {
   customer: { id: string; name: string; email: string } | null;
   announcement?: string;
@@ -78,21 +74,6 @@ export function SiteHeader({
 
   return (
     <header className="sticky top-0 z-40 w-full">
-      {/* Top Offer Announcement Strip */}
-      <div className="bg-primary-deep text-white text-[11px] sm:text-xs py-1.5 px-4">
-        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
-          <p className="flex items-center gap-1.5 font-medium truncate">
-            <Droplets className="size-3.5 text-sky-300 shrink-0" />
-            <span>{announcement}</span>
-          </p>
-          <div className="hidden md:flex items-center gap-4 text-sky-100">
-            <span className="inline-flex items-center gap-1"><Truck className="size-3.5" /> Free Delivery ₹999+</span>
-            <span className="inline-flex items-center gap-1"><RefreshCw className="size-3.5" /> Easy 7-Day Returns</span>
-            <span className="inline-flex items-center gap-1"><PhoneCall className="size-3.5" /> +91-7810002366</span>
-          </div>
-        </div>
-      </div>
-
       {/* Main Sticky Header */}
       <div className="bg-white/95 backdrop-blur border-b border-border shadow-xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-18 flex items-center justify-between gap-3">
@@ -124,11 +105,10 @@ export function SiteHeader({
                 <Link
                   key={link.href}
                   href={link.href}
-                  className={`rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors ${
-                    active
-                      ? "bg-primary text-white shadow-xs"
-                      : "text-foreground/85 hover:bg-secondary hover:text-primary"
-                  }`}
+                  className={`rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors ${active
+                    ? "bg-primary text-white shadow-xs"
+                    : "text-foreground/85 hover:bg-secondary hover:text-primary"
+                    }`}
                 >
                   {link.label}
                 </Link>

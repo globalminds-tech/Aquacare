@@ -11,6 +11,15 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@aquacare/ui", "@aquacare/db", "@aquacare/storage"],
   cacheComponents: true,
   partialPrefetching: true,
+  allowedDevOrigins: [
+    "192.168.1.4",
+    "192.168.1.4:3000",
+    "192.168.1.4:3001",
+    "192.168.1.4:3002",
+    "localhost:3000",
+    "localhost:3001",
+    "localhost:3002",
+  ],
   turbopack: {
     rules: {
       "*.css": {

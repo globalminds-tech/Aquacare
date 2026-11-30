@@ -1,15 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
-  <rect width="600" height="600" fill="#F8FBFF"/>
-  <circle cx="300" cy="285" r="220" fill="#2F9E28" opacity="0.09"/>
+  <rect width="600" height="600" fill="#FAF7F2"/>
+  <circle cx="300" cy="285" r="220" fill="#0D9488" opacity="0.09"/>
   <g transform="translate(175,85)">
-    <rect x="15" y="20" width="220" height="360" rx="34" fill="#F7FFF8" stroke="#AFC9EA" stroke-width="5"/>
-    <rect x="42" y="52" width="166" height="120" rx="20" fill="#07105E"/>
-    <path d="M125 76C125 76 99 106 99 124C99 138.4 110.6 150 125 150C139.4 150 151 138.4 151 124C151 106 125 76 125 76Z" fill="none" stroke="#38BDF8" stroke-width="5"/>
-    <circle cx="125" cy="127" r="6" fill="#2F9E28"/>
-    <rect x="42" y="190" width="166" height="135" rx="18" fill="#EBF5FE" opacity="0.9"/>
+    <rect x="15" y="20" width="220" height="360" rx="34" fill="#F4FDFB" stroke="#BED4CF" stroke-width="5"/>
+    <rect x="42" y="52" width="166" height="120" rx="20" fill="#04362E"/>
+    <path d="M125 76C125 76 99 106 99 124C99 138.4 110.6 150 125 150C139.4 150 151 138.4 151 124C151 106 125 76 125 76Z" fill="none" stroke="#F5C88A" stroke-width="5"/>
+    <circle cx="125" cy="127" r="6" fill="#14B8A6"/>
+    <rect x="42" y="190" width="166" height="135" rx="18" fill="#F0F8F6" opacity="0.9"/>
     <rect x="108" y="335" width="34" height="22" rx="6" fill="#1E293B"/>
-    <rect x="118" y="357" width="14" height="18" rx="4" fill="#38BDF8"/>
-    <rect x="85" y="378" width="80" height="14" rx="7" fill="#2F9E28"/>
+    <rect x="118" y="357" width="14" height="18" rx="4" fill="#0D9488"/>
+    <rect x="85" y="378" width="80" height="14" rx="7" fill="#0D9488"/>
   </g>
-  <text x="300" y="545" text-anchor="middle" font-family="Arial, sans-serif" font-weight="700" font-size="22" fill="#0F1740">Alkaline Mineral RO</text>
+  <text x="300" y="545" text-anchor="middle" font-family="Arial, sans-serif" font-weight="700" font-size="22" fill="#112521">Alkaline Mineral RO</text>
 </svg>
