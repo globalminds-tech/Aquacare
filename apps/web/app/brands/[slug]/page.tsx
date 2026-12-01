@@ -61,14 +61,16 @@ async function BrandDetailContent({ params }: { params: Promise<{ slug: string }
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 w-full space-y-8">
       {/* Brand Header */}
-      <div className="aqua-card p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-        <div className="flex items-center gap-5">
+      <div className="aqua-card p-5 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-5 sm:gap-6">
           {brand.logoUrl && (
-            <img
-              src={brand.logoUrl}
-              alt={brand.name}
-              className="h-16 w-32 rounded-2xl border border-border bg-white p-2 object-contain shrink-0"
-            />
+            <div className="h-24 sm:h-28 w-fit max-w-[220px] sm:max-w-[260px] rounded-2xl border border-border bg-white overflow-hidden shrink-0 shadow-xs flex items-center justify-center">
+              <img
+                src={brand.logoUrl}
+                alt={brand.name}
+                className="h-full w-auto max-w-full object-contain"
+              />
+            </div>
           )}
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
