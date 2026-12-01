@@ -42,7 +42,7 @@ async function BrandsListContent() {
                 <img
                   src={b.logoUrl}
                   alt={b.name}
-                  className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105"
+                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                 />
               ) : (
                 <span className="text-2xl font-extrabold text-primary px-4 text-center">{b.name}</span>

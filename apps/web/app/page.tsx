@@ -54,8 +54,6 @@ async function HomeContent() {
     .sort((a, b) => b.unitsSoldCount + b.viewCount - (a.unitsSoldCount + a.viewCount))
     .slice(0, 8);
 
-  const catTints = ["bg-[#EBF5FE]", "bg-[#E9F6EC]", "bg-[#FFF8EB]", "bg-[#F0F7FF]"];
-
   return (
     <>
       {/* 1. Slide-style Hero Banner Carousel */}
@@ -87,19 +85,23 @@ async function HomeContent() {
             <Link
               key={b.id}
               href={`/brands/${b.slug}`}
-              className="snap-start shrink-0 w-32 lg:w-auto aqua-card p-3 flex flex-col items-center justify-center gap-1.5 hover:border-primary hover:-translate-y-0.5 transition-all"
+              className="group snap-start shrink-0 w-32 lg:w-auto flex flex-col items-center gap-1.5"
             >
-              {b.logoUrl ? (
-                <img
-                  src={b.logoUrl}
-                  alt={b.name}
-                  loading="lazy"
-                  className="h-11 w-full object-contain"
-                />
-              ) : (
-                <span className="font-bold text-sm text-primary">{b.name}</span>
-              )}
-              <span className="text-[11px] font-bold text-foreground truncate">{b.name}</span>
+              <div className="aqua-card w-full aspect-[16/10] overflow-hidden bg-white flex items-center justify-center group-hover:border-primary group-hover:-translate-y-0.5 transition-all">
+                {b.logoUrl ? (
+                  <img
+                    src={b.logoUrl}
+                    alt={b.name}
+                    loading="lazy"
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <span className="font-bold text-sm text-primary px-2 text-center">{b.name}</span>
+                )}
+              </div>
+              <span className="text-[11px] font-bold text-foreground truncate w-full text-center group-hover:text-primary transition-colors">
+                {b.name}
+              </span>
             </Link>
           ))}
         </div>
@@ -160,7 +162,10 @@ async function HomeContent() {
 
       {/* 5. Shop by Category */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 py-8 w-full">
-        <div className="aqua-card p-6 sm:p-8 space-y-6">
+        <div
+          className="aqua-card overflow-hidden bg-cover bg-center border-sky-200/80 p-6 sm:p-8 space-y-6"
+          style={{ backgroundImage: "url('/images/category-bg.jpg')" }}
+        >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <DropletAccent />
@@ -174,25 +179,28 @@ async function HomeContent() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {categories.map((cat, idx) => (
+            {categories.map((cat) => (
               <Link
                 key={cat.id}
                 href={`/shop?category=${cat.slug}`}
-                className={`${catTints[idx % catTints.length]} rounded-2xl border border-border/80 p-4 flex items-center justify-between gap-3 hover:border-primary hover:shadow-md transition-all`}
+                className="group flex flex-col items-center gap-1.5"
               >
-                <div className="flex items-center gap-3 min-w-0">
-                  {cat.imageUrl && (
+                <div className="w-full aspect-[2.24/1] rounded-[28px] overflow-hidden flex items-center justify-center transition-all group-hover:shadow-md">
+                  {cat.imageUrl ? (
                     <img
                       src={cat.imageUrl}
                       alt={cat.name}
                       loading="lazy"
-                      className="size-14 rounded-xl bg-white p-1.5 object-contain border border-border/60 shrink-0"
+                      className="h-full w-full object-cover object-center scale-[1.06] transition-transform duration-300 group-hover:scale-[1.1]"
                     />
+                  ) : (
+                    <span className="font-bold text-sm text-primary px-3 text-center">
+                      {cat.name}
+                    </span>
                   )}
-                  <p className="font-bold text-sm text-foreground leading-snug">{cat.name}</p>
                 </div>
-                <span className="flex size-8 items-center justify-center rounded-full bg-white text-primary border border-border shrink-0">
-                  <ArrowRight className="size-4" />
+                <span className="text-xs font-bold text-foreground truncate w-full text-center group-hover:text-primary transition-colors">
+                  {cat.name}
                 </span>
               </Link>
             ))}
