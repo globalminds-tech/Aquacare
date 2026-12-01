@@ -21,6 +21,11 @@ type BannerRow = {
   isActive: boolean;
 };
 
+function isVideoMediaUrl(url: string): boolean {
+  const clean = url.split("?")[0]?.toLowerCase() ?? "";
+  return clean.endsWith(".mp4") || clean.endsWith(".webm") || clean.endsWith(".mov") || clean.endsWith(".m4v");
+}
+
 type TestimonialRow = {
   id: string;
   platform: "INSTAGRAM" | "YOUTUBE" | "VIDEO" | "TEXT";
@@ -271,11 +276,23 @@ export function CmsManager({
                   value={bImg}
                   onChange={setBImg}
                   folder="banners"
-                  placeholder="Upload hero banner image (recommended 3:1 wide) or paste URL"
+                  mediaType="any"
+                  maxSizeMb={10}
+                  placeholder="Upload hero banner image or video (max 10MB) or paste URL"
                 />
                 {bImg && (
                   <div className="rounded-xl border border-border overflow-hidden bg-muted/40">
-                    <img src={bImg} alt="Banner preview" className="w-full max-h-32 object-cover" />
+                    {isVideoMediaUrl(bImg) ? (
+                      <video
+                        src={bImg}
+                        controls
+                        muted
+                        playsInline
+                        className="w-full max-h-48 object-contain bg-black"
+                      />
+                    ) : (
+                      <img src={bImg} alt="Banner preview" className="w-full max-h-32 object-cover" />
+                    )}
                   </div>
                 )}
                 <div className="grid grid-cols-2 gap-2">
@@ -329,7 +346,16 @@ export function CmsManager({
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <img src={b.imageUrl} alt={b.title} className="h-12 w-20 rounded-lg object-cover border border-border" />
+                    {isVideoMediaUrl(b.imageUrl) ? (
+                      <video
+                        src={b.imageUrl}
+                        muted
+                        playsInline
+                        className="h-12 w-20 rounded-lg object-cover border border-border"
+                      />
+                    ) : (
+                      <img src={b.imageUrl} alt={b.title} className="h-12 w-20 rounded-lg object-cover border border-border" />
+                    )}
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
                         <p className="font-semibold text-sm truncate">{b.title}</p>

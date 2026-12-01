@@ -21,6 +21,11 @@ export type HeroSlide = {
   ctaUrl: string | null;
 };
 
+function isVideoMediaUrl(url: string): boolean {
+  const clean = url.split("?")[0]?.toLowerCase() ?? "";
+  return clean.endsWith(".mp4") || clean.endsWith(".webm") || clean.endsWith(".mov") || clean.endsWith(".m4v");
+}
+
 function renderStyledTitle(title: string) {
   const words = title.trim().split(/\s+/);
   if (words.length <= 2) {
@@ -44,16 +49,20 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
   const [wideMap, setWideMap] = React.useState<Record<string, boolean>>({});
   const touchStart = React.useRef<number | null>(null);
 
+  const activeSlide = slides[idx];
+  const activeIsVideo = activeSlide ? isVideoMediaUrl(activeSlide.imageUrl) : false;
+
   React.useEffect(() => {
-    if (slides.length <= 1) return;
-    const t = setInterval(() => {
+    if (slides.length <= 1 || activeIsVideo) return;
+    const t = setTimeout(() => {
       setIdx((i) => (i + 1) % slides.length);
     }, 5500);
-    return () => clearInterval(t);
-  }, [slides.length]);
+    return () => clearTimeout(t);
+  }, [slides.length, activeIsVideo, idx]);
 
   React.useEffect(() => {
     slides.forEach((slide) => {
+      if (isVideoMediaUrl(slide.imageUrl)) return;
       const img = new window.Image();
       img.onload = () => {
         if (img.naturalWidth > 0 && img.naturalHeight > 0) {
@@ -69,7 +78,8 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
 
   if (slides.length === 0) return null;
   const active = slides[idx]!;
-  const isWide = wideMap[active.id] !== false;
+  const isVideo = isVideoMediaUrl(active.imageUrl);
+  const isWide = !isVideo && wideMap[active.id] !== false;
 
   function handleImageLoad(slideId: string, img: HTMLImageElement) {
     if (img.naturalWidth > 0 && img.naturalHeight > 0) {
@@ -168,72 +178,57 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
 
               {/* Right Visual + Feature Pills */}
               <div className="lg:col-span-6 flex items-center justify-center lg:justify-end gap-4">
-                <div className="relative h-48 sm:h-60 lg:h-72 w-full max-w-sm rounded-2xl bg-white/85 backdrop-blur-xs p-3 shadow-lg border border-white/90 flex items-center justify-center">
-                  <img
+                {isVideo ? (
+                  <video
+                    key={active.id}
                     src={active.imageUrl}
-                    alt={active.title}
-                    onLoad={(e) => handleImageLoad(active.id, e.currentTarget)}
-                    className="max-h-full max-w-full object-contain rounded-xl"
+                    autoPlay
+                    muted
+                    playsInline
+                    onEnded={() => {
+                      if (slides.length > 1) next();
+                    }}
+                    className="w-full h-auto max-h-[260px] sm:max-h-[340px] lg:max-h-[380px] rounded-2xl object-contain shadow-lg block"
                   />
-                </div>
-                <div className="hidden xl:flex flex-col gap-3 shrink-0">
-                  <div className="flex items-center gap-2.5 rounded-full bg-white/75 backdrop-blur-xs px-3.5 py-2 shadow-xs border border-white/80 text-xs font-bold text-foreground">
-                    <span className="flex size-7 items-center justify-center rounded-full bg-sky-500 text-white font-extrabold text-[11px]">
-                      pH+
-                    </span>
-                    pH Balance
-                  </div>
-                  <div className="flex items-center gap-2.5 rounded-full bg-white/75 backdrop-blur-xs px-3.5 py-2 shadow-xs border border-white/80 text-xs font-bold text-foreground">
-                    <span className="flex size-7 items-center justify-center rounded-full bg-amber-600 text-white font-extrabold text-[11px]">
-                      Cu
-                    </span>
-                    Active Copper
-                  </div>
-                  <div className="flex items-center gap-2.5 rounded-full bg-white/75 backdrop-blur-xs px-3.5 py-2 shadow-xs border border-white/80 text-xs font-bold text-foreground">
-                    <span className="flex size-7 items-center justify-center rounded-full bg-primary text-white">
-                      <Droplets className="size-3.5" />
-                    </span>
-                    <span>
-                      Safer &amp;
-                      <br />
-                      Healthier Water
-                    </span>
-                  </div>
-                </div>
+                ) : (
+                  <>
+                    <div className="relative h-48 sm:h-60 lg:h-72 w-full max-w-sm rounded-2xl bg-white/85 backdrop-blur-xs p-3 shadow-lg border border-white/90 flex items-center justify-center">
+                      <img
+                        src={active.imageUrl}
+                        alt={active.title}
+                        onLoad={(e) => handleImageLoad(active.id, e.currentTarget)}
+                        className="max-h-full max-w-full object-contain rounded-xl"
+                      />
+                    </div>
+                    <div className="hidden xl:flex flex-col gap-3 shrink-0">
+                      <div className="flex items-center gap-2.5 rounded-full bg-white/75 backdrop-blur-xs px-3.5 py-2 shadow-xs border border-white/80 text-xs font-bold text-foreground">
+                        <span className="flex size-7 items-center justify-center rounded-full bg-sky-500 text-white font-extrabold text-[11px]">
+                          pH+
+                        </span>
+                        pH Balance
+                      </div>
+                      <div className="flex items-center gap-2.5 rounded-full bg-white/75 backdrop-blur-xs px-3.5 py-2 shadow-xs border border-white/80 text-xs font-bold text-foreground">
+                        <span className="flex size-7 items-center justify-center rounded-full bg-amber-600 text-white font-extrabold text-[11px]">
+                          Cu
+                        </span>
+                        Active Copper
+                      </div>
+                      <div className="flex items-center gap-2.5 rounded-full bg-white/75 backdrop-blur-xs px-3.5 py-2 shadow-xs border border-white/80 text-xs font-bold text-foreground">
+                        <span className="flex size-7 items-center justify-center rounded-full bg-primary text-white">
+                          <Droplets className="size-3.5" />
+                        </span>
+                        <span>
+                          Safer &amp;
+                          <br />
+                          Healthier Water
+                        </span>
+                      </div>
+                    </div>
+                  </>
+                )}
               </div>
             </div>
           </div>
-
-          {/* Visual Column */}
-        <div className="lg:col-span-6 relative h-56 sm:h-72 lg:h-[380px] bg-primary-deep">
-          <img
-            src={active.imageUrl}
-            alt={active.title}
-            className="h-full w-full object-cover"
-          />
-        </div>
-
-        {/* Arrows */}
-        {slides.length > 1 && (
-          <>
-            <button
-              type="button"
-              onClick={prev}
-              aria-label="Previous banner"
-              className="absolute left-3 top-1/2 -translate-y-1/2 z-20 rounded-full bg-white/90 p-2 shadow-md border border-border hover:bg-white"
-            >
-              <ChevronLeft className="size-4 text-foreground" />
-            </button>
-            <button
-              type="button"
-              onClick={next}
-              aria-label="Next banner"
-              className="absolute right-3 top-1/2 -translate-y-1/2 z-20 rounded-full bg-white/90 p-2 shadow-md border border-border hover:bg-white"
-            >
-              <ChevronRight className="size-4 text-foreground" />
-            </button>
-          </>
-        )}
         )}
 
         {/* Arrows */}

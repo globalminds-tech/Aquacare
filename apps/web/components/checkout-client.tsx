@@ -9,6 +9,36 @@ import { Input } from "@aquacare/ui/components/ui/input";
 import { Label } from "@aquacare/ui/components/ui/label";
 import { useStorefront } from "@/components/storefront-context";
 
+type RazorpaySuccessResponse = {
+  razorpay_order_id: string;
+  razorpay_payment_id: string;
+  razorpay_signature: string;
+};
+
+type RazorpayInstance = {
+  open: () => void;
+  on: (event: string, handler: (res: { error?: { description?: string } }) => void) => void;
+};
+
+declare global {
+  interface Window {
+    Razorpay?: new (options: Record<string, unknown>) => RazorpayInstance;
+  }
+}
+
+function loadRazorpayScript(): Promise<boolean> {
+  if (typeof window === "undefined") return Promise.resolve(false);
+  if (window.Razorpay) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.async = true;
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+}
+
 export function CheckoutClient() {
   const router = useRouter();
   const sp = useSearchParams();
@@ -98,7 +128,58 @@ export function CheckoutClient() {
           razorpayOrderId: data.razorpayOrderId,
           amount: data.grandTotal,
         });
+        return;
       }
+
+      const loaded = await loadRazorpayScript();
+      if (!loaded || !window.Razorpay) {
+        showToast("Failed to load Razorpay checkout. Please try again.", "error");
+        return;
+      }
+
+      const rzp = new window.Razorpay({
+        key: data.razorpayKeyId,
+        amount: Math.round(data.grandTotal * 100),
+        currency: "INR",
+        name: "AquaCareShop.com",
+        description: `Order ${data.orderNumber}`,
+        order_id: data.razorpayOrderId,
+        prefill: {
+          name: fullName,
+          email,
+          contact: phone,
+        },
+        theme: { color: "#0B3B8C" },
+        handler: async (response: RazorpaySuccessResponse) => {
+          const verifyRes = await fetch("/api/payments/razorpay/verify", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              orderId: data.orderId,
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature,
+            }),
+          });
+          const verifyData = await verifyRes.json();
+          if (verifyRes.ok) {
+            await refreshCart();
+            router.push(`/orders/${verifyData.orderNumber}`);
+          } else {
+            showToast(verifyData.error || "Payment verification failed", "error");
+          }
+        },
+        modal: {
+          ondismiss: () => {
+            showToast("Payment window closed before completion", "error");
+          },
+        },
+      });
+
+      rzp.on("payment.failed", (resp) => {
+        showToast(resp?.error?.description || "Razorpay payment failed", "error");
+      });
+      rzp.open();
     } finally {
       setSubmitting(false);
     }
@@ -196,7 +277,7 @@ export function CheckoutClient() {
               <label className={`rounded-xl border p-3.5 cursor-pointer ${paymentMethod === "RAZORPAY" ? "border-primary bg-secondary/60" : "border-border"}`}>
                 <input type="radio" name="pay" checked={paymentMethod === "RAZORPAY"} onChange={() => setPaymentMethod("RAZORPAY")} className="mr-2" />
                 <span className="font-bold inline-flex items-center gap-1.5"><CreditCard className="size-4 text-primary" /> Razorpay (UPI / Card)</span>
-                <p className="text-xs text-muted-foreground mt-1">Test Mode Gateway</p>
+                <p className="text-xs text-muted-foreground mt-1">UPI, Cards, NetBanking &amp; Wallets</p>
               </label>
               <label className={`rounded-xl border p-3.5 cursor-pointer ${paymentMethod === "COD" ? "border-primary bg-secondary/60" : "border-border"}`}>
                 <input type="radio" name="pay" checked={paymentMethod === "COD"} onChange={() => setPaymentMethod("COD")} className="mr-2" />

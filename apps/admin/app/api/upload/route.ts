@@ -27,6 +27,7 @@ const ALLOWED_VIDEO_TYPES = new Set([
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
+const MAX_BANNER_BYTES = 10 * 1024 * 1024;
 
 export async function POST(req: Request) {
   const cookieStore = await cookies();
@@ -70,14 +71,21 @@ export async function POST(req: Request) {
   } else if (mediaType === "any") {
     if (!isImage && !isVideo) {
       return Response.json(
-        { error: "Unsupported file format. Use PNG, JPG, WebP, SVG, MP4, WebM, or MOV." },
+        { error: "Unsupported file format. Use PNG, JPG, WebP, AVIF, SVG, MP4, WebM, or MOV." },
         { status: 400 }
       );
     }
-    const maxBytes = isVideo ? MAX_VIDEO_BYTES : MAX_IMAGE_BYTES;
+    const isBanner = folder === "banners";
+    const maxBytes = isBanner ? MAX_BANNER_BYTES : isVideo ? MAX_VIDEO_BYTES : MAX_IMAGE_BYTES;
     if (file.size > maxBytes) {
       return Response.json(
-        { error: isVideo ? "Video exceeds 50MB limit" : "Image exceeds 5MB limit" },
+        {
+          error: isBanner
+            ? "Banner file exceeds 10MB limit"
+            : isVideo
+              ? "Video exceeds 50MB limit"
+              : "Image exceeds 5MB limit",
+        },
         { status: 400 }
       );
     }

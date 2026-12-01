@@ -57,7 +57,8 @@ export async function POST(req: Request) {
   const offers = await getActiveOffers();
   const d = parsed.data;
 
-  const orderResult = await prisma.$transaction(async (tx) => {
+  try {
+    const orderResult = await prisma.$transaction(async (tx) => {
     let subtotal = 0;
     let discountTotal = 0;
     let gstTotal = 0;
@@ -241,13 +242,21 @@ export async function POST(req: Request) {
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            amount: grandTotal * 100,
+            amount: Math.round(grandTotal * 100),
             currency: "INR",
             receipt: orderNumber,
           }),
         });
-        const rzpData = await rzpRes.json();
-        razorpayOrderId = rzpData.id || `order_rzp_${order.id.slice(-8)}`;
+        const rzpData = (await rzpRes.json().catch(() => null)) as {
+          id?: string;
+          error?: { description?: string };
+        } | null;
+        if (!rzpRes.ok || !rzpData?.id) {
+          throw new Error(
+            rzpData?.error?.description || "Unable to create Razorpay payment order"
+          );
+        }
+        razorpayOrderId = rzpData.id;
       } else {
         simulatedTestMode = true;
         razorpayOrderId = `order_test_${order.id.slice(-10)}`;
@@ -276,15 +285,20 @@ export async function POST(req: Request) {
     }
 
     return { order, razorpayOrderId, simulatedTestMode };
-  });
+    });
 
-  return Response.json({
-    orderId: orderResult.order.id,
-    orderNumber: orderResult.order.orderNumber,
-    grandTotal: Number(orderResult.order.grandTotal),
-    paymentMethod: orderResult.order.paymentMethod,
-    razorpayOrderId: orderResult.razorpayOrderId,
-    razorpayKeyId: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || null,
-    simulatedTestMode: orderResult.simulatedTestMode,
-  });
+    return Response.json({
+      orderId: orderResult.order.id,
+      orderNumber: orderResult.order.orderNumber,
+      grandTotal: Number(orderResult.order.grandTotal),
+      paymentMethod: orderResult.order.paymentMethod,
+      razorpayOrderId: orderResult.razorpayOrderId,
+      razorpayKeyId:
+        process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || process.env.RAZORPAY_KEY_ID || null,
+      simulatedTestMode: orderResult.simulatedTestMode,
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Checkout failed";
+    return Response.json({ error: message }, { status: 400 });
+  }
 }
