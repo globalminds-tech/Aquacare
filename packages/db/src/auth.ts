@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
-import { prisma, UserRole } from "./index";
+import { UserRole } from "./generated/prisma/client";
+import { prisma } from "./prisma";
 
 export const ADMIN_COOKIE_NAME = "aquacare_admin_session";
 export const WEB_COOKIE_NAME = "aquacare_session";
