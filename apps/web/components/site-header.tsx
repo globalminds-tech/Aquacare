@@ -137,9 +137,9 @@ export function SiteHeader({
           </nav>
 
           {/* Search Bar with Live Suggestions */}
-          <div className="relative flex-1 max-w-md hidden md:block">
+          <div className="relative flex-1 max-w-[220px] lg:max-w-[240px] hidden md:block">
             <form onSubmit={onSearchSubmit} className="relative">
-              <Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Search className="absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
               <input
                 type="search"
                 value={query}
@@ -150,13 +150,13 @@ export function SiteHeader({
                   setQuery(v);
                   if (v.trim().length < 2) setResults(null);
                 }}
-                placeholder="Search RO, UV, Copper purifiers, filters..."
-                className="h-10 w-full rounded-full border border-input bg-muted/60 pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:bg-white focus:outline-none focus:ring-3 focus:ring-primary/15"
+                placeholder="Search purifiers, filters..."
+                className="h-8 w-full rounded-full border border-input bg-muted/60 pl-8 pr-3 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:bg-white focus:outline-none focus:ring-3 focus:ring-primary/15"
               />
             </form>
 
             {searchFocused && results && (results.products.length > 0 || results.brands.length > 0) && (
-              <div className="absolute left-0 right-0 top-12 z-50 rounded-2xl border border-border bg-white p-3 shadow-xl space-y-2">
+              <div className="absolute right-0 top-10 w-80 z-50 rounded-2xl border border-border bg-white p-3 shadow-xl space-y-2">
                 {results.brands.length > 0 && (
                   <div className="flex flex-wrap gap-1.5 pb-2 border-b border-border">
                     {results.brands.map((b) => (

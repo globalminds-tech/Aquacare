@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { FileText, HelpCircle, Image as ImageIcon, Plus, Trash2, Video } from "lucide-react";
+import { Edit3, FileText, HelpCircle, Image as ImageIcon, Plus, Save, Trash2, Video } from "lucide-react";
 import { Button } from "@aquacare/ui/components/ui/button";
 import { Input } from "@aquacare/ui/components/ui/input";
 import { Label } from "@aquacare/ui/components/ui/label";
@@ -65,11 +65,15 @@ export function CmsManager({
   const [tab, setTab] = React.useState<"banners" | "testimonials" | "pages" | "faqs">("banners");
 
   // Banner form
+  const [editingBannerId, setEditingBannerId] = React.useState<string | null>(null);
   const [bTitle, setBTitle] = React.useState("");
   const [bSub, setBSub] = React.useState("");
   const [bImg, setBImg] = React.useState("/demo/banners/hero-1.svg");
   const [bCta, setBCta] = React.useState("Shop Now");
   const [bUrl, setBUrl] = React.useState("/shop");
+  const [bSortOrder, setBSortOrder] = React.useState("1");
+  const [bIsActive, setBIsActive] = React.useState(true);
+  const [bSaving, setBSaving] = React.useState(false);
 
   // Testimonial form
   const [tUrl, setTUrl] = React.useState("");
@@ -104,23 +108,57 @@ export function CmsManager({
     if (d.faqs) setFaqs(d.faqs);
   }
 
-  async function addBanner(e: React.FormEvent) {
-    e.preventDefault();
-    await fetch("/api/cms", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        section: "banner",
-        title: bTitle,
-        subtitle: bSub,
-        imageUrl: bImg,
-        ctaText: bCta,
-        ctaUrl: bUrl,
-        sortOrder: banners.length + 1,
-      }),
-    });
+  function startEditBanner(b: BannerRow) {
+    setEditingBannerId(b.id);
+    setBTitle(b.title);
+    setBSub(b.subtitle || "");
+    setBImg(b.imageUrl);
+    setBCta(b.ctaText || "");
+    setBUrl(b.ctaUrl || "");
+    setBSortOrder(String(b.sortOrder));
+    setBIsActive(b.isActive);
+  }
+
+  function resetBannerForm() {
+    setEditingBannerId(null);
     setBTitle("");
-    await refresh();
+    setBSub("");
+    setBImg("/demo/banners/hero-1.svg");
+    setBCta("Shop Now");
+    setBUrl("/shop");
+    setBSortOrder(String(banners.length + 1));
+    setBIsActive(true);
+  }
+
+  async function saveBanner(e: React.FormEvent) {
+    e.preventDefault();
+    setBSaving(true);
+    try {
+      const res = await fetch("/api/cms", {
+        method: editingBannerId ? "PATCH" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          section: "banner",
+          ...(editingBannerId ? { id: editingBannerId } : {}),
+          title: bTitle,
+          subtitle: bSub || null,
+          imageUrl: bImg,
+          ctaText: bCta || null,
+          ctaUrl: bUrl || null,
+          sortOrder: editingBannerId ? Number(bSortOrder) || 0 : banners.length + 1,
+          isActive: bIsActive,
+        }),
+      });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        alert(d.error || "Failed to save banner");
+        return;
+      }
+      resetBannerForm();
+      await refresh();
+    } finally {
+      setBSaving(false);
+    }
   }
 
   async function addTestimonial(e: React.FormEvent) {
@@ -176,6 +214,9 @@ export function CmsManager({
 
   async function del(section: string, id: string) {
     await fetch(`/api/cms?section=${section}&id=${id}`, { method: "DELETE" });
+    if (section === "banner" && editingBannerId === id) {
+      resetBannerForm();
+    }
     await refresh();
   }
 
@@ -213,9 +254,13 @@ export function CmsManager({
       {tab === "banners" && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <Card>
-            <CardHeader><CardTitle className="text-base">Add Hero Slide</CardTitle></CardHeader>
+            <CardHeader>
+              <CardTitle className="text-base">
+                {editingBannerId ? "Edit Hero Slide" : "Add Hero Slide"}
+              </CardTitle>
+            </CardHeader>
             <CardContent>
-              <form onSubmit={addBanner} className="space-y-3">
+              <form onSubmit={saveBanner} className="space-y-3">
                 <Input required placeholder="Slide Title" value={bTitle} onChange={(e) => setBTitle(e.target.value)} />
                 <Input placeholder="Subtitle" value={bSub} onChange={(e) => setBSub(e.target.value)} />
                 <ImageUploader value={bImg} onChange={setBImg} folder="banners" />
@@ -223,7 +268,38 @@ export function CmsManager({
                   <Input placeholder="CTA Label" value={bCta} onChange={(e) => setBCta(e.target.value)} />
                   <Input placeholder="CTA Link (/shop)" value={bUrl} onChange={(e) => setBUrl(e.target.value)} />
                 </div>
-                <Button type="submit" className="gap-1"><Plus className="size-4" /> Add Banner</Button>
+                {editingBannerId && (
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                    <div className="flex items-center gap-2">
+                      <Label className="text-xs">Sort Order</Label>
+                      <Input
+                        type="number"
+                        value={bSortOrder}
+                        onChange={(e) => setBSortOrder(e.target.value)}
+                        className="w-24 h-8"
+                      />
+                    </div>
+                    <label className="flex items-center gap-2 text-xs font-medium">
+                      <input
+                        type="checkbox"
+                        checked={bIsActive}
+                        onChange={(e) => setBIsActive(e.target.checked)}
+                      />
+                      Active on homepage
+                    </label>
+                  </div>
+                )}
+                <div className="flex items-center gap-2">
+                  <Button type="submit" disabled={bSaving} className="gap-1">
+                    {editingBannerId ? <Save className="size-4" /> : <Plus className="size-4" />}
+                    {bSaving ? "Saving..." : editingBannerId ? "Update Banner" : "Add Banner"}
+                  </Button>
+                  {editingBannerId && (
+                    <Button type="button" variant="outline" onClick={resetBannerForm}>
+                      Cancel
+                    </Button>
+                  )}
+                </div>
               </form>
             </CardContent>
           </Card>
@@ -232,17 +308,42 @@ export function CmsManager({
             <CardHeader><CardTitle className="text-base">Active Carousel Slides</CardTitle></CardHeader>
             <CardContent className="space-y-3">
               {banners.map((b) => (
-                <div key={b.id} className="flex items-center justify-between gap-3 rounded-xl border border-border p-3">
+                <div
+                  key={b.id}
+                  className={`flex items-center justify-between gap-3 rounded-xl border p-3 ${
+                    editingBannerId === b.id ? "border-primary bg-secondary/40" : "border-border"
+                  }`}
+                >
                   <div className="flex items-center gap-3 min-w-0">
                     <img src={b.imageUrl} alt={b.title} className="h-12 w-20 rounded-lg object-cover border border-border" />
                     <div className="min-w-0">
-                      <p className="font-semibold text-sm truncate">{b.title}</p>
+                      <div className="flex items-center gap-2">
+                        <p className="font-semibold text-sm truncate">{b.title}</p>
+                        {!b.isActive && <Badge variant="outline">Paused</Badge>}
+                      </div>
                       <p className="text-xs text-muted-foreground truncate">{b.ctaUrl}</p>
                     </div>
                   </div>
-                  <Button variant="ghost" size="icon-xs" onClick={() => del("banner", b.id)}>
-                    <Trash2 className="size-4 text-destructive" />
-                  </Button>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-xs"
+                      aria-label="Edit banner"
+                      onClick={() => startEditBanner(b)}
+                    >
+                      <Edit3 className="size-4 text-primary" />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-xs"
+                      aria-label="Delete banner"
+                      onClick={() => del("banner", b.id)}
+                    >
+                      <Trash2 className="size-4 text-destructive" />
+                    </Button>
+                  </div>
                 </div>
               ))}
             </CardContent>
