@@ -12,6 +12,7 @@ export function ImageUploader({
   placeholder = "https://... or upload to Cloudflare R2",
   mediaType = "image",
   buttonLabel = "R2 Upload",
+  maxSizeMb,
 }: {
   value: string;
   onChange: (url: string) => void;
@@ -19,6 +20,7 @@ export function ImageUploader({
   placeholder?: string;
   mediaType?: "image" | "video" | "any";
   buttonLabel?: string;
+  maxSizeMb?: number;
 }) {
   const [uploading, setUploading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -35,6 +37,11 @@ export function ImageUploader({
     const file = e.target.files?.[0];
     if (!file) return;
     setError(null);
+    if (maxSizeMb && file.size > maxSizeMb * 1024 * 1024) {
+      setError(`File exceeds ${maxSizeMb}MB limit`);
+      e.target.value = "";
+      return;
+    }
     setUploading(true);
     try {
       const fd = new FormData();

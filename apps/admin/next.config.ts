@@ -11,6 +11,9 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@aquacare/ui", "@aquacare/db", "@aquacare/storage"],
   cacheComponents: true,
   partialPrefetching: true,
+  experimental: {
+    proxyClientMaxBodySize: "55mb",
+  },
   allowedDevOrigins: [
     "192.168.1.4",
     "192.168.1.4:3000",

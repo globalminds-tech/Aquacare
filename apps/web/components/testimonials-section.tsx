@@ -17,7 +17,10 @@ export type TestimonialItem = {
 
 function isDirectVideoUrl(url: string | null): boolean {
   if (!url) return false;
-  return /\.(mp4|webm|mov|m4v)(\?|$)/i.test(url) || url.includes("/reels/");
+  return (
+    /\.(mp4|webm|mov|m4v)(\?|$)/i.test(url) ||
+    (url.includes("/reels/") && !url.includes("instagram.com"))
+  );
 }
 
 function getOfficialEmbedSrc(platform: TestimonialItem["platform"], url: string | null): string | null {
@@ -30,7 +33,10 @@ function getOfficialEmbedSrc(platform: TestimonialItem["platform"], url: string 
     if (id) return `https://www.youtube.com/embed/${id}?autoplay=1&playsinline=1&rel=0`;
   }
   if (platform === "INSTAGRAM") {
-    const clean = url.split("?")[0]!.replace(/\/+$/, "");
+    const clean = url
+      .split("?")[0]!
+      .replace(/\/+$/, "")
+      .replace(/\/embed(?:\/captioned)?$/i, "");
     return `${clean}/embed/`;
   }
   return null;
@@ -70,62 +76,47 @@ export function TestimonialsSection({ items }: { items: TestimonialItem[] }) {
               return (
                 <div
                   key={r.id}
-                  className="relative aspect-[9/16] rounded-2xl overflow-hidden border border-primary/40 bg-black shadow-lg flex flex-col"
+                  className="relative aspect-[9/16] rounded-2xl overflow-hidden border border-primary/40 bg-black shadow-lg"
                 >
-                  {r.platform === "INSTAGRAM" ? (
-                    <>
-                      <div className="flex items-center justify-between bg-zinc-950 px-2.5 py-1.5 text-[11px] text-white shrink-0">
-                        <span className="font-medium truncate">{r.authorName}</span>
-                        <button
-                          type="button"
-                          onClick={() => setPlayingInlineId(null)}
-                          aria-label="Close reel"
-                          className="flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-[11px] hover:bg-white/25"
-                        >
-                          <X className="size-3.5" />
-                          Close
-                        </button>
-                      </div>
-                      {embedSrc ? (
-                        <iframe
-                          src={embedSrc}
-                          title={r.authorName}
-                          className="flex-1 w-full border-0 bg-white"
-                          allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
-                          allowFullScreen
-                        />
-                      ) : null}
-                    </>
-                  ) : (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => setPlayingInlineId(null)}
-                        aria-label="Stop video"
-                        className="absolute right-2 top-2 z-20 rounded-full bg-black/70 p-1.5 text-white hover:bg-black"
-                      >
-                        <X className="size-4" />
-                      </button>
-                      {isDirectVideo && r.embedUrl ? (
-                        <video
-                          src={r.embedUrl}
-                          poster={r.thumbnailUrl || undefined}
-                          controls
-                          autoPlay
-                          playsInline
-                          className="h-full w-full object-cover bg-black"
-                        />
-                      ) : embedSrc ? (
-                        <iframe
-                          src={embedSrc}
-                          title={r.authorName}
-                          className="h-full w-full border-0"
-                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                          allowFullScreen
-                        />
-                      ) : null}
-                    </>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => setPlayingInlineId(null)}
+                    aria-label="Stop video"
+                    className="absolute right-2 top-2 z-20 rounded-full bg-black/70 p-1.5 text-white hover:bg-black"
+                  >
+                    <X className="size-4" />
+                  </button>
+                  {r.platform === "INSTAGRAM" && embedSrc ? (
+                    <iframe
+                      src={embedSrc}
+                      title={r.authorName}
+                      scrolling="no"
+                      className="absolute left-0 w-full border-0 bg-black"
+                      style={{
+                        top: "-56px",
+                        height: "calc(100% + 166px)",
+                      }}
+                      allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
+                      allowFullScreen
+                    />
+                  ) : isDirectVideo && r.embedUrl ? (
+                    <video
+                      src={r.embedUrl}
+                      poster={r.thumbnailUrl || undefined}
+                      controls
+                      autoPlay
+                      playsInline
+                      className="h-full w-full object-cover bg-black"
+                    />
+                  ) : embedSrc ? (
+                    <iframe
+                      src={embedSrc}
+                      title={r.authorName}
+                      className="h-full w-full border-0"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                      allowFullScreen
+                    />
+                  ) : null}
                 </div>
               );
             }
