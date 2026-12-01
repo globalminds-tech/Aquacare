@@ -37,7 +37,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
 
   return (
     <section
-      className="relative overflow-hidden aqua-hero-gradient border-b border-border"
+      className="relative w-full overflow-hidden bg-white border-b border-border"
       onTouchStart={(e) => {
         touchStart.current = e.touches[0]?.clientX ?? null;
       }}
@@ -49,11 +49,19 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
         touchStart.current = null;
       }}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 md:py-12">
-        <div className="relative rounded-3xl overflow-hidden bg-white border border-border aqua-shadow grid grid-cols-1 lg:grid-cols-12 items-center">
-          {/* Copy Column */}
-          <div className="lg:col-span-6 p-6 sm:p-10 space-y-5 z-10">
-            <div className="inline-flex items-center gap-2 rounded-full bg-secondary px-3 py-1 text-xs font-bold text-primary">
+      <div className="relative w-full min-h-[340px] sm:min-h-[380px] lg:h-[400px] flex items-center">
+        {/* Full-bleed Banner Image */}
+        <img
+          src={active.imageUrl}
+          alt={active.title}
+          className="absolute inset-0 h-full w-full object-cover object-center"
+        />
+        <div className="absolute inset-0 bg-gradient-to-r from-white/95 via-white/80 to-white/25 lg:via-white/70 lg:to-transparent" />
+
+        {/* Copy Overlay */}
+        <div className="relative z-10 w-full max-w-7xl mx-auto px-12 sm:px-14 lg:px-16 py-6 sm:py-8">
+          <div className="max-w-xl space-y-4">
+            <div className="inline-flex items-center gap-2 rounded-full bg-secondary/95 px-3 py-1 text-xs font-bold text-primary">
               <ShieldCheck className="size-4 text-success" />
               Authorized Water Purifier Specialists Since 2008
             </div>
@@ -61,26 +69,26 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
               {active.title}
             </h1>
             {active.subtitle && (
-              <p className="text-sm sm:text-base text-muted-foreground max-w-xl leading-relaxed">
+              <p className="text-sm sm:text-base text-muted-foreground max-w-lg leading-relaxed">
                 {active.subtitle}
               </p>
             )}
             <div className="flex flex-wrap items-center gap-3">
               <Link
                 href={active.ctaUrl || "/shop"}
-                className="inline-flex items-center gap-2 rounded-full bg-success hover:bg-[#258220] px-6 py-3 text-sm font-bold text-white shadow-md transition-all"
+                className="inline-flex items-center gap-2 rounded-full bg-success hover:bg-[#258220] px-6 py-2.5 text-sm font-bold text-white shadow-md transition-all"
               >
                 <span>{active.ctaText || "Shop Now"}</span>
                 <ArrowRight className="size-4" />
               </Link>
               <Link
                 href="/offers"
-                className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-secondary px-5 py-3 text-sm font-bold text-primary hover:bg-primary hover:text-white transition-colors"
+                className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-white/90 px-5 py-2.5 text-sm font-bold text-primary hover:bg-primary hover:text-white transition-colors"
               >
                 View Flash Offers
               </Link>
             </div>
-            <div className="pt-2 flex flex-wrap gap-4 text-xs font-semibold text-foreground/85">
+            <div className="pt-1 flex flex-wrap gap-4 text-xs font-semibold text-foreground/85">
               <span className="inline-flex items-center gap-1.5">
                 <CheckCircle2 className="size-4 text-success" /> 100% Genuine Units
               </span>
@@ -92,42 +100,33 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
               </span>
             </div>
           </div>
-
-          {/* Visual Column */}
-          <div className="lg:col-span-6 relative h-56 sm:h-72 lg:h-[380px] bg-primary-deep">
-            <img
-              src={active.imageUrl}
-              alt={active.title}
-              className="h-full w-full object-cover"
-            />
-          </div>
-
-          {/* Arrows */}
-          {slides.length > 1 && (
-            <>
-              <button
-                type="button"
-                onClick={prev}
-                aria-label="Previous banner"
-                className="absolute left-3 top-1/2 -translate-y-1/2 z-20 rounded-full bg-white/90 p-2 shadow-md border border-border hover:bg-white"
-              >
-                <ChevronLeft className="size-4 text-foreground" />
-              </button>
-              <button
-                type="button"
-                onClick={next}
-                aria-label="Next banner"
-                className="absolute right-3 top-1/2 -translate-y-1/2 z-20 rounded-full bg-white/90 p-2 shadow-md border border-border hover:bg-white"
-              >
-                <ChevronRight className="size-4 text-foreground" />
-              </button>
-            </>
-          )}
         </div>
+
+        {/* Arrows */}
+        {slides.length > 1 && (
+          <>
+            <button
+              type="button"
+              onClick={prev}
+              aria-label="Previous banner"
+              className="absolute left-3 sm:left-5 top-1/2 -translate-y-1/2 z-20 rounded-full bg-white/90 p-2.5 shadow-md border border-border hover:bg-white"
+            >
+              <ChevronLeft className="size-4 text-foreground" />
+            </button>
+            <button
+              type="button"
+              onClick={next}
+              aria-label="Next banner"
+              className="absolute right-3 sm:right-5 top-1/2 -translate-y-1/2 z-20 rounded-full bg-white/90 p-2.5 shadow-md border border-border hover:bg-white"
+            >
+              <ChevronRight className="size-4 text-foreground" />
+            </button>
+          </>
+        )}
 
         {/* Dots */}
         {slides.length > 1 && (
-          <div className="flex justify-center gap-2 mt-4">
+          <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 flex justify-center gap-2">
             {slides.map((s, i) => (
               <button
                 key={s.id}
@@ -135,7 +134,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
                 onClick={() => setIdx(i)}
                 aria-label={`Slide ${i + 1}`}
                 className={`h-2 rounded-full transition-all ${
-                  i === idx ? "w-8 bg-primary" : "w-2 bg-primary/25"
+                  i === idx ? "w-8 bg-primary" : "w-2 bg-primary/30"
                 }`}
               />
             ))}

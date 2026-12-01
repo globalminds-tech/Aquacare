@@ -30,6 +30,18 @@ export async function GET() {
   return Response.json({ banners, testimonials, pages, faqs, settings });
 }
 
+const bannerFieldsSchema = z.object({
+  title: z.string().min(2),
+  subtitle: z.string().optional().nullable(),
+  imageUrl: z.string().min(1),
+  ctaText: z.string().optional().nullable(),
+  ctaUrl: z.string().optional().nullable(),
+  sortOrder: z.coerce.number().int().default(0),
+  isActive: z.boolean().default(true),
+  startsAt: z.string().optional().nullable(),
+  endsAt: z.string().optional().nullable(),
+});
+
 export async function POST(req: Request) {
   const user = await requireApiStaffOrAdmin();
   if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
@@ -38,18 +50,7 @@ export async function POST(req: Request) {
   const section = body?.section;
 
   if (section === "banner") {
-    const schema = z.object({
-      title: z.string().min(2),
-      subtitle: z.string().optional().nullable(),
-      imageUrl: z.string().min(1),
-      ctaText: z.string().optional().nullable(),
-      ctaUrl: z.string().optional().nullable(),
-      sortOrder: z.coerce.number().int().default(0),
-      isActive: z.boolean().default(true),
-      startsAt: z.string().optional().nullable(),
-      endsAt: z.string().optional().nullable(),
-    });
-    const parsed = schema.safeParse(body);
+    const parsed = bannerFieldsSchema.safeParse(body);
     if (!parsed.success) return Response.json({ error: parsed.error.issues[0]?.message }, { status: 400 });
     const banner = await prisma.banner.create({
       data: {
@@ -138,6 +139,39 @@ export async function POST(req: Request) {
   }
 
   return Response.json({ error: "Unsupported CMS action" }, { status: 400 });
+}
+
+export async function PATCH(req: Request) {
+  const user = await requireApiStaffOrAdmin();
+  if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
+
+  const body = await req.json().catch(() => null);
+  if (body?.section !== "banner") {
+    return Response.json({ error: "Unsupported CMS action" }, { status: 400 });
+  }
+
+  const parsed = bannerFieldsSchema.extend({ id: z.string().min(1) }).safeParse(body);
+  if (!parsed.success) {
+    return Response.json({ error: parsed.error.issues[0]?.message || "Invalid payload" }, { status: 400 });
+  }
+
+  const { id, startsAt, endsAt, ...rest } = parsed.data;
+  const existing = await prisma.banner.findUnique({ where: { id } });
+  if (!existing) {
+    return Response.json({ error: "Banner not found" }, { status: 404 });
+  }
+
+  const banner = await prisma.banner.update({
+    where: { id },
+    data: {
+      ...rest,
+      ...(startsAt !== undefined ? { startsAt: startsAt ? new Date(startsAt) : null } : {}),
+      ...(endsAt !== undefined ? { endsAt: endsAt ? new Date(endsAt) : null } : {}),
+    },
+  });
+
+  await logAdminAudit({ userId: user.id, action: "UPDATE_BANNER", entityType: "Banner", entityId: banner.id });
+  return Response.json({ banner });
 }
 
 export async function DELETE(req: Request) {
