@@ -68,7 +68,7 @@ export function CmsManager({
   const [editingBannerId, setEditingBannerId] = React.useState<string | null>(null);
   const [bTitle, setBTitle] = React.useState("");
   const [bSub, setBSub] = React.useState("");
-  const [bImg, setBImg] = React.useState("/demo/banners/hero-1.svg");
+  const [bImg, setBImg] = React.useState("");
   const [bCta, setBCta] = React.useState("Shop Now");
   const [bUrl, setBUrl] = React.useState("/shop");
   const [bSortOrder, setBSortOrder] = React.useState("1");
@@ -123,7 +123,7 @@ export function CmsManager({
     setEditingBannerId(null);
     setBTitle("");
     setBSub("");
-    setBImg("/demo/banners/hero-1.svg");
+    setBImg("");
     setBCta("Shop Now");
     setBUrl("/shop");
     setBSortOrder(String(banners.length + 1));
@@ -132,6 +132,10 @@ export function CmsManager({
 
   async function saveBanner(e: React.FormEvent) {
     e.preventDefault();
+    if (!bImg.trim()) {
+      alert("Please upload or enter a banner image URL.");
+      return;
+    }
     setBSaving(true);
     try {
       const res = await fetch("/api/cms", {
@@ -263,7 +267,17 @@ export function CmsManager({
               <form onSubmit={saveBanner} className="space-y-3">
                 <Input required placeholder="Slide Title" value={bTitle} onChange={(e) => setBTitle(e.target.value)} />
                 <Input placeholder="Subtitle" value={bSub} onChange={(e) => setBSub(e.target.value)} />
-                <ImageUploader value={bImg} onChange={setBImg} folder="banners" />
+                <ImageUploader
+                  value={bImg}
+                  onChange={setBImg}
+                  folder="banners"
+                  placeholder="Upload hero banner image (recommended 3:1 wide) or paste URL"
+                />
+                {bImg && (
+                  <div className="rounded-xl border border-border overflow-hidden bg-muted/40">
+                    <img src={bImg} alt="Banner preview" className="w-full max-h-32 object-cover" />
+                  </div>
+                )}
                 <div className="grid grid-cols-2 gap-2">
                   <Input placeholder="CTA Label" value={bCta} onChange={(e) => setBCta(e.target.value)} />
                   <Input placeholder="CTA Link (/shop)" value={bUrl} onChange={(e) => setBUrl(e.target.value)} />
