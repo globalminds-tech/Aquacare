@@ -203,6 +203,37 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
               </div>
             </div>
           </div>
+
+          {/* Visual Column */}
+        <div className="lg:col-span-6 relative h-56 sm:h-72 lg:h-[380px] bg-primary-deep">
+          <img
+            src={active.imageUrl}
+            alt={active.title}
+            className="h-full w-full object-cover"
+          />
+        </div>
+
+        {/* Arrows */}
+        {slides.length > 1 && (
+          <>
+            <button
+              type="button"
+              onClick={prev}
+              aria-label="Previous banner"
+              className="absolute left-3 top-1/2 -translate-y-1/2 z-20 rounded-full bg-white/90 p-2 shadow-md border border-border hover:bg-white"
+            >
+              <ChevronLeft className="size-4 text-foreground" />
+            </button>
+            <button
+              type="button"
+              onClick={next}
+              aria-label="Next banner"
+              className="absolute right-3 top-1/2 -translate-y-1/2 z-20 rounded-full bg-white/90 p-2 shadow-md border border-border hover:bg-white"
+            >
+              <ChevronRight className="size-4 text-foreground" />
+            </button>
+          </>
+        )}
         )}
 
         {/* Arrows */}
@@ -237,9 +268,8 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
               type="button"
               onClick={() => setIdx(i)}
               aria-label={`Slide ${i + 1}`}
-              className={`h-2 rounded-full transition-all ${
-                i === idx ? "w-7 bg-primary" : "w-2 bg-primary/25 hover:bg-primary/45"
-              }`}
+              className={`h-2 rounded-full transition-all ${i === idx ? "w-7 bg-primary" : "w-2 bg-primary/25 hover:bg-primary/45"
+                }`}
             />
           ))}
         </div>
