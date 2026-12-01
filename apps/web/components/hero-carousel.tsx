@@ -21,6 +21,24 @@ export type HeroSlide = {
   ctaUrl: string | null;
 };
 
+function renderStyledTitle(title: string) {
+  const words = title.trim().split(/\s+/);
+  if (words.length <= 2) {
+    return <span className="text-primary">{title}</span>;
+  }
+  const splitAt = Math.max(1, words.length - 2);
+  const leading = words.slice(0, splitAt).join(" ");
+  const trailing = words.slice(splitAt).join(" ");
+  return (
+    <>
+      <span>{leading} </span>
+      <span className="text-primary underline decoration-amber-400 decoration-[3px] underline-offset-8">
+        {trailing}
+      </span>
+    </>
+  );
+}
+
 export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
   const [idx, setIdx] = React.useState(0);
   const [wideMap, setWideMap] = React.useState<Record<string, boolean>>({});
@@ -86,7 +104,8 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
           <Link
             href={active.ctaUrl || "/shop"}
             aria-label={active.title}
-            className="block relative w-full bg-gradient-to-r from-[#eef8ff] via-[#cbe9ff] to-[#6ec3f7]"
+            className="block relative w-full bg-cover bg-center"
+            style={{ backgroundImage: "url('/images/hero-bg.jpg')" }}
           >
             <h1 className="sr-only">{active.title}</h1>
             <img
@@ -97,19 +116,12 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
             />
           </Link>
         ) : (
-          <div className="relative w-full min-h-[320px] sm:min-h-[360px] lg:h-[400px] flex items-center bg-gradient-to-br from-[#f2f9ff] via-[#d4edff] to-[#6ec3f7] overflow-hidden">
-            {/* Subtle water wave backdrop */}
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 1440 120"
-              preserveAspectRatio="none"
-              className="pointer-events-none absolute bottom-0 left-0 w-full h-16 sm:h-24 text-sky-400/25"
-            >
-              <path
-                fill="currentColor"
-                d="M0,64 C240,120 480,10 720,64 C960,118 1200,20 1440,64 L1440,120 L0,120 Z"
-              />
-            </svg>
+          <div
+            className="relative w-full min-h-[320px] sm:min-h-[360px] lg:h-[400px] flex items-center bg-cover bg-center overflow-hidden"
+            style={{ backgroundImage: "url('/images/hero-bg.jpg')" }}
+          >
+            {/* Soft left readability wash over the sky-blue background theme */}
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-white/55 via-white/20 to-transparent md:from-white/35 md:via-transparent" />
 
             <div className="relative z-10 w-full max-w-7xl mx-auto px-12 sm:px-14 lg:px-16 py-6 sm:py-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
               {/* Left Copy */}
@@ -119,14 +131,14 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
                   Authorized Water Purifier Specialists Since 2008
                 </div>
                 <h1 className="text-2xl sm:text-4xl lg:text-[40px] font-extrabold tracking-tight text-foreground leading-tight">
-                  {active.title}
+                  {renderStyledTitle(active.title)}
                 </h1>
                 {active.subtitle && (
-                  <p className="text-sm sm:text-base text-muted-foreground max-w-lg leading-relaxed">
+                  <p className="text-sm sm:text-base text-foreground/80 max-w-lg leading-relaxed font-medium">
                     {active.subtitle}
                   </p>
                 )}
-                <div className="flex flex-wrap items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3 pt-1">
                   <Link
                     href={active.ctaUrl || "/shop"}
                     className="inline-flex items-center gap-2 rounded-full bg-success hover:bg-[#258220] px-6 py-2.5 text-sm font-bold text-white shadow-md transition-all"
@@ -136,12 +148,12 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
                   </Link>
                   <Link
                     href="/offers"
-                    className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-white/95 px-5 py-2.5 text-sm font-bold text-primary hover:bg-primary hover:text-white transition-colors"
+                    className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-white/90 px-5 py-2.5 text-sm font-bold text-primary hover:bg-primary hover:text-white transition-colors"
                   >
                     View Flash Offers
                   </Link>
                 </div>
-                <div className="pt-1 flex flex-wrap gap-4 text-xs font-semibold text-foreground/85">
+                <div className="pt-1 flex flex-wrap gap-4 text-xs font-semibold text-foreground/90">
                   <span className="inline-flex items-center gap-1.5">
                     <CheckCircle2 className="size-4 text-success" /> 100% Genuine Units
                   </span>
@@ -156,7 +168,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
 
               {/* Right Visual + Feature Pills */}
               <div className="lg:col-span-6 flex items-center justify-center lg:justify-end gap-4">
-                <div className="relative h-48 sm:h-60 lg:h-72 w-full max-w-sm rounded-2xl bg-white/90 p-3 shadow-lg border border-white/80 flex items-center justify-center">
+                <div className="relative h-48 sm:h-60 lg:h-72 w-full max-w-sm rounded-2xl bg-white/85 backdrop-blur-xs p-3 shadow-lg border border-white/90 flex items-center justify-center">
                   <img
                     src={active.imageUrl}
                     alt={active.title}
