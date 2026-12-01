@@ -10,15 +10,26 @@ export function ImageUploader({
   onChange,
   folder = "uploads",
   placeholder = "https://... or upload to Cloudflare R2",
+  mediaType = "image",
+  buttonLabel = "R2 Upload",
 }: {
   value: string;
   onChange: (url: string) => void;
   folder?: string;
   placeholder?: string;
+  mediaType?: "image" | "video" | "any";
+  buttonLabel?: string;
 }) {
   const [uploading, setUploading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const inputRef = React.useRef<HTMLInputElement>(null);
+
+  const acceptAttr =
+    mediaType === "video"
+      ? "video/mp4,video/webm,video/quicktime"
+      : mediaType === "any"
+        ? "image/*,video/mp4,video/webm,video/quicktime"
+        : "image/*";
 
   async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -29,6 +40,7 @@ export function ImageUploader({
       const fd = new FormData();
       fd.append("file", file);
       fd.append("folder", folder);
+      fd.append("mediaType", mediaType);
       const res = await fetch("/api/upload", { method: "POST", body: fd });
       const data = await res.json();
       if (!res.ok) {
@@ -40,6 +52,7 @@ export function ImageUploader({
       setError("Upload failed");
     } finally {
       setUploading(false);
+      e.target.value = "";
     }
   }
 
@@ -54,7 +67,7 @@ export function ImageUploader({
         <input
           ref={inputRef}
           type="file"
-          accept="image/*"
+          accept={acceptAttr}
           className="hidden"
           onChange={handleFile}
         />
@@ -66,7 +79,7 @@ export function ImageUploader({
           className="shrink-0 gap-1.5"
         >
           <UploadCloud className="size-4" />
-          {uploading ? "Uploading..." : "R2 Upload"}
+          {uploading ? "Uploading..." : buttonLabel}
         </Button>
       </div>
       {error && <p className="text-xs text-destructive">{error}</p>}

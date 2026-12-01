@@ -126,7 +126,7 @@ async function HomeContent() {
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
             {offerProducts.map((p) => (
               <ProductCard key={p.id} product={p} />
             ))}
@@ -151,7 +151,7 @@ async function HomeContent() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
           {popularProducts.map((p) => (
             <ProductCard key={p.id} product={p} />
           ))}
