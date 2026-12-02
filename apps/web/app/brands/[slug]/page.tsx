@@ -64,11 +64,11 @@ async function BrandDetailContent({ params }: { params: Promise<{ slug: string }
       <div className="aqua-card p-5 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
         <div className="flex flex-col sm:flex-row sm:items-center gap-5 sm:gap-6">
           {brand.logoUrl && (
-            <div className="h-24 sm:h-28 w-fit max-w-[220px] sm:max-w-[260px] rounded-2xl border border-border bg-white overflow-hidden shrink-0 shadow-xs flex items-center justify-center">
+            <div className="w-40 sm:w-48 aspect-video rounded-2xl overflow-hidden shrink-0 shadow-xs flex items-center justify-center">
               <img
                 src={brand.logoUrl}
                 alt={brand.name}
-                className="h-full w-auto max-w-full object-contain"
+                className="h-full w-full object-cover"
               />
             </div>
           )}

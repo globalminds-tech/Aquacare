@@ -22,7 +22,7 @@ export async function GET() {
   const [banners, testimonials, pages, faqs, settings] = await Promise.all([
     prisma.banner.findMany({ orderBy: { sortOrder: "asc" } }),
     prisma.testimonial.findMany({ orderBy: { sortOrder: "asc" } }),
-    prisma.cmsPage.findMany({ orderBy: { slug: "asc" } }),
+    prisma.cmsPage.findMany({ where: { slug: { not: "about" } }, orderBy: { slug: "asc" } }),
     prisma.faqItem.findMany({ orderBy: { sortOrder: "asc" } }),
     prisma.siteSetting.findMany(),
   ]);
@@ -103,6 +103,9 @@ export async function POST(req: Request) {
     });
     const parsed = schema.safeParse(body);
     if (!parsed.success) return Response.json({ error: parsed.error.issues[0]?.message }, { status: 400 });
+    if (parsed.data.slug === "about") {
+      return Response.json({ error: "The /about page is managed statically in code." }, { status: 400 });
+    }
     const page = await prisma.cmsPage.upsert({
       where: { slug: parsed.data.slug },
       update: parsed.data,

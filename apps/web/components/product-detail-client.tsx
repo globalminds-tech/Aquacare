@@ -11,7 +11,6 @@ import {
   Star,
   Truck,
   Wrench,
-  ZoomIn,
 } from "lucide-react";
 import { formatINR, formatViewCount } from "@aquacare/ui/lib/format";
 import { Badge } from "@aquacare/ui/components/ui/badge";
@@ -45,7 +44,6 @@ export function ProductDetailClient({
   const { addToCart, toggleWishlist, wishlistIds, showToast } = useStorefront();
 
   const [activeImg, setActiveImg] = React.useState(0);
-  const [zoomed, setZoomed] = React.useState(false);
   const [qty, setQty] = React.useState(1);
   const [viewCount, setViewCount] = React.useState(product.viewCount);
   const [recentlyViewed, setRecentlyViewed] = React.useState<
@@ -155,37 +153,28 @@ export function ProductDetailClient({
 
       {/* Main Two-Column Product Section */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Image Gallery with Zoom */}
+        {/* Image Gallery */}
         <div className="lg:col-span-6 space-y-4">
-          <div
-            className="relative aqua-card bg-white p-6 flex items-center justify-center h-[360px] sm:h-[440px] overflow-hidden cursor-zoom-in"
-            onClick={() => setZoomed((z) => !z)}
-          >
+          <div className="relative aspect-[11/10] w-full max-h-[520px] rounded-2xl overflow-hidden shadow-xs">
             <img
               src={images[activeImg]?.url}
               alt={images[activeImg]?.altText || product.name}
-              className={`max-h-full w-auto object-contain transition-transform duration-300 ${
-                zoomed ? "scale-150" : "scale-100"
-              }`}
+              className="h-full w-full object-cover"
             />
-            <span className="absolute right-3 bottom-3 inline-flex items-center gap-1 rounded-full bg-secondary px-3 py-1 text-[11px] font-semibold text-primary">
-              <ZoomIn className="size-3.5" />
-              {zoomed ? "Click to reset" : "Click to zoom"}
-            </span>
           </div>
 
           {images.length > 1 && (
-            <div className="flex gap-3 overflow-x-auto">
+            <div className="flex gap-3 overflow-x-auto py-0.5">
               {images.map((img, i) => (
                 <button
                   key={img.id || i}
                   type="button"
                   onClick={() => setActiveImg(i)}
-                  className={`size-20 rounded-xl border bg-white p-1.5 shrink-0 ${
-                    i === activeImg ? "border-primary ring-2 ring-primary/20" : "border-border"
+                  className={`h-[72px] w-20 rounded-xl overflow-hidden shrink-0 transition-all ${
+                    i === activeImg ? "ring-2 ring-primary" : "opacity-80 hover:opacity-100"
                   }`}
                 >
-                  <img src={img.url} alt={img.altText} className="h-full w-full object-contain" />
+                  <img src={img.url} alt={img.altText} className="h-full w-full object-cover" />
                 </button>
               ))}
             </div>
@@ -485,7 +474,7 @@ export function ProductDetailClient({
                 href={`/products/${rv.slug}`}
                 className="aqua-card p-3 flex items-center gap-3 hover:border-primary"
               >
-                <img src={rv.image} alt={rv.name} className="size-12 rounded-lg object-contain bg-white border border-border" />
+                <img src={rv.image} alt={rv.name} className="h-11 w-12 rounded-lg object-cover shrink-0" />
                 <div className="min-w-0">
                   <p className="text-xs font-bold truncate">{rv.name}</p>
                   <p className="text-xs font-extrabold text-primary">{formatINR(rv.price)}</p>

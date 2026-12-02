@@ -133,7 +133,7 @@ export function AccountClient({
                 href={`/products/${w.slug}`}
                 className="flex items-center gap-3 rounded-xl border border-border p-3 hover:border-primary"
               >
-                <img src={w.imageUrl} alt={w.name} className="size-14 rounded-lg object-contain bg-white border border-border" />
+                <img src={w.imageUrl} alt={w.name} className="h-[52px] w-14 rounded-lg object-cover shrink-0" />
                 <div className="min-w-0">
                   <p className="text-xs font-bold truncate">{w.name}</p>
                   <p className="text-sm font-extrabold text-primary">{formatINR(w.sellingPrice)}</p>

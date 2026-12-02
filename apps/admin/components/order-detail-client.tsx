@@ -151,7 +151,7 @@ export function OrderDetailClient({ order: initial }: { order: OrderDetailData }
                     <img
                       src={item.imageUrl || "/demo/products/ro-royal.svg"}
                       alt={item.title}
-                      className="size-12 rounded-lg border border-border bg-white object-contain p-1"
+                      className="h-11 w-12 rounded-lg object-cover shrink-0"
                     />
                     <div>
                       <p className="font-semibold text-sm">{item.title}</p>

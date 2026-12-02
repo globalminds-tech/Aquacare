@@ -14,6 +14,7 @@ import {
 import { prisma } from "@aquacare/db";
 import { DropletAccent } from "@aquacare/ui/components/ui/water-motifs";
 import { StorefrontShell } from "@/components/storefront-shell";
+import { BrandsCarousel } from "@/components/brands-carousel";
 import { HeroCarousel } from "@/components/hero-carousel";
 import { ProductCard } from "@/components/product-card";
 import { CountdownTimer } from "@/components/countdown-timer";
@@ -71,42 +72,22 @@ async function HomeContent() {
       />
 
       {/* 2. TOP BRANDS Strip */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-10 pb-6 w-full">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2">
-            <DropletAccent />
-            <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight">Top Brands</h2>
-          </div>
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-4 pb-4 w-full">
+        <div className="flex items-center justify-between mb-2.5">
+          <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight">Top Brands</h2>
           <Link href="/brands" className="text-xs sm:text-sm font-bold text-primary hover:underline flex items-center gap-1">
             All Brands <ArrowRight className="size-4" />
           </Link>
         </div>
 
-        <div className="flex lg:grid lg:grid-cols-9 gap-3 overflow-x-auto pb-2 snap-x">
-          {brands.map((b) => (
-            <Link
-              key={b.id}
-              href={`/brands/${b.slug}`}
-              className="group snap-start shrink-0 w-32 lg:w-auto flex flex-col items-center gap-1.5"
-            >
-              <div className="aqua-card w-full aspect-[16/10] overflow-hidden bg-white flex items-center justify-center group-hover:border-primary group-hover:-translate-y-0.5 transition-all">
-                {b.logoUrl ? (
-                  <img
-                    src={b.logoUrl}
-                    alt={b.name}
-                    loading="lazy"
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <span className="font-bold text-sm text-primary px-2 text-center">{b.name}</span>
-                )}
-              </div>
-              <span className="text-[11px] font-bold text-foreground truncate w-full text-center group-hover:text-primary transition-colors">
-                {b.name}
-              </span>
-            </Link>
-          ))}
-        </div>
+        <BrandsCarousel
+          brands={brands.map((b) => ({
+            id: b.id,
+            name: b.name,
+            slug: b.slug,
+            logoUrl: b.logoUrl,
+          }))}
+        />
       </section>
 
       {/* 3. Offers & Discounted Products */}
@@ -187,13 +168,13 @@ async function HomeContent() {
                 href={`/shop?category=${cat.slug}`}
                 className="group flex flex-col items-center gap-1.5"
               >
-                <div className="w-full aspect-[2.24/1] rounded-[28px] overflow-hidden flex items-center justify-center transition-all group-hover:shadow-md">
+                <div className="w-full aspect-[34/15] rounded-2xl overflow-hidden flex items-center justify-center transition-all group-hover:shadow-md">
                   {cat.imageUrl ? (
                     <img
                       src={cat.imageUrl}
                       alt={cat.name}
                       loading="lazy"
-                      className="h-full w-full object-cover object-center scale-[1.06] transition-transform duration-300 group-hover:scale-[1.1]"
+                      className="h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-105"
                     />
                   ) : (
                     <span className="font-bold text-sm text-primary px-3 text-center">

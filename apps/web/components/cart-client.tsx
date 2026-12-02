@@ -65,7 +65,7 @@ export function CartClient() {
                   <img
                     src={item.imageUrl}
                     alt={item.name}
-                    className="size-20 rounded-xl border border-border bg-white p-1.5 object-contain shrink-0"
+                    className="h-[72px] w-20 rounded-xl object-cover shrink-0"
                   />
                   <div className="min-w-0 space-y-1">
                     <p className="text-xs font-bold uppercase text-primary">{item.brandName}</p>

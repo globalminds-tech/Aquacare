@@ -43,8 +43,7 @@ function SectionHeading({ title }: { title: string }) {
 
 async function AboutContent() {
   await connection();
-  const [page, brands, settings] = await Promise.all([
-    prisma.cmsPage.findUnique({ where: { slug: "about" } }),
+  const [brands, settings] = await Promise.all([
     prisma.brand.findMany({
       where: { isActive: true },
       orderBy: [{ displayOrder: "asc" }, { name: "asc" }],
@@ -73,12 +72,21 @@ async function AboutContent() {
 
   return (
     <div className="relative overflow-hidden bg-gradient-to-b from-[#e4f4ff] via-[#f7fbff] to-[#eaf6ff]">
-      {/* Top Soft Wave Accent */}
+      {/* Top Soft Wave Accent with Smooth Bottom Fade */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-56 bg-cover bg-top opacity-45"
-        style={{ backgroundImage: "url('/images/hero-bg.jpg')" }}
-      />
+        className="pointer-events-none absolute inset-x-0 top-0 h-64 sm:h-72 overflow-hidden"
+        style={{
+          maskImage: "linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0.65) 48%, rgba(0,0,0,0) 100%)",
+          WebkitMaskImage:
+            "linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0.65) 48%, rgba(0,0,0,0) 100%)",
+        }}
+      >
+        <div
+          className="h-full w-full bg-cover bg-top opacity-50 blur-[1.5px] scale-[1.02]"
+          style={{ backgroundImage: "url('/images/hero-bg.jpg')" }}
+        />
+      </div>
 
       <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-14 w-full space-y-10 sm:space-y-12">
         {/* Page Title */}
@@ -96,21 +104,20 @@ async function AboutContent() {
         {/* Intro Split Section */}
         <div className="grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-8 items-center">
           <div className="md:col-span-4">
-            <div className="rounded-2xl overflow-hidden shadow-md border border-sky-200/80 bg-white">
+            <div className="aspect-[3/2] w-full rounded-2xl overflow-hidden shadow-md">
               <img
                 src="/images/about-droplet.jpg"
                 alt="Pure drinking water droplet"
-                className="w-full h-52 sm:h-56 md:h-48 object-cover"
+                className="h-full w-full object-cover"
               />
             </div>
           </div>
           <div className="md:col-span-8 md:border-l-2 md:border-sky-400/60 md:pl-8 space-y-3">
             <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
-              {page?.title || "Aqua Care Hi-Tech Systems"}
+              Aqua Care Hi-Tech Systems
             </h2>
-            <p className="text-sm sm:text-base text-foreground/80 leading-relaxed whitespace-pre-line">
-              {page?.content ||
-                "Aqua Care Hi-Tech Systems is a Chennai-based water purifier specialist serving customers since 2008. We bring leading purifier brands and 130+ models together, helping customers choose the right solution for their water source, family size, usage and budget."}
+            <p className="text-sm sm:text-base text-foreground/80 leading-relaxed">
+              Aqua Care Hi-Tech Systems is a Chennai-based water purifier specialist serving customers since 2008. We bring leading purifier brands and 130+ models together, helping customers choose the right solution for their water source, family size, usage and budget.
             </p>
           </div>
         </div>
