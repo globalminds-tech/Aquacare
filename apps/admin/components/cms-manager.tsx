@@ -15,11 +15,21 @@ type BannerRow = {
   title: string;
   subtitle: string | null;
   imageUrl: string;
+  positionX: number;
+  positionY: number;
   ctaText: string | null;
   ctaUrl: string | null;
   sortOrder: number;
   isActive: boolean;
 };
+
+const HERO_FOCAL_PRESETS = [
+  { label: "Purifier (Top-Right)", x: 85, y: 15, hint: "Purifier unit on right, copy on left" },
+  { label: "Purifier Centered", x: 50, y: 20, hint: "Upper display panel & top purifier frame" },
+  { label: "Purifier Left", x: 15, y: 20, hint: "Purifier on left, right-aligned copy" },
+  { label: "Center Product", x: 50, y: 50, hint: "Centered purifier, glass & splash graphics" },
+  { label: "Faucet / Base", x: 50, y: 80, hint: "Focus on water tap, glass pour & base" },
+] as const;
 
 function isVideoMediaUrl(url: string): boolean {
   const clean = url.split("?")[0]?.toLowerCase() ?? "";
@@ -74,6 +84,8 @@ export function CmsManager({
   const [bTitle, setBTitle] = React.useState("");
   const [bSub, setBSub] = React.useState("");
   const [bImg, setBImg] = React.useState("");
+  const [bPosX, setBPosX] = React.useState(50);
+  const [bPosY, setBPosY] = React.useState(50);
   const [bCta, setBCta] = React.useState("Shop Now");
   const [bUrl, setBUrl] = React.useState("/shop");
   const [bSortOrder, setBSortOrder] = React.useState("1");
@@ -118,6 +130,8 @@ export function CmsManager({
     setBTitle(b.title);
     setBSub(b.subtitle || "");
     setBImg(b.imageUrl);
+    setBPosX(b.positionX ?? 50);
+    setBPosY(b.positionY ?? 50);
     setBCta(b.ctaText || "");
     setBUrl(b.ctaUrl || "");
     setBSortOrder(String(b.sortOrder));
@@ -129,6 +143,8 @@ export function CmsManager({
     setBTitle("");
     setBSub("");
     setBImg("");
+    setBPosX(50);
+    setBPosY(50);
     setBCta("Shop Now");
     setBUrl("/shop");
     setBSortOrder(String(banners.length + 1));
@@ -152,6 +168,8 @@ export function CmsManager({
           title: bTitle,
           subtitle: bSub || null,
           imageUrl: bImg,
+          positionX: bPosX,
+          positionY: bPosY,
           ctaText: bCta || null,
           ctaUrl: bUrl || null,
           sortOrder: editingBannerId ? Number(bSortOrder) || 0 : banners.length + 1,
@@ -281,18 +299,114 @@ export function CmsManager({
                   placeholder="Upload hero banner image or video (max 10MB) or paste URL"
                 />
                 {bImg && (
-                  <div className="rounded-xl border border-border overflow-hidden bg-muted/40">
-                    {isVideoMediaUrl(bImg) ? (
-                      <video
-                        src={bImg}
-                        controls
-                        muted
-                        playsInline
-                        className="w-full max-h-48 object-contain bg-black"
+                  <div className="space-y-3 rounded-xl border border-border bg-muted/20 p-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <Label className="text-xs font-semibold">Live Frame Preview</Label>
+                      <span className="text-[11px] text-muted-foreground">
+                        Click frame or use presets
+                      </span>
+                    </div>
+
+                    <div
+                      onClick={(e) => {
+                        const rect = e.currentTarget.getBoundingClientRect();
+                        const nextX = Math.round(((e.clientX - rect.left) / rect.width) * 100);
+                        const nextY = Math.round(((e.clientY - rect.top) / rect.height) * 100);
+                        setBPosX(Math.min(100, Math.max(0, nextX)));
+                        setBPosY(Math.min(100, Math.max(0, nextY)));
+                      }}
+                      title="Click anywhere to set focal point"
+                      className="relative rounded-xl overflow-hidden border border-border bg-black/5 aspect-[3/1] max-h-48 cursor-crosshair group"
+                    >
+                      {isVideoMediaUrl(bImg) ? (
+                        <video
+                          src={bImg}
+                          autoPlay
+                          loop
+                          muted
+                          playsInline
+                          className="w-full h-full object-cover"
+                          style={{
+                            objectPosition: `${bPosX}% ${bPosY}%`,
+                          }}
+                        />
+                      ) : (
+                        <img
+                          src={bImg}
+                          alt="Hero Banner Preview"
+                          className="w-full h-full object-cover"
+                          style={{
+                            objectPosition: `${bPosX}% ${bPosY}%`,
+                          }}
+                        />
+                      )}
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-primary shadow"
+                        style={{ left: `${bPosX}%`, top: `${bPosY}%` }}
                       />
-                    ) : (
-                      <img src={bImg} alt="Banner preview" className="w-full max-h-32 object-cover" />
-                    )}
+                      {/* Position Badge overlay */}
+                      <div className="absolute bottom-2 left-2 px-2 py-0.5 rounded bg-black/75 text-white text-[10px] font-mono">
+                        {bPosX}% X, {bPosY}% Y
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between text-[11px] font-medium">
+                          <span>Horizontal (X)</span>
+                          <span className="font-mono text-muted-foreground">{bPosX}%</span>
+                        </div>
+                        <input
+                          type="range"
+                          min={0}
+                          max={100}
+                          value={bPosX}
+                          onChange={(e) => setBPosX(Number(e.target.value))}
+                          className="w-full accent-primary"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between text-[11px] font-medium">
+                          <span>Vertical (Y)</span>
+                          <span className="font-mono text-muted-foreground">{bPosY}%</span>
+                        </div>
+                        <input
+                          type="range"
+                          min={0}
+                          max={100}
+                          value={bPosY}
+                          onChange={(e) => setBPosY(Number(e.target.value))}
+                          className="w-full accent-primary"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <p className="text-[11px] font-medium text-muted-foreground">
+                        One-Click Focal Presets (Purifier Framing)
+                      </p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {HERO_FOCAL_PRESETS.map((preset) => {
+                          const isSelected = bPosX === preset.x && bPosY === preset.y;
+                          return (
+                            <Button
+                              key={preset.label}
+                              type="button"
+                              size="xs"
+                              variant={isSelected ? "default" : "outline"}
+                              title={preset.hint}
+                              onClick={() => {
+                                setBPosX(preset.x);
+                                setBPosY(preset.y);
+                              }}
+                            >
+                              {preset.label}
+                            </Button>
+                          );
+                        })}
+                      </div>
+                    </div>
                   </div>
                 )}
                 <div className="grid grid-cols-2 gap-2">
@@ -352,16 +466,28 @@ export function CmsManager({
                         muted
                         playsInline
                         className="h-12 w-20 rounded-lg object-cover border border-border"
+                        style={{
+                          objectPosition: `${b.positionX ?? 50}% ${b.positionY ?? 50}%`,
+                        }}
                       />
                     ) : (
-                      <img src={b.imageUrl} alt={b.title} className="h-12 w-20 rounded-lg object-cover border border-border" />
+                      <img
+                        src={b.imageUrl}
+                        alt={b.title}
+                        className="h-12 w-20 rounded-lg object-cover border border-border"
+                        style={{
+                          objectPosition: `${b.positionX ?? 50}% ${b.positionY ?? 50}%`,
+                        }}
+                      />
                     )}
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
                         <p className="font-semibold text-sm truncate">{b.title}</p>
                         {!b.isActive && <Badge variant="outline">Paused</Badge>}
                       </div>
-                      <p className="text-xs text-muted-foreground truncate">{b.ctaUrl}</p>
+                      <p className="text-xs text-muted-foreground truncate">
+                        {b.ctaUrl} · {b.positionX ?? 50}% X, {b.positionY ?? 50}% Y
+                      </p>
                     </div>
                   </div>
                   <div className="flex items-center gap-1 shrink-0">

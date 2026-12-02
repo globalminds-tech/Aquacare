@@ -63,6 +63,8 @@ async function HomeContent() {
           title: b.title,
           subtitle: b.subtitle,
           imageUrl: b.imageUrl,
+          positionX: b.positionX,
+          positionY: b.positionY,
           ctaText: b.ctaText,
           ctaUrl: b.ctaUrl,
         }))}

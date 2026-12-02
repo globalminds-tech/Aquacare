@@ -17,6 +17,8 @@ export type HeroSlide = {
   title: string;
   subtitle: string | null;
   imageUrl: string;
+  positionX?: number;
+  positionY?: number;
   ctaText: string | null;
   ctaUrl: string | null;
 };
@@ -67,6 +69,11 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
   if (slides.length === 0) return null;
   const active = slides[idx]!;
   const isVideo = isVideoMediaUrl(active.imageUrl);
+  const focalStyle = {
+    objectPosition: `${active.positionX ?? 50}% ${active.positionY ?? 50}%`,
+  };
+  const mediaFrameClass =
+    "h-52 sm:h-64 md:h-72 lg:h-80 xl:h-[340px] w-full max-w-sm lg:max-w-md rounded-2xl shadow-lg border border-white/90";
 
   function prev() {
     setIdx((i) => (i - 1 + slides.length) % slides.length);
@@ -90,7 +97,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
       }}
     >
       <div
-        className="relative w-full min-h-[320px] sm:min-h-[360px] lg:h-[400px] flex items-center bg-cover bg-center overflow-hidden"
+        className="relative w-full min-h-[320px] sm:min-h-[360px] md:min-h-[390px] lg:h-[420px] xl:h-[460px] 2xl:h-[500px] flex items-center bg-cover bg-center overflow-hidden"
         style={{ backgroundImage: "url('/images/hero-bg.jpg')" }}
       >
         <div className="relative z-10 w-full max-w-7xl mx-auto px-12 sm:px-14 lg:px-16 py-6 sm:py-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
@@ -148,17 +155,19 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
                 onEnded={() => {
                   if (slides.length > 1) next();
                 }}
-                className="h-48 sm:h-60 lg:h-72 w-full max-w-sm rounded-2xl object-cover shadow-lg border border-white/90 bg-black block"
+                className={`${mediaFrameClass} object-cover bg-black block`}
+                style={focalStyle}
               />
             ) : (
               <Link
                 href={active.ctaUrl || "/shop"}
-                className="block relative h-48 sm:h-60 lg:h-72 w-full max-w-sm rounded-2xl overflow-hidden bg-white shadow-lg border border-white/90"
+                className={`block relative overflow-hidden bg-white ${mediaFrameClass}`}
               >
                 <img
                   src={active.imageUrl}
                   alt={active.title}
                   className="h-full w-full object-cover"
+                  style={focalStyle}
                 />
               </Link>
             )}
