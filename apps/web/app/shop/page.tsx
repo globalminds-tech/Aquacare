@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { prisma } from "@aquacare/db";
 import { Skeleton } from "@aquacare/ui/components/ui/skeleton";
 import { StorefrontShell } from "@/components/storefront-shell";
@@ -13,6 +14,7 @@ export const metadata: Metadata = {
 };
 
 async function ShopContent() {
+  await connection();
   const [products, brands, categories, attrs] = await Promise.all([
     getEnrichedProducts(),
     prisma.brand.findMany({

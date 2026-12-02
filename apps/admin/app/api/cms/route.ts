@@ -20,7 +20,7 @@ export async function GET() {
   if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
 
   const [banners, testimonials, pages, faqs, settings] = await Promise.all([
-    prisma.banner.findMany({ orderBy: { sortOrder: "asc" } }),
+    prisma.banner.findMany({ orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] }),
     prisma.testimonial.findMany({ orderBy: { sortOrder: "asc" } }),
     prisma.cmsPage.findMany({ where: { slug: { not: "about" } }, orderBy: { slug: "asc" } }),
     prisma.faqItem.findMany({ orderBy: { sortOrder: "asc" } }),

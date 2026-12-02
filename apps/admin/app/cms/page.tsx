@@ -8,7 +8,7 @@ import { requireStaffOrAdmin } from "@/lib/auth";
 async function CmsContent() {
   const user = await requireStaffOrAdmin();
   const [banners, testimonials, pages, faqs, brands, categories, products] = await Promise.all([
-    prisma.banner.findMany({ orderBy: { sortOrder: "asc" } }),
+    prisma.banner.findMany({ orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] }),
     prisma.testimonial.findMany({ orderBy: { sortOrder: "asc" } }),
     prisma.cmsPage.findMany({ where: { slug: { not: "about" } }, orderBy: { slug: "asc" } }),
     prisma.faqItem.findMany({ orderBy: { sortOrder: "asc" } }),

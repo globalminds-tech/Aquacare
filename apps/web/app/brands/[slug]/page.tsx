@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { Sparkles } from "lucide-react";
 import { prisma } from "@aquacare/db";
 import { Badge } from "@aquacare/ui/components/ui/badge";
@@ -25,6 +26,7 @@ export async function generateMetadata({
 }
 
 async function BrandDetailContent({ params }: { params: Promise<{ slug: string }> }) {
+  await connection();
   const { slug } = await params;
   const brand = await prisma.brand.findUnique({ where: { slug, isActive: true } });
   if (!brand) notFound();

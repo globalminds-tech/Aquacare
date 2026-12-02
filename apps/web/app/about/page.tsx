@@ -53,8 +53,10 @@ async function AboutContent() {
   ]);
 
   const company = settings.company;
+  const companyName = company?.name || "Aqua Care Hi-Tech Systems";
   const phone = company?.phonePrimary || "+91 7810002366";
   const email = company?.email || "aquacarehs@gmail.com";
+  const locationLabel = company?.address || "Head Office – Adambakkam, Chennai";
 
   const stats = [
     { icon: Calendar, value: "2008", label: "Since", reverse: true },
@@ -114,10 +116,10 @@ async function AboutContent() {
           </div>
           <div className="md:col-span-8 md:border-l-2 md:border-sky-400/60 md:pl-8 space-y-3">
             <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
-              Aqua Care Hi-Tech Systems
+              {companyName}
             </h2>
             <p className="text-sm sm:text-base text-foreground/80 leading-relaxed">
-              Aqua Care Hi-Tech Systems is a Chennai-based water purifier specialist serving customers since 2008. We bring leading purifier brands and 130+ models together, helping customers choose the right solution for their water source, family size, usage and budget.
+              {companyName} is a Chennai-based water purifier specialist serving customers since 2008. We bring leading purifier brands and 130+ models together, helping customers choose the right solution for their water source, family size, usage and budget.
             </p>
           </div>
         </div>
@@ -246,7 +248,7 @@ async function AboutContent() {
           </a>
           <div className="flex items-center justify-center gap-2 px-3 py-1 text-center">
             <MapPin className="size-4 text-primary shrink-0" />
-            <span>Head Office – Adambakkam, Chennai</span>
+            <span className="line-clamp-2">{locationLabel}</span>
           </div>
           <a
             href="https://www.aquacareshop.com"

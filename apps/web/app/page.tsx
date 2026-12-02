@@ -30,7 +30,7 @@ async function HomeContent() {
         isActive: true,
         OR: [{ startsAt: null }, { startsAt: { lte: now } }],
       },
-      orderBy: { sortOrder: "asc" },
+      orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
     }),
     prisma.brand.findMany({
       where: { isActive: true, showInTopBrands: true },
