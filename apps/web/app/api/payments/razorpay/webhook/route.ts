@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { PaymentStatus, prisma } from "@aquacare/db";
+import { PaymentStatus, prisma, releaseOrderReservation } from "@aquacare/db";
 import { confirmRazorpayOrderPayment } from "@/lib/razorpay";
 
 type RazorpayWebhookPayload = {
@@ -53,16 +53,17 @@ export async function POST(req: Request) {
       razorpayPaymentId: rzpPaymentId,
     });
   } else if (body.event === "payment.failed") {
-    await prisma.$transaction([
-      prisma.payment.update({
+    await prisma.$transaction(async (tx) => {
+      await tx.payment.update({
         where: { id: payment.id },
         data: { providerPaymentId: rzpPaymentId, status: PaymentStatus.FAILED },
-      }),
-      prisma.order.update({
-        where: { id: payment.orderId },
-        data: { paymentStatus: PaymentStatus.FAILED },
-      }),
-    ]);
+      });
+      await releaseOrderReservation(tx, {
+        orderId: payment.orderId,
+        reason: `Razorpay payment failed (${rzpPaymentId})`,
+        markPaymentFailed: true,
+      });
+    });
   }
 
   return Response.json({ ok: true });

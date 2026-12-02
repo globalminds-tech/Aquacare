@@ -1,14 +1,29 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { prisma } from "@aquacare/db";
+import { PaymentMethod, PaymentStatus, prisma } from "@aquacare/db";
 import { Skeleton } from "@aquacare/ui/components/ui/skeleton";
 import { StorefrontShell } from "@/components/storefront-shell";
 import { AccountClient } from "@/components/account-client";
 import { getCurrentCustomer } from "@/lib/auth";
+import { reconcileRazorpayPayment } from "@/lib/razorpay";
 
 async function AccountContent() {
   const user = await getCurrentCustomer();
   if (!user) redirect("/login");
+
+  const pendingRazorpayOrders = await prisma.order.findMany({
+    where: {
+      userId: user.id,
+      paymentMethod: PaymentMethod.RAZORPAY,
+      paymentStatus: PaymentStatus.PENDING,
+    },
+    select: { id: true },
+    orderBy: { createdAt: "desc" },
+    take: 3,
+  });
+  if (pendingRazorpayOrders.length > 0) {
+    await Promise.all(pendingRazorpayOrders.map((o) => reconcileRazorpayPayment(o.id)));
+  }
 
   const [addresses, orders, wishlists] = await Promise.all([
     prisma.address.findMany({ where: { userId: user.id } }),

@@ -2,9 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CheckCircle2, Package, Truck } from "lucide-react";
-import { formatINR, prisma } from "@aquacare/db";
+import { formatINR, PaymentMethod, PaymentStatus, prisma } from "@aquacare/db";
 import { Badge } from "@aquacare/ui/components/ui/badge";
 import { StorefrontShell } from "@/components/storefront-shell";
+import { reconcileRazorpayPayment } from "@/lib/razorpay";
 
 async function OrderStatusContent({
   params,
@@ -12,7 +13,7 @@ async function OrderStatusContent({
   params: Promise<{ orderNumber: string }>;
 }) {
   const { orderNumber } = await params;
-  const order = await prisma.order.findUnique({
+  let order = await prisma.order.findUnique({
     where: { orderNumber },
     include: {
       items: true,
@@ -21,6 +22,22 @@ async function OrderStatusContent({
   });
 
   if (!order) notFound();
+
+  if (
+    order.paymentMethod === PaymentMethod.RAZORPAY &&
+    order.paymentStatus === PaymentStatus.PENDING
+  ) {
+    const rec = await reconcileRazorpayPayment(order.id);
+    if (rec.reconciled) {
+      order = await prisma.order.findUniqueOrThrow({
+        where: { orderNumber },
+        include: {
+          items: true,
+          history: { orderBy: { createdAt: "asc" } },
+        },
+      });
+    }
+  }
   const addr = order.shippingAddress as Record<string, string>;
 
   return (
