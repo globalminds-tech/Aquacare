@@ -5,6 +5,7 @@ import {
   createUserSession,
   isAdminRole,
   prisma,
+  sendLoginSuccessEmail,
   verifyPassword,
 } from "@aquacare/db";
 
@@ -81,6 +82,14 @@ export async function POST(req: Request) {
     secure: process.env.NODE_ENV === "production",
     path: "/",
     expires: expiresAt,
+  });
+
+  await sendLoginSuccessEmail({
+    to: user.email,
+    name: user.name,
+    portal: "Admin Portal",
+    role: user.role,
+    ipAddress: ip,
   });
 
   return Response.json({

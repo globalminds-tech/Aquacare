@@ -39,11 +39,16 @@ export async function POST(req: Request) {
   }
 
   const { cart } = await resolveCart(false);
-  const order = await confirmRazorpayOrderPayment({
-    orderId,
-    razorpayPaymentId: razorpay_payment_id,
-    cartId: cart?.id,
-  });
+  try {
+    const order = await confirmRazorpayOrderPayment({
+      orderId,
+      razorpayPaymentId: razorpay_payment_id,
+      cartId: cart?.id,
+    });
 
-  return Response.json({ ok: true, orderNumber: order.orderNumber });
+    return Response.json({ ok: true, orderNumber: order.orderNumber });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Payment confirmation failed";
+    return Response.json({ error: message }, { status: 400 });
+  }
 }

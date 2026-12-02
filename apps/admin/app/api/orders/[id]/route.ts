@@ -1,9 +1,12 @@
 import { z } from "zod";
 import {
   OrderStatus,
+  PaymentMethod,
   PaymentStatus,
   prisma,
   recordStockMovement,
+  releaseOrderReservation,
+  sendOrderPaidEmail,
   StockMovementType,
 } from "@aquacare/db";
 import { logAdminAudit, requireApiStaffOrAdmin } from "@/lib/auth";
@@ -38,34 +41,50 @@ export async function PATCH(
     });
 
     const nextStatus = parsed.data.status;
-    const isRestockStatus =
-      nextStatus &&
-      (nextStatus === OrderStatus.CANCELLED ||
-        nextStatus === OrderStatus.RETURNED ||
-        nextStatus === OrderStatus.REFUNDED) &&
-      existing.status !== OrderStatus.CANCELLED &&
-      existing.status !== OrderStatus.RETURNED &&
-      existing.status !== OrderStatus.REFUNDED;
+    const isUnpaidPendingRazorpayCancel =
+      nextStatus === OrderStatus.CANCELLED &&
+      existing.status === OrderStatus.PENDING &&
+      existing.paymentMethod === PaymentMethod.RAZORPAY &&
+      existing.paymentStatus !== PaymentStatus.PAID;
 
-    if (isRestockStatus) {
-      for (const item of existing.items) {
-        const inv = await tx.inventoryItem.findFirst({
-          where: item.variantId
-            ? { variantId: item.variantId }
-            : { productId: item.productId, variantId: null },
-        });
-        if (inv) {
-          await recordStockMovement(tx, {
-            inventoryItemId: inv.id,
-            type:
-              nextStatus === OrderStatus.CANCELLED
-                ? StockMovementType.CANCELLATION
-                : StockMovementType.RETURN,
-            quantity: item.quantity,
-            reason: `Order ${existing.orderNumber} marked ${nextStatus}`,
-            referenceId: existing.id,
-            createdById: user.id,
+    let releasedUnpaid = false;
+    if (isUnpaidPendingRazorpayCancel) {
+      releasedUnpaid = await releaseOrderReservation(tx, {
+        orderId: id,
+        reason: parsed.data.note || `Unpaid order ${existing.orderNumber} cancelled`,
+        markPaymentFailed: !parsed.data.paymentStatus,
+        createdById: user.id,
+      });
+    } else {
+      const isRestockStatus =
+        nextStatus &&
+        (nextStatus === OrderStatus.CANCELLED ||
+          nextStatus === OrderStatus.RETURNED ||
+          nextStatus === OrderStatus.REFUNDED) &&
+        existing.status !== OrderStatus.CANCELLED &&
+        existing.status !== OrderStatus.RETURNED &&
+        existing.status !== OrderStatus.REFUNDED;
+
+      if (isRestockStatus) {
+        for (const item of existing.items) {
+          const inv = await tx.inventoryItem.findFirst({
+            where: item.variantId
+              ? { variantId: item.variantId }
+              : { productId: item.productId, variantId: null },
           });
+          if (inv) {
+            await recordStockMovement(tx, {
+              inventoryItemId: inv.id,
+              type:
+                nextStatus === OrderStatus.CANCELLED
+                  ? StockMovementType.CANCELLATION
+                  : StockMovementType.RETURN,
+              quantity: item.quantity,
+              reason: `Order ${existing.orderNumber} marked ${nextStatus}`,
+              referenceId: existing.id,
+              createdById: user.id,
+            });
+          }
         }
       }
     }
@@ -73,7 +92,7 @@ export async function PATCH(
     const updated = await tx.order.update({
       where: { id },
       data: {
-        ...(parsed.data.status ? { status: parsed.data.status } : {}),
+        ...(!releasedUnpaid && parsed.data.status ? { status: parsed.data.status } : {}),
         ...(parsed.data.paymentStatus ? { paymentStatus: parsed.data.paymentStatus } : {}),
         ...(parsed.data.trackingNumber !== undefined
           ? { trackingNumber: parsed.data.trackingNumber }
@@ -83,9 +102,10 @@ export async function PATCH(
           : {}),
         ...(parsed.data.notes !== undefined ? { notes: parsed.data.notes } : {}),
       },
+      include: { items: true, user: { select: { name: true, email: true } } },
     });
 
-    if (parsed.data.status && parsed.data.status !== existing.status) {
+    if (!releasedUnpaid && parsed.data.status && parsed.data.status !== existing.status) {
       await tx.orderStatusHistory.create({
         data: {
           orderId: id,
@@ -108,8 +128,17 @@ export async function PATCH(
       });
     }
 
-    return updated;
+    return {
+      updated,
+      becamePaid:
+        existing.paymentStatus !== PaymentStatus.PAID &&
+        parsed.data.paymentStatus === PaymentStatus.PAID,
+    };
   });
+
+  if (result.becamePaid) {
+    await sendOrderPaidEmail(result.updated);
+  }
 
   await logAdminAudit({
     userId: user.id,
@@ -119,5 +148,5 @@ export async function PATCH(
     details: parsed.data,
   });
 
-  return Response.json({ order: result });
+  return Response.json({ order: result.updated });
 }

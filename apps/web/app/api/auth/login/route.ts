@@ -4,6 +4,7 @@ import {
   createUserSession,
   GUEST_CART_COOKIE_NAME,
   prisma,
+  sendLoginSuccessEmail,
   verifyPassword,
   WEB_COOKIE_NAME,
 } from "@aquacare/db";
@@ -71,9 +72,10 @@ export async function POST(req: Request) {
     }
   }
 
+  const ipAddress = hdrs.get("x-forwarded-for")?.split(",")[0]?.trim() || null;
   const { rawToken, expiresAt } = await createUserSession(user.id, {
     userAgent: hdrs.get("user-agent"),
-    ipAddress: hdrs.get("x-forwarded-for")?.split(",")[0]?.trim() || null,
+    ipAddress,
   });
 
   cookieStore.set(WEB_COOKIE_NAME, rawToken, {
@@ -82,6 +84,13 @@ export async function POST(req: Request) {
     secure: process.env.NODE_ENV === "production",
     path: "/",
     expires: expiresAt,
+  });
+
+  await sendLoginSuccessEmail({
+    to: user.email,
+    name: user.name,
+    portal: "Storefront",
+    ipAddress,
   });
 
   return Response.json({

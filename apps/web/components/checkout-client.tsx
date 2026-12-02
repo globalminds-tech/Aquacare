@@ -29,11 +29,21 @@ declare global {
 function loadRazorpayScript(): Promise<boolean> {
   if (typeof window === "undefined") return Promise.resolve(false);
   if (window.Razorpay) return Promise.resolve(true);
+
+  const src = "https://checkout.razorpay.com/v1/checkout.js";
+  const existing = document.querySelector<HTMLScriptElement>(`script[src="${src}"]`);
+  if (existing) {
+    return new Promise((resolve) => {
+      existing.addEventListener("load", () => resolve(Boolean(window.Razorpay)), { once: true });
+      existing.addEventListener("error", () => resolve(false), { once: true });
+    });
+  }
+
   return new Promise((resolve) => {
     const script = document.createElement("script");
-    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.src = src;
     script.async = true;
-    script.onload = () => resolve(true);
+    script.onload = () => resolve(Boolean(window.Razorpay));
     script.onerror = () => resolve(false);
     document.body.appendChild(script);
   });
@@ -64,6 +74,8 @@ export function CheckoutClient() {
     razorpayOrderId: string;
     amount: number;
   } | null>(null);
+  const [activeRzpOrderId, setActiveRzpOrderId] = React.useState<string | null>(null);
+  const completedRef = React.useRef(false);
 
   React.useEffect(() => {
     if (couponCode && cartSubtotal > 0) {
@@ -84,13 +96,91 @@ export function CheckoutClient() {
   const grandTotal = Math.max(0, cartSubtotal - couponDiscount + shippingFee);
   const includedGst = Math.round((grandTotal * 18) / 118);
 
+  const tryReconcile = React.useCallback(async (orderId: string): Promise<string | null> => {
+    try {
+      const recRes = await fetch("/api/payments/razorpay/reconcile", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderId }),
+      });
+      const recData = (await recRes.json().catch(() => null)) as {
+        reconciled?: boolean;
+        orderNumber?: string;
+      } | null;
+      if (recRes.ok && recData?.reconciled && recData.orderNumber) {
+        return recData.orderNumber;
+      }
+    } catch {}
+    return null;
+  }, []);
+
+  const finishRazorpaySuccess = React.useCallback(
+    async (orderNumber: string) => {
+      if (completedRef.current) return;
+      completedRef.current = true;
+      setActiveRzpOrderId(null);
+      document.querySelectorAll(".razorpay-container").forEach((el) => el.remove());
+      document.body.style.overflow = "";
+      showToast(`Payment successful! Order ${orderNumber} confirmed.`);
+      await refreshCart();
+      router.replace("/");
+      router.refresh();
+    },
+    [refreshCart, router, showToast]
+  );
+
+  React.useEffect(() => {
+    if (!activeRzpOrderId) return;
+    let cancelled = false;
+
+    const check = async () => {
+      if (cancelled || completedRef.current) return;
+      const orderNumber = await tryReconcile(activeRzpOrderId);
+      if (!cancelled && orderNumber) {
+        await finishRazorpaySuccess(orderNumber);
+      }
+    };
+
+    const interval = setInterval(check, 2500);
+    const onFocus = () => {
+      void check();
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") void check();
+    };
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisibility);
+
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [activeRzpOrderId, tryReconcile, finishRazorpaySuccess]);
+
+  const releasePendingOrder = React.useCallback(
+    async (orderId: string, razorpayOrderId: string, reason: string) => {
+      try {
+        await fetch("/api/payments/razorpay/cancel", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ orderId, razorpayOrderId, reason }),
+        });
+      } catch {}
+    },
+    []
+  );
+
   async function placeOrder(e: React.FormEvent) {
     e.preventDefault();
+    if (submitting || activeRzpOrderId) return;
     if (cartItems.length === 0) {
       showToast("Your cart is empty", "error");
       return;
     }
     setSubmitting(true);
+    let keepLockedForPopup = false;
     try {
       const res = await fetch("/api/checkout", {
         method: "POST",
@@ -133,6 +223,11 @@ export function CheckoutClient() {
 
       const loaded = await loadRazorpayScript();
       if (!loaded || !window.Razorpay) {
+        await releasePendingOrder(
+          data.orderId,
+          data.razorpayOrderId,
+          "Failed to load Razorpay checkout script"
+        );
         showToast("Failed to load Razorpay checkout. Please try again.", "error");
         return;
       }
@@ -151,27 +246,57 @@ export function CheckoutClient() {
         },
         theme: { color: "#0B3B8C" },
         handler: async (response: RazorpaySuccessResponse) => {
-          const verifyRes = await fetch("/api/payments/razorpay/verify", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              orderId: data.orderId,
-              razorpay_order_id: response.razorpay_order_id,
-              razorpay_payment_id: response.razorpay_payment_id,
-              razorpay_signature: response.razorpay_signature,
-            }),
-          });
-          const verifyData = await verifyRes.json();
-          if (verifyRes.ok) {
-            await refreshCart();
-            router.push(`/orders/${verifyData.orderNumber}`);
-          } else {
-            showToast(verifyData.error || "Payment verification failed", "error");
+          try {
+            const verifyRes = await fetch("/api/payments/razorpay/verify", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                orderId: data.orderId,
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature,
+              }),
+            });
+            const verifyData = (await verifyRes.json().catch(() => null)) as {
+              orderNumber?: string;
+              error?: string;
+            } | null;
+            if (verifyRes.ok && verifyData?.orderNumber) {
+              await finishRazorpaySuccess(verifyData.orderNumber);
+              return;
+            }
+            const reconciledOrder = await tryReconcile(data.orderId);
+            if (reconciledOrder) {
+              await finishRazorpaySuccess(reconciledOrder);
+              return;
+            }
+            setSubmitting(false);
+            showToast(verifyData?.error || "Payment verification failed", "error");
+          } catch {
+            const reconciledOrder = await tryReconcile(data.orderId);
+            if (reconciledOrder) {
+              await finishRazorpaySuccess(reconciledOrder);
+              return;
+            }
+            setSubmitting(false);
+            showToast("Network error verifying payment. Please check My Account.", "error");
           }
         },
         modal: {
-          ondismiss: () => {
-            showToast("Payment window closed before completion", "error");
+          ondismiss: async () => {
+            const reconciledOrder = await tryReconcile(data.orderId);
+            if (reconciledOrder) {
+              await finishRazorpaySuccess(reconciledOrder);
+              return;
+            }
+            await releasePendingOrder(
+              data.orderId,
+              data.razorpayOrderId,
+              "Payment window dismissed before completion"
+            );
+            setActiveRzpOrderId(null);
+            setSubmitting(false);
+            showToast("Payment cancelled and reserved stock released", "error");
           },
         },
       });
@@ -179,9 +304,47 @@ export function CheckoutClient() {
       rzp.on("payment.failed", (resp) => {
         showToast(resp?.error?.description || "Razorpay payment failed", "error");
       });
-      rzp.open();
+      completedRef.current = false;
+      setActiveRzpOrderId(data.orderId);
+      keepLockedForPopup = true;
+      try {
+        rzp.open();
+      } catch {
+        keepLockedForPopup = false;
+        setActiveRzpOrderId(null);
+        await releasePendingOrder(
+          data.orderId,
+          data.razorpayOrderId,
+          "Razorpay checkout failed to open"
+        );
+        showToast("Unable to open Razorpay checkout", "error");
+        return;
+      }
+
+      // If Razorpay aborted immediately (e.g. "This browser is not supported" alert)
+      // without mounting .razorpay-container, release the reserved stock once dismissed.
+      window.setTimeout(async () => {
+        if (completedRef.current) return;
+        const containerOpen = Boolean(document.querySelector(".razorpay-container"));
+        if (!containerOpen) {
+          const reconciledOrder = await tryReconcile(data.orderId);
+          if (reconciledOrder) {
+            await finishRazorpaySuccess(reconciledOrder);
+            return;
+          }
+          await releasePendingOrder(
+            data.orderId,
+            data.razorpayOrderId,
+            "Razorpay checkout blocked or unsupported in browser"
+          );
+          setActiveRzpOrderId(null);
+          setSubmitting(false);
+        }
+      }, 600);
     } finally {
-      setSubmitting(false);
+      if (!keepLockedForPopup) {
+        setSubmitting(false);
+      }
     }
   }
 
@@ -201,8 +364,7 @@ export function CheckoutClient() {
       });
       const d = await res.json();
       if (res.ok) {
-        await refreshCart();
-        router.push(`/orders/${d.orderNumber}`);
+        await finishRazorpaySuccess(d.orderNumber);
       } else {
         showToast(d.error || "Payment verification failed", "error");
       }
