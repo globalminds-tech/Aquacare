@@ -5,10 +5,8 @@ import {
   ArrowRight,
   Award,
   CheckCircle2,
-  Droplets,
   Headphones,
   ShieldCheck,
-  Sparkles,
   Wrench,
 } from "lucide-react";
 import { prisma } from "@aquacare/db";
@@ -98,12 +96,9 @@ async function HomeContent() {
         <section className="max-w-7xl mx-auto px-4 sm:px-6 py-8 w-full">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
             <div className="flex flex-wrap items-center gap-3">
-              <div className="flex items-center gap-2">
-                <Sparkles className="size-5 text-destructive" />
-                <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight">
-                  Offers &amp; Flash Deals
-                </h2>
-              </div>
+              <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight">
+                Offers &amp; Flash Deals
+              </h2>
               {flashOfferEndsAt && <CountdownTimer endsAt={flashOfferEndsAt} />}
             </div>
             <Link
@@ -125,12 +120,9 @@ async function HomeContent() {
       {/* 4. Popular / Best-Selling Products */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 py-8 w-full">
         <div className="flex items-center justify-between gap-3 mb-5">
-          <div className="flex items-center gap-2">
-            <Droplets className="size-5 text-primary" />
-            <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight">
-              Popular &amp; Best-Selling Purifiers
-            </h2>
-          </div>
+          <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight">
+            Popular &amp; Best-Selling Purifiers
+          </h2>
           <Link
             href="/shop?sort=popularity"
             className="inline-flex items-center gap-1 rounded-full border border-border bg-white px-4 py-1.5 text-xs font-bold text-primary hover:bg-primary hover:text-white transition-colors"
