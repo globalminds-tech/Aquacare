@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import type { Metadata } from "next";
 import { prisma } from "@aquacare/db";
 import { StorefrontShell } from "@/components/storefront-shell";
+import { ContentPageSkeleton } from "@/components/page-skeletons";
 
 export const metadata: Metadata = {
   title: "Frequently Asked Questions (FAQs)",
@@ -42,7 +43,7 @@ async function FaqContent() {
 export default function FaqPage() {
   return (
     <StorefrontShell>
-      <Suspense fallback={<div className="max-w-4xl mx-auto p-12 h-64 animate-pulse" />}>
+      <Suspense fallback={<ContentPageSkeleton />}>
         <FaqContent />
       </Suspense>
     </StorefrontShell>

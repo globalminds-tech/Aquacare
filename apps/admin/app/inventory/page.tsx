@@ -1,7 +1,5 @@
-import { Suspense } from "react";
 import { prisma } from "@aquacare/db";
-import { Skeleton } from "@aquacare/ui/components/ui/skeleton";
-import { AdminShell } from "@/components/admin-shell";
+import { AdminPageShell, AdminTableSkeleton } from "@/components/admin-page-shell";
 import { InventoryManager } from "@/components/inventory-manager";
 import { requireStaffOrAdmin } from "@/lib/auth";
 
@@ -10,7 +8,7 @@ async function InventoryContent({
 }: {
   searchParams: Promise<{ filter?: string }>;
 }) {
-  const user = await requireStaffOrAdmin();
+  await requireStaffOrAdmin();
   const sp = await searchParams;
   const [items, movements] = await Promise.all([
     prisma.inventoryItem.findMany({
@@ -43,23 +41,21 @@ async function InventoryContent({
   ]);
 
   return (
-    <AdminShell user={user}>
-      <InventoryManager
-        initialFilter={sp.filter || "all"}
-        initialItems={items.map((i) => ({
-          ...i,
-          product: {
-            ...i.product,
-            costPrice: Number(i.product.costPrice),
-            sellingPrice: Number(i.product.sellingPrice),
-          },
-        }))}
-        initialMovements={movements.map((m) => ({
-          ...m,
-          createdAt: m.createdAt.toISOString(),
-        }))}
-      />
-    </AdminShell>
+    <InventoryManager
+      initialFilter={sp.filter || "all"}
+      initialItems={items.map((i) => ({
+        ...i,
+        product: {
+          ...i.product,
+          costPrice: Number(i.product.costPrice),
+          sellingPrice: Number(i.product.sellingPrice),
+        },
+      }))}
+      initialMovements={movements.map((m) => ({
+        ...m,
+        createdAt: m.createdAt.toISOString(),
+      }))}
+    />
   );
 }
 
@@ -69,8 +65,8 @@ export default function InventoryPage({
   searchParams: Promise<{ filter?: string }>;
 }) {
   return (
-    <Suspense fallback={<div className="p-8"><Skeleton className="h-64 w-full" /></div>}>
+    <AdminPageShell skeleton={<AdminTableSkeleton />}>
       <InventoryContent searchParams={searchParams} />
-    </Suspense>
+    </AdminPageShell>
   );
 }

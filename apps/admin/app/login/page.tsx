@@ -6,24 +6,36 @@ import { Lock, Mail, ShieldCheck } from "lucide-react";
 import { Button } from "@aquacare/ui/components/ui/button";
 import { Input } from "@aquacare/ui/components/ui/input";
 import { Label } from "@aquacare/ui/components/ui/label";
+import {
+  EMAIL_HTML_PATTERN,
+  EMAIL_VALIDATION_MESSAGE,
+  isValidEmail,
+  normalizeEmail,
+} from "@aquacare/ui/lib/validation";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@aquacare/ui/components/ui/card";
 
 export default function AdminLoginPage() {
   const router = useRouter();
-  const [email, setEmail] = React.useState("admin@aquacareshop.com");
-  const [password, setPassword] = React.useState("Admin@123");
+  const [email, setEmail] = React.useState("");
+  const [password, setPassword] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
   const [loading, setLoading] = React.useState(false);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    const normalizedEmail = normalizeEmail(email);
+    if (!isValidEmail(normalizedEmail)) {
+      setError(EMAIL_VALIDATION_MESSAGE);
+      return;
+    }
+
     setLoading(true);
     try {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email: normalizedEmail, password }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -79,10 +91,12 @@ export default function AdminLoginPage() {
                     id="email"
                     type="email"
                     required
+                    pattern={EMAIL_HTML_PATTERN}
+                    title={EMAIL_VALIDATION_MESSAGE}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className="pl-10"
-                    placeholder="admin@aquacareshop.com"
+                    placeholder="Enter your work email"
                   />
                 </div>
               </div>
@@ -109,11 +123,6 @@ export default function AdminLoginPage() {
               >
                 {loading ? "Signing in..." : "Sign In to Console"}
               </Button>
-
-              <div className="rounded-xl bg-secondary/70 p-3 text-xs text-muted-foreground space-y-1">
-                <p className="font-semibold text-foreground">Demo Admin Credentials:</p>
-                <p>Admin: <code className="font-mono">admin@aquacareshop.com</code> / <code className="font-mono">Admin@123</code></p>
-              </div>
             </form>
           </CardContent>
         </Card>

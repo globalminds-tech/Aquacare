@@ -9,10 +9,26 @@ import {
   WEB_COOKIE_NAME,
 } from "@aquacare/db";
 
+import {
+  EMAIL_VALIDATION_MESSAGE,
+  isValidEmail,
+  isValidPhone,
+  PHONE_VALIDATION_MESSAGE,
+} from "@aquacare/ui/lib/validation";
+
 const registerSchema = z.object({
   name: z.string().min(2).max(100),
-  email: z.string().email(),
-  phone: z.string().min(8).max(15).optional(),
+  email: z
+    .string()
+    .trim()
+    .email(EMAIL_VALIDATION_MESSAGE)
+    .refine(isValidEmail, EMAIL_VALIDATION_MESSAGE),
+  phone: z
+    .string()
+    .trim()
+    .max(20, PHONE_VALIDATION_MESSAGE)
+    .refine((v) => v === "" || isValidPhone(v), PHONE_VALIDATION_MESSAGE)
+    .optional(),
   password: z.string().min(6).max(100),
 });
 

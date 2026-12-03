@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { PaymentStatus, prisma, releaseOrderReservation } from "@aquacare/db";
+import { PaymentStatus, prisma, releaseCouponUsage, releaseOrderReservation } from "@aquacare/db";
 import { confirmRazorpayOrderPayment } from "@/lib/razorpay";
 
 type RazorpayWebhookPayload = {
@@ -58,11 +58,22 @@ export async function POST(req: Request) {
         where: { id: payment.id },
         data: { providerPaymentId: rzpPaymentId, status: PaymentStatus.FAILED },
       });
-      await releaseOrderReservation(tx, {
+      const existingOrder = await tx.order.findUnique({
+        where: { id: payment.orderId },
+        select: { couponCode: true, paymentStatus: true },
+      });
+      const released = await releaseOrderReservation(tx, {
         orderId: payment.orderId,
         reason: `Razorpay payment failed (${rzpPaymentId})`,
         markPaymentFailed: true,
       });
+      if (
+        released &&
+        existingOrder?.couponCode &&
+        existingOrder.paymentStatus !== PaymentStatus.FAILED
+      ) {
+        await releaseCouponUsage(tx, existingOrder.couponCode);
+      }
     });
   }
 

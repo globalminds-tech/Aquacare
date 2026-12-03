@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { z } from "zod";
-import { PaymentStatus, prisma } from "@aquacare/db";
+import { OrderStatus, PaymentStatus, prisma, releaseCouponUsage } from "@aquacare/db";
 import { resolveCart } from "@/lib/auth";
 import { confirmRazorpayOrderPayment } from "@/lib/razorpay";
 
@@ -28,9 +28,26 @@ export async function POST(req: Request) {
       .update(`${razorpay_order_id}|${razorpay_payment_id}`)
       .digest("hex");
     if (!razorpay_signature || expected !== razorpay_signature) {
-      await prisma.order.update({
-        where: { id: orderId },
-        data: { paymentStatus: PaymentStatus.FAILED },
+      await prisma.$transaction(async (tx) => {
+        const order = await tx.order.findUnique({
+          where: { id: orderId },
+          select: { couponCode: true, status: true },
+        });
+        const claim = await tx.order.updateMany({
+          where: { id: orderId, paymentStatus: { not: PaymentStatus.FAILED } },
+          data: { paymentStatus: PaymentStatus.FAILED },
+        });
+        await tx.payment.updateMany({
+          where: { orderId, status: PaymentStatus.PENDING },
+          data: { status: PaymentStatus.FAILED },
+        });
+        if (
+          claim.count > 0 &&
+          order?.couponCode &&
+          order.status !== OrderStatus.CANCELLED
+        ) {
+          await releaseCouponUsage(tx, order.couponCode);
+        }
       });
       return Response.json({ error: "Payment signature verification failed" }, { status: 400 });
     }

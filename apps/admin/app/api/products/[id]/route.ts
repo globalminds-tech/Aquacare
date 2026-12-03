@@ -33,6 +33,7 @@ const updateSchema = z.object({
         sortOrder: z.number().int().default(0),
       })
     )
+    .max(5, "Maximum 5 images allowed per product")
     .optional(),
   attributes: z
     .array(

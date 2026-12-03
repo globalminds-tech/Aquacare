@@ -4,7 +4,6 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  Activity,
   Award,
   BadgePercent,
   BarChart3,
@@ -29,14 +28,16 @@ import {
 import { cn } from "@aquacare/ui/lib/utils";
 import { Button } from "@aquacare/ui/components/ui/button";
 import { Badge } from "@aquacare/ui/components/ui/badge";
+import { Skeleton } from "@aquacare/ui/components/ui/skeleton";
 
 interface AdminShellProps {
-  user: {
+  user?: {
     id: string;
     name: string;
     email: string;
     role: "ADMIN" | "CUSTOMER";
-  };
+  } | null;
+  userSlot?: React.ReactNode;
   children: React.ReactNode;
 }
 
@@ -71,13 +72,12 @@ const NAV_GROUPS = [
     items: [
       { href: "/cms", label: "CMS, Banners & Reels", icon: Sparkles, adminOnly: false },
       { href: "/reviews", label: "Reviews Moderation", icon: Star, adminOnly: false },
-      { href: "/messages", label: "Contact & Newsletter", icon: MessageSquare, adminOnly: false },
+      { href: "/messages", label: "Contact Inbox", icon: MessageSquare, adminOnly: false },
     ],
   },
   {
     label: "Administration",
     items: [
-      { href: "/users", label: "Admins & Audit Logs", icon: Activity, adminOnly: true },
       { href: "/settings", label: "Site Settings", icon: Settings, adminOnly: true },
     ],
   },
@@ -107,8 +107,90 @@ function getSidebarServerSnapshot(): boolean {
   return false;
 }
 
-export function AdminShell({ user, children }: AdminShellProps) {
+function SidebarNavList({
+  pathname,
+  userRole,
+  isCollapsed,
+  onNavigate,
+}: {
+  pathname: string | null;
+  userRole?: "ADMIN" | "CUSTOMER";
+  isCollapsed: boolean;
+  onNavigate: () => void;
+}) {
+  return (
+    <>
+      {NAV_GROUPS.map((group, groupIndex) => {
+        const visibleItems = group.items.filter(
+          (item) => !item.adminOnly || !userRole || userRole === "ADMIN"
+        );
+        if (visibleItems.length === 0) return null;
+
+        return (
+          <div key={group.label} className="space-y-1">
+            {isCollapsed ? (
+              groupIndex > 0 && <div className="mx-2 my-1.5 border-t border-sidebar-border/70" />
+            ) : (
+              <p className="px-3 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                {group.label}
+              </p>
+            )}
+            {visibleItems.map((item) => {
+              const Icon = item.icon;
+              const active = pathname
+                ? item.href === "/"
+                  ? pathname === "/"
+                  : pathname === item.href || pathname.startsWith(`${item.href}/`)
+                : false;
+
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={onNavigate}
+                  title={isCollapsed ? item.label : undefined}
+                  aria-label={item.label}
+                  className={cn(
+                    "flex items-center rounded-xl text-sm font-medium transition-colors",
+                    isCollapsed ? "justify-center h-10 w-10 mx-auto px-0" : "gap-2.5 px-3 py-2",
+                    active
+                      ? "bg-primary text-primary-foreground shadow-xs"
+                      : "text-foreground/80 hover:bg-secondary hover:text-primary"
+                  )}
+                >
+                  <Icon className="size-4 shrink-0" />
+                  {!isCollapsed && <span className="truncate">{item.label}</span>}
+                </Link>
+              );
+            })}
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
+function ActiveSidebarNav({
+  userRole,
+  isCollapsed,
+  onNavigate,
+}: {
+  userRole?: "ADMIN" | "CUSTOMER";
+  isCollapsed: boolean;
+  onNavigate: () => void;
+}) {
   const pathname = usePathname();
+  return (
+    <SidebarNavList
+      pathname={pathname}
+      userRole={userRole}
+      isCollapsed={isCollapsed}
+      onNavigate={onNavigate}
+    />
+  );
+}
+
+export function AdminShell({ user, userSlot, children }: AdminShellProps) {
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const collapsed = React.useSyncExternalStore(
@@ -191,61 +273,32 @@ export function AdminShell({ user, children }: AdminShellProps) {
         </div>
 
         <nav className={cn("flex-1 overflow-y-auto py-4", isCollapsed ? "px-2 space-y-3" : "px-3 space-y-5")}>
-          {NAV_GROUPS.map((group, groupIndex) => {
-            const visibleItems = group.items.filter(
-              (item) => !item.adminOnly || user.role === "ADMIN"
-            );
-            if (visibleItems.length === 0) return null;
-
-            return (
-              <div key={group.label} className="space-y-1">
-                {isCollapsed ? (
-                  groupIndex > 0 && <div className="mx-2 my-1.5 border-t border-sidebar-border/70" />
-                ) : (
-                  <p className="px-3 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                    {group.label}
-                  </p>
-                )}
-                {visibleItems.map((item) => {
-                  const Icon = item.icon;
-                  const active =
-                    item.href === "/"
-                      ? pathname === "/"
-                      : pathname === item.href || pathname.startsWith(`${item.href}/`);
-
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      onClick={() => setMobileOpen(false)}
-                      title={isCollapsed ? item.label : undefined}
-                      aria-label={item.label}
-                      className={cn(
-                        "flex items-center rounded-xl text-sm font-medium transition-colors",
-                        isCollapsed ? "justify-center h-10 w-10 mx-auto px-0" : "gap-2.5 px-3 py-2",
-                        active
-                          ? "bg-primary text-primary-foreground shadow-xs"
-                          : "text-foreground/80 hover:bg-secondary hover:text-primary"
-                      )}
-                    >
-                      <Icon className="size-4 shrink-0" />
-                      {!isCollapsed && <span className="truncate">{item.label}</span>}
-                    </Link>
-                  );
-                })}
-              </div>
-            );
-          })}
+          <React.Suspense
+            fallback={
+              <SidebarNavList
+                pathname={null}
+                userRole={user?.role}
+                isCollapsed={isCollapsed}
+                onNavigate={() => setMobileOpen(false)}
+              />
+            }
+          >
+            <ActiveSidebarNav
+              userRole={user?.role}
+              isCollapsed={isCollapsed}
+              onNavigate={() => setMobileOpen(false)}
+            />
+          </React.Suspense>
         </nav>
 
         <div className={cn("border-t border-sidebar-border space-y-2.5", isCollapsed ? "p-2" : "p-3")}>
           {isCollapsed ? (
             <>
               <div
-                title={`${user.name} (${user.email}) — ${user.role}`}
+                title={user ? `${user.name} (${user.email}) — ${user.role}` : "Admin Account"}
                 className="mx-auto flex size-9 items-center justify-center rounded-full bg-secondary text-xs font-bold text-primary"
               >
-                {user.name.slice(0, 1).toUpperCase()}
+                {user?.name ? user.name.slice(0, 1).toUpperCase() : "A"}
               </div>
               <Button
                 variant="outline"
@@ -260,13 +313,25 @@ export function AdminShell({ user, children }: AdminShellProps) {
             </>
           ) : (
             <>
-              <div className="flex items-center justify-between rounded-xl bg-secondary/70 px-3 py-2">
-                <div className="min-w-0">
-                  <p className="truncate text-xs font-semibold text-foreground">{user.name}</p>
-                  <p className="truncate text-[11px] text-muted-foreground">{user.email}</p>
+              {userSlot ? (
+                userSlot
+              ) : user ? (
+                <div className="flex items-center justify-between rounded-xl bg-secondary/70 px-3 py-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-semibold text-foreground">{user.name}</p>
+                    <p className="truncate text-[11px] text-muted-foreground">{user.email}</p>
+                  </div>
+                  <Badge variant={user.role === "ADMIN" ? "default" : "aqua"}>{user.role}</Badge>
                 </div>
-                <Badge variant={user.role === "ADMIN" ? "default" : "aqua"}>{user.role}</Badge>
-              </div>
+              ) : (
+                <div className="flex items-center justify-between rounded-xl bg-secondary/70 px-3 py-2">
+                  <div className="space-y-1.5 flex-1 pr-2">
+                    <Skeleton className="h-3 w-24" />
+                    <Skeleton className="h-2.5 w-32" />
+                  </div>
+                  <Skeleton className="h-5 w-12 rounded-full" />
+                </div>
+              )}
               <Button
                 variant="outline"
                 size="sm"

@@ -12,6 +12,7 @@ import {
 import { prisma } from "@aquacare/db";
 import { DropletAccent } from "@aquacare/ui/components/ui/water-motifs";
 import { StorefrontShell } from "@/components/storefront-shell";
+import { HomeSkeleton } from "@/components/page-skeletons";
 import { BrandsCarousel } from "@/components/brands-carousel";
 import { HeroCarousel } from "@/components/hero-carousel";
 import { ProductCard } from "@/components/product-card";
@@ -257,7 +258,7 @@ async function HomeContent() {
 export default function HomePage() {
   return (
     <StorefrontShell>
-      <Suspense fallback={<div className="max-w-7xl mx-auto p-8 h-96 animate-pulse" />}>
+      <Suspense fallback={<HomeSkeleton />}>
         <HomeContent />
       </Suspense>
     </StorefrontShell>

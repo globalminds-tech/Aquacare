@@ -4,6 +4,15 @@ import * as React from "react";
 import { Mail, MapPin, MessageCircle, Phone, Send } from "lucide-react";
 import { Button } from "@aquacare/ui/components/ui/button";
 import { Input } from "@aquacare/ui/components/ui/input";
+import {
+  EMAIL_HTML_PATTERN,
+  EMAIL_VALIDATION_MESSAGE,
+  PHONE_HTML_PATTERN,
+  PHONE_VALIDATION_MESSAGE,
+  isValidEmail,
+  isValidPhone,
+  normalizeEmail,
+} from "@aquacare/ui/lib/validation";
 import { Label } from "@aquacare/ui/components/ui/label";
 import { Textarea } from "@aquacare/ui/components/ui/textarea";
 
@@ -18,13 +27,26 @@ export function ContactClient({ company }: { company: Record<string, string> }) 
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    setLoading(true);
     setStatus(null);
+
+    const normalizedEmail = normalizeEmail(email);
+    const trimmedPhone = phone.trim();
+
+    if (!isValidEmail(normalizedEmail)) {
+      setStatus({ ok: false, text: EMAIL_VALIDATION_MESSAGE });
+      return;
+    }
+    if (trimmedPhone && !isValidPhone(trimmedPhone)) {
+      setStatus({ ok: false, text: PHONE_VALIDATION_MESSAGE });
+      return;
+    }
+
+    setLoading(true);
     try {
       const res = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, phone, subject, message }),
+        body: JSON.stringify({ name, email: normalizedEmail, phone: trimmedPhone, subject, message }),
       });
       const d = await res.json();
       if (res.ok) {
@@ -71,11 +93,25 @@ export function ContactClient({ company }: { company: Record<string, string> }) 
               </div>
               <div className="space-y-1">
                 <Label>Email</Label>
-                <Input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+                <Input
+                  required
+                  type="email"
+                  pattern={EMAIL_HTML_PATTERN}
+                  title={EMAIL_VALIDATION_MESSAGE}
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
               </div>
               <div className="space-y-1">
                 <Label>Phone / WhatsApp</Label>
-                <Input value={phone} onChange={(e) => setPhone(e.target.value)} />
+                <Input
+                  type="tel"
+                  inputMode="tel"
+                  pattern={PHONE_HTML_PATTERN}
+                  title={PHONE_VALIDATION_MESSAGE}
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                />
               </div>
               <div className="space-y-1">
                 <Label>Subject</Label>

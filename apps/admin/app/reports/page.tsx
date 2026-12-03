@@ -1,8 +1,6 @@
-import { Suspense } from "react";
 import { prisma, formatINR } from "@aquacare/db";
 import { Card, CardContent, CardHeader, CardTitle } from "@aquacare/ui/components/ui/card";
-import { Skeleton } from "@aquacare/ui/components/ui/skeleton";
-import { AdminShell } from "@/components/admin-shell";
+import { AdminDashboardSkeleton, AdminPageShell } from "@/components/admin-page-shell";
 import { requireStaffOrAdmin } from "@/lib/auth";
 
 function computeSinceDate(days: number): Date {
@@ -16,7 +14,7 @@ async function ReportsContent({
 }: {
   searchParams: Promise<{ days?: string }>;
 }) {
-  const user = await requireStaffOrAdmin();
+  await requireStaffOrAdmin();
   const sp = await searchParams;
   const days = Math.min(365, Math.max(7, Number(sp.days || 30)));
   const since = computeSinceDate(days);
@@ -39,8 +37,7 @@ async function ReportsContent({
   const costValuation = inventory.reduce((s, i) => s + i.currentStock * Number(i.product.costPrice), 0);
 
   return (
-    <AdminShell user={user}>
-      <div className="space-y-6">
+    <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold tracking-tight">Business Reports (Last {days} Days)</h1>
@@ -108,7 +105,6 @@ async function ReportsContent({
           </CardContent>
         </Card>
       </div>
-    </AdminShell>
   );
 }
 
@@ -118,8 +114,8 @@ export default function ReportsPage({
   searchParams: Promise<{ days?: string }>;
 }) {
   return (
-    <Suspense fallback={<div className="p-8"><Skeleton className="h-64 w-full" /></div>}>
+    <AdminPageShell skeleton={<AdminDashboardSkeleton />}>
       <ReportsContent searchParams={searchParams} />
-    </Suspense>
+    </AdminPageShell>
   );
 }

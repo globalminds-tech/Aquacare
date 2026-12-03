@@ -1,5 +1,11 @@
 import { z } from "zod";
 import { ContactStatus, prisma, TestimonialPlatform } from "@aquacare/db";
+import {
+  EMAIL_VALIDATION_MESSAGE,
+  isValidEmail,
+  isValidPhone,
+  PHONE_VALIDATION_MESSAGE,
+} from "@aquacare/ui/lib/validation";
 import { logAdminAudit, requireApiStaffOrAdmin } from "@/lib/auth";
 
 function detectPlatform(url?: string | null): TestimonialPlatform {
@@ -131,6 +137,27 @@ export async function POST(req: Request) {
   if (section === "setting" && user.role === "ADMIN") {
     const key = String(body?.key || "");
     if (!key) return Response.json({ error: "Missing setting key" }, { status: 400 });
+    if (key === "company" && body?.value && typeof body.value === "object") {
+      const v = body.value as Record<string, unknown>;
+      const email = String(v.email ?? "").trim();
+      const phonePrimary = String(v.phonePrimary ?? "").trim();
+      const whatsapp = String(v.whatsapp ?? "").trim();
+      if (email && !isValidEmail(email)) {
+        return Response.json({ error: EMAIL_VALIDATION_MESSAGE }, { status: 400 });
+      }
+      if (phonePrimary && !isValidPhone(phonePrimary)) {
+        return Response.json(
+          { error: `Primary Phone: ${PHONE_VALIDATION_MESSAGE}` },
+          { status: 400 }
+        );
+      }
+      if (whatsapp && !isValidPhone(whatsapp)) {
+        return Response.json(
+          { error: `WhatsApp: ${PHONE_VALIDATION_MESSAGE}` },
+          { status: 400 }
+        );
+      }
+    }
     const setting = await prisma.siteSetting.upsert({
       where: { key },
       update: { value: body.value as object },

@@ -1,22 +1,39 @@
 import { z } from "zod";
 import {
   computeEffectivePrice,
-  DiscountType,
   OrderStatus,
   PaymentMethod,
   PaymentStatus,
   prisma,
   recordStockMovement,
+  sendCodOrderConfirmedEmail,
   StockMovementType,
   summarizeInventory,
+  validateCouponForCustomer,
 } from "@aquacare/db";
 import { resolveCart } from "@/lib/auth";
 import { getActiveOffers } from "@/lib/catalog";
 
+import {
+  EMAIL_VALIDATION_MESSAGE,
+  isValidEmail,
+  isValidPhone,
+  PHONE_VALIDATION_MESSAGE,
+} from "@aquacare/ui/lib/validation";
+
 const checkoutSchema = z.object({
   fullName: z.string().min(2),
-  email: z.string().email(),
-  phone: z.string().min(8).max(15),
+  email: z
+    .string()
+    .trim()
+    .email(EMAIL_VALIDATION_MESSAGE)
+    .refine(isValidEmail, EMAIL_VALIDATION_MESSAGE),
+  phone: z
+    .string()
+    .trim()
+    .min(10, PHONE_VALIDATION_MESSAGE)
+    .max(20, PHONE_VALIDATION_MESSAGE)
+    .refine(isValidPhone, PHONE_VALIDATION_MESSAGE),
   line1: z.string().min(4),
   line2: z.string().optional(),
   city: z.string().min(2),
@@ -119,25 +136,34 @@ export async function POST(req: Request) {
     let couponDiscount = 0;
     let appliedCoupon: string | null = null;
     if (d.couponCode) {
-      const code = d.couponCode.toUpperCase().trim();
-      const cp = await tx.coupon.findUnique({ where: { code } });
-      const now = new Date();
-      if (cp && cp.isActive && cp.startsAt <= now && cp.endsAt >= now) {
-        if (!cp.minCartValue || subtotal >= Number(cp.minCartValue)) {
-          const val = Number(cp.discountValue);
-          couponDiscount =
-            cp.discountType === DiscountType.PERCENT
-              ? Math.round((subtotal * val) / 100)
-              : Math.round(val);
-          if (cp.maxDiscount) couponDiscount = Math.min(couponDiscount, Number(cp.maxDiscount));
-          couponDiscount = Math.min(couponDiscount, subtotal);
-          appliedCoupon = cp.code;
-          await tx.coupon.update({
-            where: { id: cp.id },
-            data: { usedCount: { increment: 1 } },
-          });
-        }
+      const couponRes = await validateCouponForCustomer(tx, {
+        code: d.couponCode,
+        subtotal,
+        userId: user?.id,
+        email: user?.email || d.email,
+      });
+      if (!couponRes.valid) {
+        throw new Error(couponRes.error);
       }
+      if (couponRes.coupon.usageLimit !== null) {
+        const claimed = await tx.coupon.updateMany({
+          where: {
+            id: couponRes.coupon.id,
+            usedCount: { lt: couponRes.coupon.usageLimit },
+          },
+          data: { usedCount: { increment: 1 } },
+        });
+        if (claimed.count === 0) {
+          throw new Error("Coupon usage limit reached");
+        }
+      } else {
+        await tx.coupon.update({
+          where: { id: couponRes.coupon.id },
+          data: { usedCount: { increment: 1 } },
+        });
+      }
+      couponDiscount = couponRes.discount;
+      appliedCoupon = couponRes.coupon.code;
     }
 
     const shippingFee =
@@ -146,15 +172,17 @@ export async function POST(req: Request) {
     const orderNumber = `AQC-${new Date().getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`;
 
     const isCod = d.paymentMethod === PaymentMethod.COD;
+    const customerName = user?.name || d.fullName;
+    const customerEmail = user?.email || d.email;
 
     const order = await tx.order.create({
       data: {
         orderNumber,
         userId: user?.id ?? null,
-        guestEmail: d.email,
+        guestEmail: customerEmail,
         guestPhone: d.phone,
         shippingAddress: {
-          fullName: d.fullName,
+          fullName: customerName,
           phone: d.phone,
           line1: d.line1,
           line2: d.line2 || "",
@@ -200,6 +228,7 @@ export async function POST(req: Request) {
           },
         },
       },
+      include: { items: true },
     });
 
     // Reserve or immediately deduct stock depending on payment method
@@ -286,6 +315,10 @@ export async function POST(req: Request) {
 
     return { order, razorpayOrderId, simulatedTestMode };
     });
+
+    if (orderResult.order.paymentMethod === PaymentMethod.COD) {
+      await sendCodOrderConfirmedEmail(orderResult.order);
+    }
 
     return Response.json({
       orderId: orderResult.order.id,

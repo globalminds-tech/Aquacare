@@ -1,12 +1,10 @@
-import { Suspense } from "react";
 import { prisma, ProductStatus } from "@aquacare/db";
-import { Skeleton } from "@aquacare/ui/components/ui/skeleton";
-import { AdminShell } from "@/components/admin-shell";
+import { AdminCardsSkeleton, AdminPageShell } from "@/components/admin-page-shell";
 import { CmsManager } from "@/components/cms-manager";
 import { requireStaffOrAdmin } from "@/lib/auth";
 
 async function CmsContent() {
-  const user = await requireStaffOrAdmin();
+  await requireStaffOrAdmin();
   const [banners, testimonials, pages, faqs, brands, categories, products] = await Promise.all([
     prisma.banner.findMany({ orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] }),
     prisma.testimonial.findMany({ orderBy: { sortOrder: "asc" } }),
@@ -30,24 +28,22 @@ async function CmsContent() {
   ]);
 
   return (
-    <AdminShell user={user}>
-      <CmsManager
-        initialBanners={banners}
-        initialTestimonials={testimonials}
-        initialPages={pages}
-        initialFaqs={faqs}
-        brands={brands}
-        categories={categories}
-        products={products}
-      />
-    </AdminShell>
+    <CmsManager
+      initialBanners={banners}
+      initialTestimonials={testimonials}
+      initialPages={pages}
+      initialFaqs={faqs}
+      brands={brands}
+      categories={categories}
+      products={products}
+    />
   );
 }
 
 export default function CmsPage() {
   return (
-    <Suspense fallback={<div className="p-8"><Skeleton className="h-64 w-full" /></div>}>
+    <AdminPageShell skeleton={<AdminCardsSkeleton />}>
       <CmsContent />
-    </Suspense>
+    </AdminPageShell>
   );
 }

@@ -54,6 +54,33 @@ const NAV_LINKS = [
   { href: "/contact", label: "Contact Us" },
 ];
 
+function renderDesktopNav(pathname: string | null) {
+  return NAV_LINKS.map((link) => {
+    const active = pathname
+      ? link.href === "/"
+        ? pathname === "/"
+        : pathname.startsWith(link.href)
+      : false;
+    return (
+      <Link
+        key={link.href}
+        href={link.href}
+        className={`rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors ${active
+          ? "bg-primary text-white shadow-xs"
+          : "text-foreground/85 hover:bg-secondary hover:text-primary"
+          }`}
+      >
+        {link.label}
+      </Link>
+    );
+  });
+}
+
+function ActiveDesktopNav() {
+  const pathname = usePathname();
+  return <>{renderDesktopNav(pathname)}</>;
+}
+
 export function SiteHeader({
   customer,
   company,
@@ -64,7 +91,6 @@ export function SiteHeader({
   announcement?: string;
 }) {
   void announcement;
-  const pathname = usePathname();
   const router = useRouter();
   const { cartCount, wishlistIds } = useStorefront();
   const instagramUrl = company?.instagramUrl?.trim() || "https://www.instagram.com/";
@@ -121,22 +147,9 @@ export function SiteHeader({
 
           {/* Desktop Navigation */}
           <nav className="hidden xl:flex items-center gap-1" aria-label="Main navigation">
-            {NAV_LINKS.map((link) => {
-              const active =
-                link.href === "/" ? pathname === "/" : pathname.startsWith(link.href);
-              return (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className={`rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors ${active
-                    ? "bg-primary text-white shadow-xs"
-                    : "text-foreground/85 hover:bg-secondary hover:text-primary"
-                    }`}
-                >
-                  {link.label}
-                </Link>
-              );
-            })}
+            <React.Suspense fallback={<>{renderDesktopNav(null)}</>}>
+              <ActiveDesktopNav />
+            </React.Suspense>
             <div className="ml-1 flex items-center gap-1.5 border-l border-border/80 pl-2.5">
               <a
                 href={instagramUrl}

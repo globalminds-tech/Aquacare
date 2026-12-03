@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { StorefrontShell } from "@/components/storefront-shell";
+import { ContentPageSkeleton } from "@/components/page-skeletons";
 import { ContactClient } from "@/components/contact-client";
 import { getSiteSettingsMap } from "@/lib/catalog";
 
@@ -18,7 +19,7 @@ async function ContactContent() {
 export default function ContactPage() {
   return (
     <StorefrontShell>
-      <Suspense fallback={<div className="max-w-6xl mx-auto p-10 h-64 animate-pulse" />}>
+      <Suspense fallback={<ContentPageSkeleton />}>
         <ContactContent />
       </Suspense>
     </StorefrontShell>

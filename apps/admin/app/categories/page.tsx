@@ -1,12 +1,10 @@
-import { Suspense } from "react";
 import { prisma } from "@aquacare/db";
-import { Skeleton } from "@aquacare/ui/components/ui/skeleton";
-import { AdminShell } from "@/components/admin-shell";
+import { AdminPageShell, AdminTableSkeleton } from "@/components/admin-page-shell";
 import { CategoriesManager } from "@/components/categories-manager";
 import { requireStaffOrAdmin } from "@/lib/auth";
 
 async function CategoriesContent() {
-  const user = await requireStaffOrAdmin();
+  await requireStaffOrAdmin();
   const categories = await prisma.category.findMany({
     include: {
       parent: { select: { id: true, name: true } },
@@ -16,17 +14,13 @@ async function CategoriesContent() {
     orderBy: [{ displayOrder: "asc" }, { name: "asc" }],
   });
 
-  return (
-    <AdminShell user={user}>
-      <CategoriesManager initialCategories={categories} />
-    </AdminShell>
-  );
+  return <CategoriesManager initialCategories={categories} />;
 }
 
 export default function CategoriesPage() {
   return (
-    <Suspense fallback={<div className="p-8"><Skeleton className="h-64 w-full" /></div>}>
+    <AdminPageShell skeleton={<AdminTableSkeleton />}>
       <CategoriesContent />
-    </Suspense>
+    </AdminPageShell>
   );
 }
