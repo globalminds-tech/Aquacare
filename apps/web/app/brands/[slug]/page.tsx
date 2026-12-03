@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { Sparkles } from "lucide-react";
 import { prisma } from "@aquacare/db";
 import { Badge } from "@aquacare/ui/components/ui/badge";
-import { Skeleton } from "@aquacare/ui/components/ui/skeleton";
 import { StorefrontShell } from "@/components/storefront-shell";
+import { CatalogSkeleton } from "@/components/page-skeletons";
 import { ProductCard } from "@/components/product-card";
 import { CatalogBrowser } from "@/components/catalog-browser";
 import { getCachedBrandSeo, getEnrichedProducts } from "@/lib/catalog";
@@ -25,6 +26,7 @@ export async function generateMetadata({
 }
 
 async function BrandDetailContent({ params }: { params: Promise<{ slug: string }> }) {
+  await connection();
   const { slug } = await params;
   const brand = await prisma.brand.findUnique({ where: { slug, isActive: true } });
   if (!brand) notFound();
@@ -124,7 +126,7 @@ export default function BrandDetailPage({
 }) {
   return (
     <StorefrontShell>
-      <Suspense fallback={<div className="max-w-7xl mx-auto p-6"><Skeleton className="h-96 w-full" /></div>}>
+      <Suspense fallback={<CatalogSkeleton />}>
         <BrandDetailContent params={params} />
       </Suspense>
     </StorefrontShell>

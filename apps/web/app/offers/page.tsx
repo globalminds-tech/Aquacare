@@ -5,6 +5,7 @@ import { BadgePercent, Ticket } from "lucide-react";
 import { prisma } from "@aquacare/db";
 import { Badge } from "@aquacare/ui/components/ui/badge";
 import { StorefrontShell } from "@/components/storefront-shell";
+import { OffersSkeleton } from "@/components/page-skeletons";
 import { ProductCard } from "@/components/product-card";
 import { CountdownTimer } from "@/components/countdown-timer";
 import { getEnrichedProducts } from "@/lib/catalog";
@@ -18,13 +19,16 @@ export const metadata: Metadata = {
 async function OffersContent() {
   await connection();
   const now = new Date();
-  const [products, coupons] = await Promise.all([
+  const [products, rawCoupons] = await Promise.all([
     getEnrichedProducts({ onlyOnOffer: true }),
     prisma.coupon.findMany({
       where: { isActive: true, startsAt: { lte: now }, endsAt: { gte: now } },
       orderBy: { createdAt: "desc" },
     }),
   ]);
+  const coupons = rawCoupons.filter(
+    (c) => c.usageLimit === null || c.usedCount < c.usageLimit
+  );
 
   const flashEnds = products.find((p) => p.pricing.activeOffer?.isFlashSale)?.pricing.activeOffer?.endsAt;
 
@@ -78,7 +82,7 @@ async function OffersContent() {
 export default function OffersPage() {
   return (
     <StorefrontShell>
-      <Suspense fallback={<div className="max-w-7xl mx-auto p-10 h-64 animate-pulse" />}>
+      <Suspense fallback={<OffersSkeleton />}>
         <OffersContent />
       </Suspense>
     </StorefrontShell>

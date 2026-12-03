@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { UserRole } from "./generated/prisma/client";
+import { AuthTokenType, UserRole } from "./generated/prisma/client";
 import { prisma } from "./prisma";
 
 export const ADMIN_COOKIE_NAME = "aquacare_admin_session";
@@ -68,6 +68,7 @@ export async function getSessionUser(rawToken: string | undefined | null) {
           phone: true,
           role: true,
           isActive: true,
+          emailVerifiedAt: true,
         },
       },
     },
@@ -93,4 +94,64 @@ export function isAdminRole(role: UserRole): boolean {
 export function hashVisitorIdentity(input: string): string {
   const secret = process.env.SESSION_SECRET || "aquacare-visitor-salt-2026";
   return crypto.createHmac("sha256", secret).update(input).digest("hex").slice(0, 32);
+}
+
+export async function createAuthToken(
+  userId: string,
+  type: AuthTokenType,
+  ttlMinutes: number
+) {
+  const rawToken = generateSessionToken();
+  const tokenHash = hashSessionToken(rawToken);
+  const expiresAt = new Date(Date.now() + ttlMinutes * 60 * 1000);
+
+  await prisma.$transaction([
+    prisma.authToken.deleteMany({
+      where: { userId, type, usedAt: null },
+    }),
+    prisma.authToken.create({
+      data: { userId, type, tokenHash, expiresAt },
+    }),
+  ]);
+
+  return { rawToken, expiresAt };
+}
+
+export async function consumeAuthToken(rawToken: string, type: AuthTokenType) {
+  if (!rawToken) return null;
+  const tokenHash = hashSessionToken(rawToken);
+  const now = new Date();
+  const record = await prisma.authToken.findUnique({
+    where: { tokenHash },
+    include: {
+      user: {
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          role: true,
+          isActive: true,
+          emailVerifiedAt: true,
+        },
+      },
+    },
+  });
+
+  if (
+    !record ||
+    record.type !== type ||
+    record.usedAt !== null ||
+    record.expiresAt < now ||
+    !record.user.isActive
+  ) {
+    return null;
+  }
+
+  const claimed = await prisma.authToken.updateMany({
+    where: { id: record.id, usedAt: null },
+    data: { usedAt: now },
+  });
+  if (claimed.count === 0) return null;
+
+  return record.user;
 }

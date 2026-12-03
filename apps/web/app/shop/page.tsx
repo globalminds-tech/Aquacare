@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { prisma } from "@aquacare/db";
-import { Skeleton } from "@aquacare/ui/components/ui/skeleton";
 import { StorefrontShell } from "@/components/storefront-shell";
+import { CatalogSkeleton } from "@/components/page-skeletons";
 import { CatalogBrowser } from "@/components/catalog-browser";
 import { getEnrichedProducts } from "@/lib/catalog";
 
@@ -13,6 +14,7 @@ export const metadata: Metadata = {
 };
 
 async function ShopContent() {
+  await connection();
   const [products, brands, categories, attrs] = await Promise.all([
     getEnrichedProducts(),
     prisma.brand.findMany({
@@ -73,7 +75,7 @@ async function ShopContent() {
 export default function ShopPage() {
   return (
     <StorefrontShell>
-      <Suspense fallback={<div className="max-w-7xl mx-auto p-6"><Skeleton className="h-96 w-full" /></div>}>
+      <Suspense fallback={<CatalogSkeleton />}>
         <ShopContent />
       </Suspense>
     </StorefrontShell>

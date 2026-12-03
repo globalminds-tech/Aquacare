@@ -105,7 +105,7 @@ export function CategoriesManager({ initialCategories }: { initialCategories: Ca
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name,
-          slug,
+          slug: slug || name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, ""),
           parentId: parentId || null,
           imageUrl: imageUrl || null,
           displayOrder: Number(displayOrder) || 0,
@@ -181,7 +181,7 @@ export function CategoriesManager({ initialCategories }: { initialCategories: Ca
           <CardContent>
             <form onSubmit={saveCategory} className="space-y-5">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="space-y-1.5">
+                <div className="space-y-1.5 md:col-span-2">
                   <Label>Category Name</Label>
                   <Input
                     required
@@ -198,10 +198,6 @@ export function CategoriesManager({ initialCategories }: { initialCategories: Ca
                       }
                     }}
                   />
-                </div>
-                <div className="space-y-1.5">
-                  <Label>Slug</Label>
-                  <Input required value={slug} onChange={(e) => setSlug(e.target.value)} />
                 </div>
                 <div className="space-y-1.5">
                   <Label>Parent Category</Label>
@@ -364,10 +360,7 @@ export function CategoriesManager({ initialCategories }: { initialCategories: Ca
                           className="size-9 rounded-lg border border-border bg-white object-contain p-0.5"
                         />
                       )}
-                      <div>
-                        <p>{c.name}</p>
-                        <p className="text-xs font-mono text-muted-foreground">{c.slug}</p>
-                      </div>
+                      <span>{c.name}</span>
                     </div>
                   </td>
                   <td className="py-3 px-2 text-xs text-muted-foreground">

@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { prisma, ReviewStatus } from "@aquacare/db";
-import { Skeleton } from "@aquacare/ui/components/ui/skeleton";
 import { StorefrontShell } from "@/components/storefront-shell";
+import { ProductDetailSkeleton } from "@/components/page-skeletons";
 import { ProductDetailClient } from "@/components/product-detail-client";
 import { getCachedProductSeo, getEnrichedProductBySlug, getEnrichedProducts } from "@/lib/catalog";
 
@@ -31,6 +32,7 @@ export async function generateMetadata({
 }
 
 async function ProductDetailContent({ params }: { params: Promise<{ slug: string }> }) {
+  await connection();
   const { slug } = await params;
   const product = await getEnrichedProductBySlug(slug);
   if (!product) notFound();
@@ -69,7 +71,7 @@ export default function ProductDetailPage({
 }) {
   return (
     <StorefrontShell>
-      <Suspense fallback={<div className="max-w-7xl mx-auto p-6"><Skeleton className="h-96 w-full" /></div>}>
+      <Suspense fallback={<ProductDetailSkeleton />}>
         <ProductDetailContent params={params} />
       </Suspense>
     </StorefrontShell>

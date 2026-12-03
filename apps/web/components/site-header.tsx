@@ -36,14 +36,39 @@ const NAV_LINKS = [
   { href: "/contact", label: "Contact Us" },
 ];
 
+function renderDesktopNav(pathname: string | null) {
+  return NAV_LINKS.map((link) => {
+    const active = pathname
+      ? link.href === "/"
+        ? pathname === "/"
+        : pathname.startsWith(link.href)
+      : false;
+    return (
+      <Link
+        key={link.href}
+        href={link.href}
+        className={`rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors ${active
+          ? "bg-primary text-white shadow-xs"
+          : "text-foreground/85 hover:bg-secondary hover:text-primary"
+          }`}
+      >
+        {link.label}
+      </Link>
+    );
+  });
+}
+
+function ActiveDesktopNav() {
+  const pathname = usePathname();
+  return <>{renderDesktopNav(pathname)}</>;
+}
+
 export function SiteHeader({
   customer,
-  announcement,
 }: {
   customer: { id: string; name: string; email: string } | null;
   announcement?: string;
 }) {
-  const pathname = usePathname();
   const router = useRouter();
   const { cartCount, wishlistIds } = useStorefront();
 
@@ -98,22 +123,9 @@ export function SiteHeader({
 
           {/* Desktop Navigation */}
           <nav className="hidden xl:flex items-center gap-1" aria-label="Main navigation">
-            {NAV_LINKS.map((link) => {
-              const active =
-                link.href === "/" ? pathname === "/" : pathname.startsWith(link.href);
-              return (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className={`rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors ${active
-                    ? "bg-primary text-white shadow-xs"
-                    : "text-foreground/85 hover:bg-secondary hover:text-primary"
-                    }`}
-                >
-                  {link.label}
-                </Link>
-              );
-            })}
+            <React.Suspense fallback={<>{renderDesktopNav(null)}</>}>
+              <ActiveDesktopNav />
+            </React.Suspense>
           </nav>
 
           {/* Search Bar with Live Suggestions */}

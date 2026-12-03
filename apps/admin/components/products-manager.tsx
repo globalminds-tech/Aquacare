@@ -56,10 +56,12 @@ type AdminProduct = {
   brand: { id: string; name: string; slug: string };
   category: { id: string; name: string; slug: string };
   images: Array<{ id: string; url: string; altText: string; sortOrder: number }>;
-  inventoryItems: Array<{ currentStock: number; reservedStock: number }>;
+  inventoryItems: Array<{ currentStock: number; reservedStock: number; reorderLevel: number }>;
   attributeValues: Array<{ attributeId: string; value: string }>;
   faqs: Array<{ question: string; answer: string }>;
 };
+
+const MAX_PRODUCT_IMAGES = 5;
 
 export function ProductsManager({
   initialProducts,
@@ -383,7 +385,7 @@ export function ProductsManager({
           <CardContent>
             <form onSubmit={saveProduct} className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="space-y-1.5 md:col-span-2">
+                <div className="space-y-1.5 md:col-span-3">
                   <Label>Product Name (Brand + Model + Technology + Capacity)</Label>
                   <Input
                     required
@@ -404,10 +406,6 @@ export function ProductsManager({
                 <div className="space-y-1.5">
                   <Label>SKU (Max 50 chars)</Label>
                   <Input required value={sku} onChange={(e) => setSku(e.target.value)} />
-                </div>
-                <div className="space-y-1.5">
-                  <Label>Canonical Slug</Label>
-                  <Input required value={slug} onChange={(e) => setSlug(e.target.value)} />
                 </div>
                 <div className="space-y-1.5">
                   <Label>Brand</Label>
@@ -528,20 +526,39 @@ export function ProductsManager({
 
               {/* Multi-Image Gallery with Reordering & R2 Upload */}
               <div className="rounded-xl border border-border p-4 space-y-3">
-                <div className="flex items-center justify-between">
-                  <Label className="font-bold">Product Images (Cloudflare R2 Upload & Reorder)</Label>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <Label className="font-bold">
+                      Product Images ({images.length}/{MAX_PRODUCT_IMAGES})
+                    </Label>
+                    <p className="text-xs text-muted-foreground">
+                      First image is the main display photo on product cards &amp; gallery (max {MAX_PRODUCT_IMAGES} images).
+                    </p>
+                  </div>
                   <Button
                     type="button"
                     size="sm"
                     variant="outline"
-                    onClick={() => setImages((prev) => [...prev, { url: "", altText: name || "Purifier" }])}
+                    disabled={images.length >= MAX_PRODUCT_IMAGES}
+                    onClick={() =>
+                      setImages((prev) =>
+                        prev.length >= MAX_PRODUCT_IMAGES
+                          ? prev
+                          : [...prev, { url: "", altText: name || "Purifier" }]
+                      )
+                    }
                   >
                     + Add Image Slot
                   </Button>
                 </div>
                 {images.map((img, idx) => (
                   <div key={idx} className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center bg-secondary/30 p-2.5 rounded-xl">
-                    <div className="md:col-span-6">
+                    <div className="md:col-span-6 space-y-1">
+                      {idx === 0 && (
+                        <Badge variant="aqua" className="text-[10px]">
+                          Main Display Image
+                        </Badge>
+                      )}
                       <ImageUploader
                         value={img.url}
                         folder="products"
@@ -679,6 +696,7 @@ export function ProductsManager({
                     (s, i) => s + (i.currentStock - i.reservedStock),
                     0
                   );
+                  const reorderLevel = p.inventoryItems[0]?.reorderLevel ?? 5;
                   return (
                     <tr key={p.id} className="hover:bg-secondary/30">
                       <td className="py-2.5 px-2">
@@ -714,7 +732,11 @@ export function ProductsManager({
                         <p className="text-xs line-through text-muted-foreground">{formatINR(p.mrp)}</p>
                       </td>
                       <td className="py-2.5 px-2">
-                        <Badge variant={avail <= 0 ? "destructive" : avail <= 5 ? "warning" : "success"}>
+                        <Badge
+                          variant={
+                            avail <= 0 ? "destructive" : avail <= reorderLevel ? "warning" : "success"
+                          }
+                        >
                           {avail}
                         </Badge>
                       </td>

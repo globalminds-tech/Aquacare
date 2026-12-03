@@ -1,12 +1,10 @@
 "use client";
 
 import * as React from "react";
-import { Download, Mail, MessageSquare } from "lucide-react";
-import { Button } from "@aquacare/ui/components/ui/button";
+import { MessageSquare } from "lucide-react";
 import { Badge } from "@aquacare/ui/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@aquacare/ui/components/ui/card";
 import { Select } from "@aquacare/ui/components/ui/select";
-import { downloadCsvFile, toCsv } from "@/lib/csv";
 
 type ContactMsg = {
   id: string;
@@ -19,19 +17,10 @@ type ContactMsg = {
   createdAt: string;
 };
 
-type SubRow = {
-  id: string;
-  email: string;
-  isActive: boolean;
-  createdAt: string;
-};
-
 export function MessagesClient({
   initialMessages,
-  subscribers,
 }: {
   initialMessages: ContactMsg[];
-  subscribers: SubRow[];
 }) {
   const [messages, setMessages] = React.useState(initialMessages);
 
@@ -49,14 +38,13 @@ export function MessagesClient({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Contact Inbox & Newsletter</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Contact Inbox</h1>
         <p className="text-sm text-muted-foreground">
-          Manage customer inquiries from the public Contact page and export newsletter subscribers.
+          Manage customer inquiries from the public Contact page.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <Card className="lg:col-span-2">
+      <Card>
           <CardHeader>
             <CardTitle className="text-base flex items-center gap-2">
               <MessageSquare className="size-4 text-primary" />
@@ -94,38 +82,6 @@ export function MessagesClient({
             ))}
           </CardContent>
         </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle className="text-base flex items-center gap-2">
-              <Mail className="size-4 text-success" />
-              Subscribers ({subscribers.length})
-            </CardTitle>
-            <Button
-              size="xs"
-              variant="outline"
-              onClick={() =>
-                downloadCsvFile(
-                  "aquacare-subscribers.csv",
-                  toCsv(["Email", "Active", "Joined"], subscribers.map((s) => [s.email, s.isActive, s.createdAt]))
-                )
-              }
-            >
-              <Download className="size-3.5" />
-            </Button>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            {subscribers.map((s) => (
-              <div key={s.id} className="flex items-center justify-between rounded-xl border border-border px-3 py-2 text-xs">
-                <span className="truncate font-medium">{s.email}</span>
-                <Badge variant={s.isActive ? "success" : "outline"}>
-                  {s.isActive ? "Active" : "Unsub"}
-                </Badge>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-      </div>
     </div>
   );
 }

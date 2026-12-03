@@ -193,6 +193,7 @@ export async function sendOrderSummaryEmail(params: {
   paymentMethod: string;
   paymentStatus: string;
   paymentId?: string | null;
+  isCodConfirmation?: boolean;
   subtotal: number;
   discountTotal: number;
   couponCode?: string | null;
@@ -213,6 +214,7 @@ export async function sendOrderSummaryEmail(params: {
   const safeOrderNum = escapeHtml(params.orderNumber);
   const safePayId = params.paymentId ? escapeHtml(params.paymentId) : null;
   const addr = params.shippingAddress || {};
+  const isCod = Boolean(params.isCodConfirmation);
 
   const addressLine = [
     addr.fullName,
@@ -243,12 +245,16 @@ export async function sendOrderSummaryEmail(params: {
     .map((it) => `- ${it.title} (${it.sku}) x${it.quantity} = ${formatINR(it.lineTotal)}`)
     .join("\n");
 
-  const subject = `Payment Successful & Order Summary — ${params.orderNumber} | AquaCareShop.com`;
+  const subject = isCod
+    ? `Order Confirmed (Cash on Delivery) — ${params.orderNumber} | AquaCareShop.com`
+    : `Payment Successful & Order Summary — ${params.orderNumber} | AquaCareShop.com`;
 
   const text = [
     `Hi ${params.customerName || "Customer"},`,
     "",
-    `Thank you! Your payment for order ${params.orderNumber} was successful.`,
+    isCod
+      ? `Thank you! Your Cash on Delivery order ${params.orderNumber} is confirmed.`
+      : `Thank you! Your payment for order ${params.orderNumber} was successful.`,
     ...(params.paymentId ? [`Payment ID: ${params.paymentId}`] : []),
     `Payment Method: ${params.paymentMethod} (${params.paymentStatus})`,
     "",
@@ -261,7 +267,7 @@ export async function sendOrderSummaryEmail(params: {
       : []),
     `Shipping: ${params.shippingFee === 0 ? "Free" : formatINR(params.shippingFee)}`,
     `Included GST: ${formatINR(params.gstTotal)}`,
-    `Grand Total Paid: ${formatINR(params.grandTotal)}`,
+    `${isCod ? "Total Payable on Delivery" : "Grand Total Paid"}: ${formatINR(params.grandTotal)}`,
     "",
     `Shipping Address: ${addressLine}`,
     "",
@@ -273,12 +279,16 @@ export async function sendOrderSummaryEmail(params: {
       <div style="max-width:640px;margin:0 auto;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:16px;overflow:hidden;">
         <div style="background:#01127E;color:#FFFFFF;padding:22px 24px;">
           <p style="margin:0;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;color:#BAE6FD;">Aqua Care Hi-Tech Systems</p>
-          <h1 style="margin:6px 0 0;font-size:20px;">Payment Successful &amp; Order Confirmed</h1>
+          <h1 style="margin:6px 0 0;font-size:20px;">${isCod ? "Order Confirmed (Cash on Delivery)" : "Payment Successful &amp; Order Confirmed"}</h1>
           <p style="margin:6px 0 0;font-size:13px;color:#E0F2FE;">Order #<strong>${safeOrderNum}</strong></p>
         </div>
         <div style="padding:24px;font-size:14px;line-height:1.6;">
           <p style="margin-top:0;">Hi <strong>${safeCustomer}</strong>,</p>
-          <p>We have received your payment and confirmed your order. Below is your complete order summary.</p>
+          <p>${
+            isCod
+              ? "Your Cash on Delivery order has been confirmed and is being prepared for dispatch. Below is your complete order summary."
+              : "We have received your payment and confirmed your order. Below is your complete order summary."
+          }</p>
 
           <div style="background:#ECFDF5;border:1px solid #A7F3D0;border-radius:12px;padding:12px 16px;margin:16px 0;font-size:13px;">
             <div><strong>Payment Status:</strong> ${escapeHtml(params.paymentStatus)} (${escapeHtml(params.paymentMethod)})</div>
@@ -308,7 +318,7 @@ export async function sendOrderSummaryEmail(params: {
             }
             <div>Shipping: <strong>${params.shippingFee === 0 ? "Free" : escapeHtml(formatINR(params.shippingFee))}</strong></div>
             <div style="color:#64748B;">Included GST: ${escapeHtml(formatINR(params.gstTotal))}</div>
-            <div style="font-size:17px;color:#01127E;margin-top:4px;">Grand Total Paid: <strong>${escapeHtml(formatINR(params.grandTotal))}</strong></div>
+            <div style="font-size:17px;color:#01127E;margin-top:4px;">${isCod ? "Payable on Delivery" : "Grand Total Paid"}: <strong>${escapeHtml(formatINR(params.grandTotal))}</strong></div>
           </div>
 
           <div style="margin-top:20px;padding:14px 16px;background:#F8FBFF;border:1px solid #E2E8F0;border-radius:12px;font-size:13px;">
@@ -378,4 +388,222 @@ export async function sendOrderPaidEmail(order: OrderEmailSource, paymentId?: st
       lineTotal: Number(it.lineTotal),
     })),
   });
+}
+
+export async function sendCodOrderConfirmedEmail(order: OrderEmailSource) {
+  const recipient = order.guestEmail || order.user?.email;
+  if (!recipient) return { sent: false, skipped: true };
+
+  const addr = (order.shippingAddress || {}) as Record<string, string>;
+  return sendOrderSummaryEmail({
+    to: recipient,
+    customerName: addr.fullName || order.user?.name || "Customer",
+    orderNumber: order.orderNumber,
+    paymentMethod: order.paymentMethod,
+    paymentStatus: order.paymentStatus,
+    isCodConfirmation: true,
+    subtotal: Number(order.subtotal),
+    discountTotal: Number(order.discountTotal),
+    couponCode: order.couponCode,
+    couponDiscount: Number(order.couponDiscount),
+    gstTotal: Number(order.gstTotal),
+    shippingFee: Number(order.shippingFee),
+    grandTotal: Number(order.grandTotal),
+    shippingAddress: addr,
+    items: order.items.map((it) => ({
+      title: it.title,
+      sku: it.sku,
+      quantity: it.quantity,
+      unitPrice: Number(it.unitPrice),
+      lineTotal: Number(it.lineTotal),
+    })),
+  });
+}
+
+export async function sendOrderStatusEmail(
+  order: OrderEmailSource & {
+    trackingNumber?: string | null;
+    courierName?: string | null;
+  },
+  status: string,
+  options?: { note?: string | null; supportPhone?: string | null }
+) {
+  const recipient = order.guestEmail || order.user?.email;
+  if (!recipient) return { sent: false, skipped: true };
+
+  const addr = (order.shippingAddress || {}) as Record<string, string>;
+  const customerName = addr.fullName || order.user?.name || "Customer";
+  const supportPhone = options?.supportPhone?.trim() || "+91-7810002366";
+
+  const statusMeta: Record<
+    string,
+    { subjectPrefix: string; heading: string; message: string; accentBg: string; accentBorder: string }
+  > = {
+    SHIPPED: {
+      subjectPrefix: "Order Shipped",
+      heading: "Your Order Has Been Shipped",
+      message: "Great news! Your AquaCareShop order is on its way.",
+      accentBg: "#EFF6FF",
+      accentBorder: "#BFDBFE",
+    },
+    OUT_FOR_DELIVERY: {
+      subjectPrefix: "Out for Delivery",
+      heading: "Your Order Is Out for Delivery",
+      message: "Your AquaCareShop order is out for delivery today. Please keep your phone reachable.",
+      accentBg: "#EFF6FF",
+      accentBorder: "#BFDBFE",
+    },
+    DELIVERED: {
+      subjectPrefix: "Order Delivered",
+      heading: "Your Order Has Been Delivered",
+      message:
+        "Your AquaCareShop order has been delivered. Thank you for choosing Aqua Care Hi-Tech Systems!",
+      accentBg: "#ECFDF5",
+      accentBorder: "#A7F3D0",
+    },
+    CANCELLED: {
+      subjectPrefix: "Order Cancelled",
+      heading: "Your Order Was Cancelled",
+      message: "Your AquaCareShop order has been cancelled.",
+      accentBg: "#FEF2F2",
+      accentBorder: "#FECACA",
+    },
+    RETURNED: {
+      subjectPrefix: "Order Return Update",
+      heading: "Order Return Update",
+      message:
+        "Online self-service returns/refunds are not processed through the website. Please contact AquaCare directly for return or refund assistance.",
+      accentBg: "#FFFBEB",
+      accentBorder: "#FDE68A",
+    },
+    REFUNDED: {
+      subjectPrefix: "Order Refund Update",
+      heading: "Order Refund Update",
+      message:
+        "Online self-service returns/refunds are not processed through the website. Please contact AquaCare directly for return or refund assistance.",
+      accentBg: "#FFFBEB",
+      accentBorder: "#FDE68A",
+    },
+  };
+
+  const meta = statusMeta[status];
+  if (!meta) return { sent: false, skipped: true };
+
+  const safeCustomer = escapeHtml(customerName);
+  const safeOrderNum = escapeHtml(order.orderNumber);
+  const safeCourier = order.courierName ? escapeHtml(order.courierName) : null;
+  const safeTracking = order.trackingNumber ? escapeHtml(order.trackingNumber) : null;
+  const safeNote = options?.note ? escapeHtml(options.note) : null;
+  const safeSupportPhone = escapeHtml(supportPhone);
+
+  const addressLine = [
+    addr.fullName,
+    addr.line1,
+    addr.line2,
+    [addr.city, addr.state, addr.pincode].filter(Boolean).join(", "),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  const subject = `${meta.subjectPrefix} — ${order.orderNumber} | AquaCareShop.com`;
+
+  const text = [
+    `Hi ${customerName},`,
+    "",
+    meta.message,
+    `Order #: ${order.orderNumber}`,
+    `Status: ${status}`,
+    ...(order.courierName ? [`Courier: ${order.courierName}`] : []),
+    ...(order.trackingNumber ? [`Tracking Number: ${order.trackingNumber}`] : []),
+    ...(options?.note ? [`Note: ${options.note}`] : []),
+    ...(addressLine ? [`Delivery Address: ${addressLine}`] : []),
+    "",
+    `For returns, refunds, or any order assistance, please contact AquaCare at ${supportPhone}.`,
+    "— Aqua Care Hi-Tech Systems (AquaCareShop.com)",
+  ].join("\n");
+
+  const html = `
+    <div style="font-family:Arial,Helvetica,sans-serif;background:#F4F8FD;padding:24px;color:#0F172A;">
+      <div style="max-width:600px;margin:0 auto;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:16px;overflow:hidden;">
+        <div style="background:#01127E;color:#FFFFFF;padding:22px 24px;">
+          <p style="margin:0;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;color:#BAE6FD;">Aqua Care Hi-Tech Systems</p>
+          <h1 style="margin:6px 0 0;font-size:20px;">${escapeHtml(meta.heading)}</h1>
+          <p style="margin:6px 0 0;font-size:13px;color:#E0F2FE;">Order #<strong>${safeOrderNum}</strong></p>
+        </div>
+        <div style="padding:24px;font-size:14px;line-height:1.6;">
+          <p style="margin-top:0;">Hi <strong>${safeCustomer}</strong>,</p>
+          <p>${escapeHtml(meta.message)}</p>
+
+          <div style="background:${meta.accentBg};border:1px solid ${meta.accentBorder};border-radius:12px;padding:14px 16px;margin:16px 0;font-size:13px;">
+            <div><strong>Order Status:</strong> ${escapeHtml(status)}</div>
+            ${safeCourier ? `<div><strong>Courier Partner:</strong> ${safeCourier}</div>` : ""}
+            ${safeTracking ? `<div><strong>Tracking Number:</strong> <span style="font-family:monospace;font-weight:700;">${safeTracking}</span></div>` : ""}
+            ${safeNote ? `<div style="margin-top:6px;"><strong>Note:</strong> ${safeNote}</div>` : ""}
+          </div>
+
+          ${
+            addressLine
+              ? `<div style="margin-top:16px;padding:12px 14px;background:#F8FBFF;border:1px solid #E2E8F0;border-radius:12px;font-size:13px;">
+                  <div style="font-weight:700;margin-bottom:4px;">Delivery Address</div>
+                  <div style="color:#334155;">${escapeHtml(addressLine)}</div>
+                </div>`
+              : ""
+          }
+
+          <div style="margin-top:18px;padding:12px 14px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;font-size:12px;color:#334155;">
+            <strong>Returns &amp; Refunds:</strong> Online returns/refunds are not processed via the website. In case of any return, refund, or support request, please contact AquaCare at <strong>${safeSupportPhone}</strong>.
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  return sendEmailSafe({ to: recipient, subject, html, text });
+}
+
+export async function sendPasswordResetEmail(params: {
+  to: string;
+  name: string;
+  resetUrl: string;
+}) {
+  const safeName = escapeHtml(params.name || "Customer");
+  const safeUrl = escapeHtml(params.resetUrl);
+  const subject = "Reset Your Password — AquaCareShop.com";
+
+  const text = [
+    `Hi ${params.name || "Customer"},`,
+    "",
+    "We received a request to reset your AquaCareShop.com account password.",
+    "Open the link below to set a new password (valid for 30 minutes):",
+    params.resetUrl,
+    "",
+    "If you didn't request a password reset, you can safely ignore this email.",
+    "— Aqua Care Hi-Tech Systems (AquaCareShop.com)",
+  ].join("\n");
+
+  const html = `
+    <div style="font-family:Arial,Helvetica,sans-serif;background:#F4F8FD;padding:24px;color:#0F172A;">
+      <div style="max-width:560px;margin:0 auto;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:16px;overflow:hidden;">
+        <div style="background:#01127E;color:#FFFFFF;padding:20px 24px;">
+          <p style="margin:0;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;color:#BAE6FD;">Aqua Care Hi-Tech Systems</p>
+          <h1 style="margin:6px 0 0;font-size:20px;">Reset Your Password</h1>
+        </div>
+        <div style="padding:24px;font-size:14px;line-height:1.6;">
+          <p style="margin-top:0;">Hi <strong>${safeName}</strong>,</p>
+          <p>We received a request to reset the password for your <strong>AquaCareShop.com</strong> account. Click below to choose a new password:</p>
+          <p style="margin:24px 0;">
+            <a href="${safeUrl}" style="display:inline-block;background:#01127E;color:#FFFFFF;text-decoration:none;font-weight:700;padding:12px 24px;border-radius:999px;">
+              Reset Password
+            </a>
+          </p>
+          <p style="color:#64748B;font-size:12px;">
+            This link expires in 30 minutes and can only be used once. If you did not request this, ignore this email.<br/>
+            <span style="word-break:break-all;color:#334155;">${safeUrl}</span>
+          </p>
+        </div>
+      </div>
+    </div>
+  `;
+
+  return sendEmailSafe({ to: params.to, subject, html, text });
 }

@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { CheckCircle2, Package, Truck } from "lucide-react";
 import { formatINR, PaymentMethod, PaymentStatus, prisma } from "@aquacare/db";
 import { Badge } from "@aquacare/ui/components/ui/badge";
 import { StorefrontShell } from "@/components/storefront-shell";
+import { OrderDetailSkeleton } from "@/components/page-skeletons";
 import { reconcileRazorpayPayment } from "@/lib/razorpay";
 
 async function OrderStatusContent({
@@ -12,6 +14,7 @@ async function OrderStatusContent({
 }: {
   params: Promise<{ orderNumber: string }>;
 }) {
+  await connection();
   const { orderNumber } = await params;
   let order = await prisma.order.findUnique({
     where: { orderNumber },
@@ -123,7 +126,7 @@ export default function OrderConfirmationPage({
 }) {
   return (
     <StorefrontShell>
-      <Suspense fallback={<div className="max-w-4xl mx-auto p-8">Loading order details...</div>}>
+      <Suspense fallback={<OrderDetailSkeleton />}>
         <OrderStatusContent params={params} />
       </Suspense>
     </StorefrontShell>

@@ -1,40 +1,21 @@
 "use client";
 
-import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, Mail, MapPin, Phone, ShieldCheck } from "lucide-react";
+import { Mail, MapPin, Phone } from "lucide-react";
 import { WaterWaveDivider } from "@aquacare/ui/components/ui/water-motifs";
 
 export function SiteFooter({
   company,
+  year = 2026,
 }: {
   company?: Record<string, string>;
+  year?: number;
 }) {
-  const [email, setEmail] = React.useState("");
-  const [status, setStatus] = React.useState<string | null>(null);
-
-  async function subscribe(e: React.FormEvent) {
-    e.preventDefault();
-    setStatus(null);
-    const res = await fetch("/api/newsletter", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email }),
-    });
-    const d = await res.json();
-    if (res.ok) {
-      setStatus("Subscribed! Watch your inbox for pure water deals.");
-      setEmail("");
-    } else {
-      setStatus(d.error || "Could not subscribe");
-    }
-  }
-
   return (
     <footer className="mt-auto">
       <WaterWaveDivider fill="#01127E" />
       <div className="bg-primary-deep text-white pt-8 pb-10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 grid grid-cols-1 md:grid-cols-3 gap-8 lg:gap-12">
           {/* Brand & Contact */}
           <div className="space-y-4">
             <div className="inline-block rounded-2xl bg-white px-4 py-2 shadow-sm">
@@ -95,50 +76,11 @@ export function SiteFooter({
               </li>
             </ul>
           </div>
-
-          {/* Newsletter & Payment Badges */}
-          <div className="space-y-4">
-            <h3 className="text-sm font-bold uppercase tracking-wider text-sky-200">
-              Subscribe for Filter & Offer Alerts
-            </h3>
-            <form onSubmit={subscribe} className="flex items-center rounded-full bg-white p-1 shadow-sm">
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="Your email address"
-                className="flex-1 bg-transparent px-3.5 py-1.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none"
-              />
-              <button
-                type="submit"
-                aria-label="Subscribe"
-                className="flex size-8 items-center justify-center rounded-full bg-success text-white hover:bg-[#258220] transition-colors"
-              >
-                <ArrowRight className="size-4" />
-              </button>
-            </form>
-            {status && <p className="text-xs text-sky-200">{status}</p>}
-
-            <div className="space-y-2 pt-2">
-              <p className="text-[11px] font-semibold text-sky-200 flex items-center gap-1.5">
-                <ShieldCheck className="size-4 text-emerald-400" />
-                100% Secure Payments & GST Billing
-              </p>
-              <div className="flex flex-wrap gap-1.5 text-[10px] font-bold">
-                {["Razorpay", "UPI", "Visa / Mastercard", "NetBanking", "Cash on Delivery"].map((p) => (
-                  <span key={p} className="rounded-md border border-white/20 bg-white/10 px-2 py-1">
-                    {p}
-                  </span>
-                ))}
-              </div>
-            </div>
-          </div>
         </div>
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 mt-8 pt-6 border-t border-white/15 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-sky-200/80">
-          <p>© {new Date().getFullYear()} Aqua Care Hi-Tech Systems (AquaCareShop.com). All rights reserved.</p>
-          <p>GSTIN: {company?.gstin || "33AABCA8812K1Z9"} · Chennai, India</p>
+          <p>© {year} Aqua Care Hi-Tech Systems (AquaCareShop.com). All rights reserved.</p>
+          <p>Chennai, India</p>
         </div>
       </div>
     </footer>

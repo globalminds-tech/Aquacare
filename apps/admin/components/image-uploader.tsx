@@ -11,7 +11,7 @@ export function ImageUploader({
   folder = "uploads",
   placeholder = "https://... or upload to Cloudflare R2",
   mediaType = "image",
-  buttonLabel = "R2 Upload",
+  buttonLabel = "Upload",
   maxSizeMb,
 }: {
   value: string;

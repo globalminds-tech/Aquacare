@@ -1,8 +1,8 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { PaymentMethod, PaymentStatus, prisma } from "@aquacare/db";
-import { Skeleton } from "@aquacare/ui/components/ui/skeleton";
 import { StorefrontShell } from "@/components/storefront-shell";
+import { AccountSkeleton } from "@/components/page-skeletons";
 import { AccountClient } from "@/components/account-client";
 import { getCurrentCustomer } from "@/lib/auth";
 import { reconcileRazorpayPayment } from "@/lib/razorpay";
@@ -26,7 +26,10 @@ async function AccountContent() {
   }
 
   const [addresses, orders, wishlists] = await Promise.all([
-    prisma.address.findMany({ where: { userId: user.id } }),
+    prisma.address.findMany({
+      where: { userId: user.id },
+      orderBy: [{ isDefault: "desc" }, { updatedAt: "desc" }],
+    }),
     prisma.order.findMany({
       where: { userId: user.id },
       orderBy: { createdAt: "desc" },
@@ -66,7 +69,7 @@ async function AccountContent() {
 export default function AccountPage() {
   return (
     <StorefrontShell>
-      <Suspense fallback={<div className="max-w-6xl mx-auto p-8"><Skeleton className="h-64 w-full" /></div>}>
+      <Suspense fallback={<AccountSkeleton />}>
         <AccountContent />
       </Suspense>
     </StorefrontShell>

@@ -6,6 +6,7 @@ import { ArrowRight } from "lucide-react";
 import { prisma } from "@aquacare/db";
 import { Badge } from "@aquacare/ui/components/ui/badge";
 import { StorefrontShell } from "@/components/storefront-shell";
+import { BrandsGridSkeleton } from "@/components/page-skeletons";
 
 export const metadata: Metadata = {
   title: "Authorized Water Purifier Brands",
@@ -77,7 +78,7 @@ async function BrandsListContent() {
 export default function BrandsPage() {
   return (
     <StorefrontShell>
-      <Suspense fallback={<div className="max-w-7xl mx-auto p-10 h-64 animate-pulse" />}>
+      <Suspense fallback={<BrandsGridSkeleton />}>
         <BrandsListContent />
       </Suspense>
     </StorefrontShell>
