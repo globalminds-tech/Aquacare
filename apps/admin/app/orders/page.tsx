@@ -1,10 +1,8 @@
-import { Suspense } from "react";
 import Link from "next/link";
 import { prisma, formatINR } from "@aquacare/db";
 import { Badge } from "@aquacare/ui/components/ui/badge";
 import { Card, CardContent } from "@aquacare/ui/components/ui/card";
-import { Skeleton } from "@aquacare/ui/components/ui/skeleton";
-import { AdminShell } from "@/components/admin-shell";
+import { AdminPageShell, AdminTableSkeleton } from "@/components/admin-page-shell";
 import { requireStaffOrAdmin } from "@/lib/auth";
 
 async function OrdersContent({
@@ -12,7 +10,7 @@ async function OrdersContent({
 }: {
   searchParams: Promise<{ status?: string; q?: string }>;
 }) {
-  const user = await requireStaffOrAdmin();
+  await requireStaffOrAdmin();
   const sp = await searchParams;
   const q = sp.q?.trim() || "";
   const status = sp.status || "";
@@ -39,8 +37,7 @@ async function OrdersContent({
   const statuses = ["ALL", "PENDING", "CONFIRMED", "PACKED", "SHIPPED", "OUT_FOR_DELIVERY", "DELIVERED", "CANCELLED", "RETURNED"];
 
   return (
-    <AdminShell user={user}>
-      <div className="space-y-6">
+    <div className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold tracking-tight">Orders & Fulfillment ({orders.length})</h1>
@@ -136,7 +133,6 @@ async function OrdersContent({
           </CardContent>
         </Card>
       </div>
-    </AdminShell>
   );
 }
 
@@ -146,8 +142,8 @@ export default function OrdersPage({
   searchParams: Promise<{ status?: string; q?: string }>;
 }) {
   return (
-    <Suspense fallback={<div className="p-8"><Skeleton className="h-64 w-full" /></div>}>
+    <AdminPageShell skeleton={<AdminTableSkeleton />}>
       <OrdersContent searchParams={searchParams} />
-    </Suspense>
+    </AdminPageShell>
   );
 }

@@ -1,13 +1,11 @@
-import { Suspense } from "react";
 import { prisma, formatINR } from "@aquacare/db";
 import { Badge } from "@aquacare/ui/components/ui/badge";
 import { Card, CardContent } from "@aquacare/ui/components/ui/card";
-import { Skeleton } from "@aquacare/ui/components/ui/skeleton";
-import { AdminShell } from "@/components/admin-shell";
+import { AdminPageShell, AdminTableSkeleton } from "@/components/admin-page-shell";
 import { requireStaffOrAdmin } from "@/lib/auth";
 
 async function CustomersContent() {
-  const user = await requireStaffOrAdmin();
+  await requireStaffOrAdmin();
   const customers = await prisma.user.findMany({
     where: { role: "CUSTOMER" },
     include: {
@@ -18,8 +16,7 @@ async function CustomersContent() {
   });
 
   return (
-    <AdminShell user={user}>
-      <div className="space-y-6">
+    <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Customers ({customers.length})</h1>
           <p className="text-sm text-muted-foreground">Registered shoppers, locations, order counts & lifetime spend.</p>
@@ -68,14 +65,13 @@ async function CustomersContent() {
           </CardContent>
         </Card>
       </div>
-    </AdminShell>
   );
 }
 
 export default function CustomersPage() {
   return (
-    <Suspense fallback={<div className="p-8"><Skeleton className="h-64 w-full" /></div>}>
+    <AdminPageShell skeleton={<AdminTableSkeleton />}>
       <CustomersContent />
-    </Suspense>
+    </AdminPageShell>
   );
 }

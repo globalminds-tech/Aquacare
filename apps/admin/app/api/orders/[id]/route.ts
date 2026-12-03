@@ -5,8 +5,10 @@ import {
   PaymentStatus,
   prisma,
   recordStockMovement,
+  releaseCouponUsage,
   releaseOrderReservation,
   sendOrderPaidEmail,
+  sendOrderStatusEmail,
   StockMovementType,
 } from "@aquacare/db";
 import { logAdminAudit, requireApiStaffOrAdmin } from "@/lib/auth";
@@ -18,6 +20,16 @@ const updateOrderSchema = z.object({
   courierName: z.string().optional().nullable(),
   notes: z.string().optional().nullable(),
   note: z.string().optional(),
+  refundAmount: z.coerce.number().positive().optional(),
+  refundReference: z.string().max(120).optional().nullable(),
+  restockItems: z
+    .array(
+      z.object({
+        itemId: z.string().min(1),
+        quantity: z.coerce.number().int().min(0),
+      })
+    )
+    .optional(),
 });
 
 export async function PATCH(
@@ -66,7 +78,16 @@ export async function PATCH(
         existing.status !== OrderStatus.REFUNDED;
 
       if (isRestockStatus) {
+        const restockMap = parsed.data.restockItems
+          ? new Map(parsed.data.restockItems.map((r) => [r.itemId, r.quantity]))
+          : null;
+
         for (const item of existing.items) {
+          const qtyToRestock = restockMap
+            ? Math.min(item.quantity, restockMap.get(item.id) ?? 0)
+            : item.quantity;
+          if (qtyToRestock <= 0) continue;
+
           const inv = await tx.inventoryItem.findFirst({
             where: item.variantId
               ? { variantId: item.variantId }
@@ -79,7 +100,7 @@ export async function PATCH(
                 nextStatus === OrderStatus.CANCELLED
                   ? StockMovementType.CANCELLATION
                   : StockMovementType.RETURN,
-              quantity: item.quantity,
+              quantity: qtyToRestock,
               reason: `Order ${existing.orderNumber} marked ${nextStatus}`,
               referenceId: existing.id,
               createdById: user.id,
@@ -89,11 +110,44 @@ export async function PATCH(
       }
     }
 
+    if (existing.couponCode) {
+      const shouldReleaseCoupon = releasedUnpaid
+        ? existing.paymentStatus !== PaymentStatus.FAILED
+        : (nextStatus === OrderStatus.CANCELLED &&
+            existing.status !== OrderStatus.CANCELLED &&
+            existing.paymentStatus !== PaymentStatus.FAILED) ||
+          (parsed.data.paymentStatus === PaymentStatus.FAILED &&
+            existing.paymentStatus !== PaymentStatus.FAILED &&
+            existing.status !== OrderStatus.CANCELLED);
+
+      if (shouldReleaseCoupon) {
+        await releaseCouponUsage(tx, existing.couponCode);
+      }
+    }
+
+    const currentGrandTotal = Number(existing.grandTotal);
+    const appliedRefund =
+      parsed.data.refundAmount !== undefined
+        ? Math.min(currentGrandTotal, parsed.data.refundAmount)
+        : 0;
+    const nextGrandTotal =
+      parsed.data.refundAmount !== undefined
+        ? Math.max(0, Number((currentGrandTotal - appliedRefund).toFixed(2)))
+        : undefined;
+
+    const refundTimelineNote =
+      parsed.data.refundAmount !== undefined
+        ? `Manual refund of ₹${appliedRefund}${
+            parsed.data.refundReference ? ` (Ref: ${parsed.data.refundReference})` : ""
+          }${parsed.data.note ? ` — ${parsed.data.note}` : ""}`
+        : parsed.data.note;
+
     const updated = await tx.order.update({
       where: { id },
       data: {
         ...(!releasedUnpaid && parsed.data.status ? { status: parsed.data.status } : {}),
         ...(parsed.data.paymentStatus ? { paymentStatus: parsed.data.paymentStatus } : {}),
+        ...(nextGrandTotal !== undefined ? { grandTotal: nextGrandTotal } : {}),
         ...(parsed.data.trackingNumber !== undefined
           ? { trackingNumber: parsed.data.trackingNumber }
           : {}),
@@ -110,7 +164,9 @@ export async function PATCH(
         data: {
           orderId: id,
           status: parsed.data.status,
-          note: parsed.data.note || `Status changed from ${existing.status} to ${parsed.data.status}`,
+          note:
+            refundTimelineNote ||
+            `Status changed from ${existing.status} to ${parsed.data.status}`,
           changedById: user.id,
         },
       });
@@ -119,7 +175,10 @@ export async function PATCH(
     if (parsed.data.paymentStatus === PaymentStatus.REFUNDED) {
       await tx.payment.updateMany({
         where: { orderId: id },
-        data: { status: PaymentStatus.REFUNDED },
+        data: {
+          status: PaymentStatus.REFUNDED,
+          ...(nextGrandTotal !== undefined ? { amount: nextGrandTotal } : {}),
+        },
       });
     } else if (parsed.data.paymentStatus === PaymentStatus.PAID) {
       await tx.payment.updateMany({
@@ -133,11 +192,25 @@ export async function PATCH(
       becamePaid:
         existing.paymentStatus !== PaymentStatus.PAID &&
         parsed.data.paymentStatus === PaymentStatus.PAID,
+      statusChangedTo: updated.status !== existing.status ? updated.status : null,
+      emailNote: refundTimelineNote || parsed.data.note,
     };
   });
 
   if (result.becamePaid) {
     await sendOrderPaidEmail(result.updated);
+  }
+
+  if (result.statusChangedTo) {
+    const companySetting = await prisma.siteSetting.findUnique({
+      where: { key: "company" },
+      select: { value: true },
+    });
+    const companyVal = (companySetting?.value || {}) as Record<string, string>;
+    await sendOrderStatusEmail(result.updated, result.statusChangedTo, {
+      note: result.emailNote,
+      supportPhone: companyVal.phonePrimary || "+91-7810002366",
+    });
   }
 
   await logAdminAudit({

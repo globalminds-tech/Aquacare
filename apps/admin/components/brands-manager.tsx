@@ -182,7 +182,7 @@ export function BrandsManager({ initialBrands }: { initialBrands: BrandItem[] })
                   {error}
                 </div>
               )}
-              <div className="space-y-1.5">
+              <div className="space-y-1.5 md:col-span-2">
                 <Label>Brand Name</Label>
                 <Input
                   required
@@ -199,10 +199,6 @@ export function BrandsManager({ initialBrands }: { initialBrands: BrandItem[] })
                     }
                   }}
                 />
-              </div>
-              <div className="space-y-1.5">
-                <Label>Slug</Label>
-                <Input required value={slug} onChange={(e) => setSlug(e.target.value)} />
               </div>
               <div className="space-y-1.5 md:col-span-2">
                 <Label>Brand Logo</Label>
@@ -268,7 +264,6 @@ export function BrandsManager({ initialBrands }: { initialBrands: BrandItem[] })
               <thead>
                 <tr className="border-b border-border text-left text-xs uppercase text-muted-foreground">
                   <th className="py-3 px-2">Brand</th>
-                  <th className="py-3 px-2">Slug</th>
                   <th className="py-3 px-2">Products</th>
                   <th className="py-3 px-2">Order</th>
                   <th className="py-3 px-2">Top Brands</th>
@@ -291,7 +286,6 @@ export function BrandsManager({ initialBrands }: { initialBrands: BrandItem[] })
                       )}
                       <span>{b.name}</span>
                     </td>
-                    <td className="py-3 px-2 font-mono text-xs text-muted-foreground">{b.slug}</td>
                     <td className="py-3 px-2">
                       <Badge variant="secondary">{b._count.products}</Badge>
                     </td>

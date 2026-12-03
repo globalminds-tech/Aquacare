@@ -1,4 +1,3 @@
-import { Suspense } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -14,13 +13,12 @@ import {
 import { prisma, formatINR, formatViewCount } from "@aquacare/db";
 import { Card, CardContent, CardHeader, CardTitle } from "@aquacare/ui/components/ui/card";
 import { Badge } from "@aquacare/ui/components/ui/badge";
-import { Skeleton } from "@aquacare/ui/components/ui/skeleton";
-import { AdminShell } from "@/components/admin-shell";
+import { AdminDashboardSkeleton, AdminPageShell } from "@/components/admin-page-shell";
 import { DashboardCharts } from "@/components/dashboard-charts";
 import { requireStaffOrAdmin } from "@/lib/auth";
 
 async function DashboardBody() {
-  const user = await requireStaffOrAdmin();
+  await requireStaffOrAdmin();
   const now = new Date();
   const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
@@ -170,8 +168,7 @@ async function DashboardBody() {
   const mostViewed = [...products].sort((a, b) => b.viewCount - a.viewCount).slice(0, 5);
 
   return (
-    <AdminShell user={user}>
-      <div className="space-y-6">
+    <div className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
@@ -385,11 +382,6 @@ async function DashboardBody() {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle>Recent Admin Activity</CardTitle>
-              {user.role === "ADMIN" && (
-                <Link href="/users" className="text-xs font-semibold text-primary hover:underline">
-                  Full audit log
-                </Link>
-              )}
             </CardHeader>
             <CardContent className="space-y-2.5">
               {recentLogs.map((log) => (
@@ -409,26 +401,13 @@ async function DashboardBody() {
           </Card>
         </div>
       </div>
-    </AdminShell>
   );
 }
 
 export default function AdminDashboardPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="p-8 space-y-4">
-          <Skeleton className="h-10 w-64" />
-          <div className="grid grid-cols-4 gap-4">
-            <Skeleton className="h-28" />
-            <Skeleton className="h-28" />
-            <Skeleton className="h-28" />
-            <Skeleton className="h-28" />
-          </div>
-        </div>
-      }
-    >
+    <AdminPageShell skeleton={<AdminDashboardSkeleton />}>
       <DashboardBody />
-    </Suspense>
+    </AdminPageShell>
   );
 }

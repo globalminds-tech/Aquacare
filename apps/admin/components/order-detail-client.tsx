@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { FileText, Printer, RefreshCw, Truck } from "lucide-react";
+import { FileText, Printer, RefreshCw, Truck, X } from "lucide-react";
 import { formatINR } from "@aquacare/ui/lib/format";
 import { Button } from "@aquacare/ui/components/ui/button";
 import { Input } from "@aquacare/ui/components/ui/input";
@@ -60,6 +60,15 @@ export function OrderDetailClient({ order: initial }: { order: OrderDetailData }
   const [notes, setNotes] = React.useState(initial.notes || "");
   const [saving, setSaving] = React.useState(false);
 
+  const [refundOpen, setRefundOpen] = React.useState(false);
+  const [refundAmount, setRefundAmount] = React.useState(String(initial.grandTotal));
+  const [refundRef, setRefundRef] = React.useState("");
+  const [refundNote, setRefundNote] = React.useState("");
+  const [restockQtys, setRestockQtys] = React.useState<Record<string, number>>(() =>
+    Object.fromEntries(initial.items.map((it) => [it.id, it.quantity]))
+  );
+  const [refundError, setRefundError] = React.useState<string | null>(null);
+
   async function saveUpdate(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
@@ -86,8 +95,28 @@ export function OrderDetailClient({ order: initial }: { order: OrderDetailData }
     }
   }
 
-  async function initiateRefund() {
-    if (!confirm("Mark order REFUNDED and auto-restock inventory?")) return;
+  function openRefundDialog() {
+    setRefundAmount(String(order.grandTotal));
+    setRefundRef("");
+    setRefundNote("");
+    setRestockQtys(Object.fromEntries(order.items.map((it) => [it.id, it.quantity])));
+    setRefundError(null);
+    setRefundOpen(true);
+  }
+
+  async function submitRefund(e: React.FormEvent) {
+    e.preventDefault();
+    setRefundError(null);
+    const parsedAmt = Number(refundAmount);
+    if (!Number.isFinite(parsedAmt) || parsedAmt <= 0) {
+      setRefundError("Please enter a valid refund amount greater than 0");
+      return;
+    }
+    if (parsedAmt > order.grandTotal) {
+      setRefundError(`Refund amount cannot exceed order grand total (${formatINR(order.grandTotal)})`);
+      return;
+    }
+
     setSaving(true);
     try {
       const res = await fetch(`/api/orders/${order.id}`, {
@@ -96,14 +125,30 @@ export function OrderDetailClient({ order: initial }: { order: OrderDetailData }
         body: JSON.stringify({
           status: "REFUNDED",
           paymentStatus: "REFUNDED",
-          note: "Refund initiated by admin",
+          refundAmount: parsedAmt,
+          refundReference: refundRef.trim() || null,
+          note: refundNote.trim() || undefined,
+          restockItems: order.items.map((it) => ({
+            itemId: it.id,
+            quantity: Math.max(0, Math.min(it.quantity, Number(restockQtys[it.id] ?? 0))),
+          })),
         }),
       });
-      if (res.ok) {
-        setStatus("REFUNDED");
-        setPaymentStatus("REFUNDED");
-        router.refresh();
+      const d = await res.json();
+      if (!res.ok) {
+        setRefundError(d.error || "Failed to process refund");
+        return;
       }
+      setStatus("REFUNDED");
+      setPaymentStatus("REFUNDED");
+      setOrder((prev) => ({
+        ...prev,
+        status: "REFUNDED",
+        paymentStatus: "REFUNDED",
+        grandTotal: Math.max(0, Number((prev.grandTotal - parsedAmt).toFixed(2))),
+      }));
+      setRefundOpen(false);
+      router.refresh();
     } finally {
       setSaving(false);
     }
@@ -131,9 +176,14 @@ export function OrderDetailClient({ order: initial }: { order: OrderDetailData }
               Packing Slip PDF
             </Button>
           </a>
-          <Button variant="destructive" onClick={initiateRefund} disabled={saving} className="gap-1.5">
+          <Button
+            variant="destructive"
+            onClick={openRefundDialog}
+            disabled={saving || order.status === "REFUNDED"}
+            className="gap-1.5"
+          >
             <RefreshCw className="size-4" />
-            Initiate Refund
+            {order.status === "REFUNDED" ? "Refunded" : "Initiate Refund"}
           </Button>
         </div>
       </div>
@@ -254,6 +304,118 @@ export function OrderDetailClient({ order: initial }: { order: OrderDetailData }
           </Card>
         </div>
       </div>
+
+      {refundOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-lg rounded-2xl border border-border bg-white p-6 shadow-2xl space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-bold">Proceed Refund</h2>
+                <p className="text-xs text-muted-foreground">
+                  Order <span className="font-mono font-semibold">{order.orderNumber}</span> · {order.paymentMethod}
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                onClick={() => setRefundOpen(false)}
+                aria-label="Close refund dialog"
+              >
+                <X className="size-4" />
+              </Button>
+            </div>
+
+            <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+              Process the refund in your Razorpay Dashboard first, then enter the refunded amount and stock restock quantities below to update this order, revenue, and inventory.
+            </div>
+
+            <form onSubmit={submitRefund} className="space-y-4">
+              {refundError && (
+                <div className="rounded-lg bg-destructive/10 p-2.5 text-xs font-semibold text-destructive">
+                  {refundError}
+                </div>
+              )}
+
+              <div className="space-y-1">
+                <Label className="text-xs">Refund Amount (₹)</Label>
+                <Input
+                  type="number"
+                  required
+                  min="0.01"
+                  max={order.grandTotal}
+                  step="0.01"
+                  value={refundAmount}
+                  onChange={(e) => setRefundAmount(e.target.value)}
+                />
+                <p className="text-[11px] text-muted-foreground">
+                  Current Order Total: <strong>{formatINR(order.grandTotal)}</strong> · Remaining after reduction:{" "}
+                  <strong>
+                    {formatINR(Math.max(0, order.grandTotal - (Number(refundAmount) || 0)))}
+                  </strong>
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <Label className="text-xs">Inventory Stock Restock (Qty to add back)</Label>
+                <div className="max-h-44 overflow-y-auto space-y-2 rounded-xl border border-border p-2.5">
+                  {order.items.map((item) => (
+                    <div key={item.id} className="flex items-center justify-between gap-3 text-xs">
+                      <div className="min-w-0">
+                        <p className="font-semibold truncate">{item.title}</p>
+                        <p className="text-[11px] text-muted-foreground">
+                          SKU {item.sku} · Ordered: {item.quantity}
+                        </p>
+                      </div>
+                      <Input
+                        type="number"
+                        min={0}
+                        max={item.quantity}
+                        value={restockQtys[item.id] ?? item.quantity}
+                        onChange={(e) =>
+                          setRestockQtys((prev) => ({
+                            ...prev,
+                            [item.id]: Math.max(0, Math.min(item.quantity, Number(e.target.value) || 0)),
+                          }))
+                        }
+                        className="w-20 h-8 text-center"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <Label className="text-xs">Razorpay Refund ID (Optional)</Label>
+                  <Input
+                    value={refundRef}
+                    onChange={(e) => setRefundRef(e.target.value)}
+                    placeholder="e.g. rfnd_..."
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs">Reason / Note (Optional)</Label>
+                  <Input
+                    value={refundNote}
+                    onChange={(e) => setRefundNote(e.target.value)}
+                    placeholder="Customer requested refund"
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2 border-t border-border">
+                <Button type="button" variant="outline" onClick={() => setRefundOpen(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" variant="destructive" disabled={saving}>
+                  {saving ? "Processing..." : "Proceed Refund"}
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,12 +1,10 @@
-import { Suspense } from "react";
 import { prisma } from "@aquacare/db";
-import { Skeleton } from "@aquacare/ui/components/ui/skeleton";
-import { AdminShell } from "@/components/admin-shell";
+import { AdminPageShell, AdminTableSkeleton } from "@/components/admin-page-shell";
 import { PricingManager } from "@/components/pricing-manager";
 import { requireStaffOrAdmin } from "@/lib/auth";
 
 async function PricingContent() {
-  const user = await requireStaffOrAdmin();
+  await requireStaffOrAdmin();
   const [products, history, brands, categories] = await Promise.all([
     prisma.product.findMany({
       select: {
@@ -35,34 +33,32 @@ async function PricingContent() {
   ]);
 
   return (
-    <AdminShell user={user}>
-      <PricingManager
-        initialProducts={products.map((p) => ({
-          ...p,
-          mrp: Number(p.mrp),
-          sellingPrice: Number(p.sellingPrice),
-          costPrice: Number(p.costPrice),
-          taxPercent: Number(p.taxPercent),
-        }))}
-        initialHistory={history.map((h) => ({
-          ...h,
-          oldMrp: Number(h.oldMrp),
-          newMrp: Number(h.newMrp),
-          oldSellingPrice: Number(h.oldSellingPrice),
-          newSellingPrice: Number(h.newSellingPrice),
-          createdAt: h.createdAt.toISOString(),
-        }))}
-        brands={brands}
-        categories={categories}
-      />
-    </AdminShell>
+    <PricingManager
+      initialProducts={products.map((p) => ({
+        ...p,
+        mrp: Number(p.mrp),
+        sellingPrice: Number(p.sellingPrice),
+        costPrice: Number(p.costPrice),
+        taxPercent: Number(p.taxPercent),
+      }))}
+      initialHistory={history.map((h) => ({
+        ...h,
+        oldMrp: Number(h.oldMrp),
+        newMrp: Number(h.newMrp),
+        oldSellingPrice: Number(h.oldSellingPrice),
+        newSellingPrice: Number(h.newSellingPrice),
+        createdAt: h.createdAt.toISOString(),
+      }))}
+      brands={brands}
+      categories={categories}
+    />
   );
 }
 
 export default function PricingPage() {
   return (
-    <Suspense fallback={<div className="p-8"><Skeleton className="h-64 w-full" /></div>}>
+    <AdminPageShell skeleton={<AdminTableSkeleton />}>
       <PricingContent />
-    </Suspense>
+    </AdminPageShell>
   );
 }

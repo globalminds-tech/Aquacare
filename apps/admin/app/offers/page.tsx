@@ -1,12 +1,10 @@
-import { Suspense } from "react";
 import { prisma } from "@aquacare/db";
-import { Skeleton } from "@aquacare/ui/components/ui/skeleton";
-import { AdminShell } from "@/components/admin-shell";
+import { AdminCardsSkeleton, AdminPageShell } from "@/components/admin-page-shell";
 import { OffersManager } from "@/components/offers-manager";
 import { requireStaffOrAdmin } from "@/lib/auth";
 
-async function OffersContent() {
-  const user = await requireStaffOrAdmin();
+async function loadOffersPageData() {
+  const serverNowMs = Date.now();
   const [offers, coupons, brands, categories, products] = await Promise.all([
     prisma.offer.findMany({ orderBy: { createdAt: "desc" } }),
     prisma.coupon.findMany({ orderBy: { createdAt: "desc" } }),
@@ -14,35 +12,42 @@ async function OffersContent() {
     prisma.category.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } }),
     prisma.product.findMany({ select: { id: true, name: true, sku: true }, orderBy: { name: "asc" } }),
   ]);
+  return { serverNowMs, offers, coupons, brands, categories, products };
+}
+
+async function OffersContent() {
+  await requireStaffOrAdmin();
+  const { serverNowMs, offers, coupons, brands, categories, products } =
+    await loadOffersPageData();
 
   return (
-    <AdminShell user={user}>
-      <OffersManager
-        brands={brands}
-        categories={categories}
-        products={products}
-        initialOffers={offers.map((o) => ({
-          ...o,
-          discountValue: Number(o.discountValue),
-          startsAt: o.startsAt.toISOString(),
-          endsAt: o.endsAt.toISOString(),
-        }))}
-        initialCoupons={coupons.map((c) => ({
-          ...c,
-          discountValue: Number(c.discountValue),
-          minCartValue: c.minCartValue ? Number(c.minCartValue) : null,
-          maxDiscount: c.maxDiscount ? Number(c.maxDiscount) : null,
-          endsAt: c.endsAt.toISOString(),
-        }))}
-      />
-    </AdminShell>
+    <OffersManager
+      serverNowMs={serverNowMs}
+      brands={brands}
+      categories={categories}
+      products={products}
+      initialOffers={offers.map((o) => ({
+        ...o,
+        discountValue: Number(o.discountValue),
+        startsAt: o.startsAt.toISOString(),
+        endsAt: o.endsAt.toISOString(),
+      }))}
+      initialCoupons={coupons.map((c) => ({
+        ...c,
+        discountValue: Number(c.discountValue),
+        minCartValue: c.minCartValue ? Number(c.minCartValue) : null,
+        maxDiscount: c.maxDiscount ? Number(c.maxDiscount) : null,
+        startsAt: c.startsAt.toISOString(),
+        endsAt: c.endsAt.toISOString(),
+      }))}
+    />
   );
 }
 
 export default function OffersPage() {
   return (
-    <Suspense fallback={<div className="p-8"><Skeleton className="h-64 w-full" /></div>}>
+    <AdminPageShell skeleton={<AdminCardsSkeleton />}>
       <OffersContent />
-    </Suspense>
+    </AdminPageShell>
   );
 }

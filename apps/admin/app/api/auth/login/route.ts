@@ -9,8 +9,17 @@ import {
   verifyPassword,
 } from "@aquacare/db";
 
+import {
+  EMAIL_VALIDATION_MESSAGE,
+  isValidEmail,
+} from "@aquacare/ui/lib/validation";
+
 const loginSchema = z.object({
-  email: z.string().email(),
+  email: z
+    .string()
+    .trim()
+    .email(EMAIL_VALIDATION_MESSAGE)
+    .refine(isValidEmail, EMAIL_VALIDATION_MESSAGE),
   password: z.string().min(4),
 });
 

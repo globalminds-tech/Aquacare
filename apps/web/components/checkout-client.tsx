@@ -4,6 +4,15 @@ import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { CreditCard, Lock, ShieldCheck, Truck } from "lucide-react";
 import { formatINR } from "@aquacare/ui/lib/format";
+import {
+  EMAIL_HTML_PATTERN,
+  EMAIL_VALIDATION_MESSAGE,
+  PHONE_HTML_PATTERN,
+  PHONE_VALIDATION_MESSAGE,
+  isValidEmail,
+  isValidPhone,
+  normalizeEmail,
+} from "@aquacare/ui/lib/validation";
 import { Button } from "@aquacare/ui/components/ui/button";
 import { Input } from "@aquacare/ui/components/ui/input";
 import { Label } from "@aquacare/ui/components/ui/label";
@@ -49,19 +58,63 @@ function loadRazorpayScript(): Promise<boolean> {
   });
 }
 
-export function CheckoutClient() {
+type SavedAddress = {
+  id: string;
+  label: string;
+  fullName: string;
+  phone: string;
+  line1: string;
+  line2: string | null;
+  city: string;
+  state: string;
+  pincode: string;
+  isDefault: boolean;
+};
+
+export function CheckoutClient({
+  customer,
+  savedAddresses = [],
+}: {
+  customer?: { name: string; email: string; phone?: string | null } | null;
+  savedAddresses?: SavedAddress[];
+}) {
   const router = useRouter();
   const sp = useSearchParams();
   const { cartItems, cartSubtotal, refreshCart, showToast } = useStorefront();
 
-  const [fullName, setFullName] = React.useState("");
-  const [email, setEmail] = React.useState("");
-  const [phone, setPhone] = React.useState("");
-  const [line1, setLine1] = React.useState("");
-  const [line2, setLine2] = React.useState("");
-  const [city, setCity] = React.useState("");
-  const [state, setState] = React.useState("");
-  const [pincode, setPincode] = React.useState("");
+  const defaultAddr = savedAddresses[0] || null;
+  const [selectedAddressId, setSelectedAddressId] = React.useState<string>(
+    defaultAddr?.id || "new"
+  );
+  const [fullName, setFullName] = React.useState(customer?.name || defaultAddr?.fullName || "");
+  const [email, setEmail] = React.useState(customer?.email || "");
+  const [phone, setPhone] = React.useState(defaultAddr?.phone || customer?.phone || "");
+  const [line1, setLine1] = React.useState(defaultAddr?.line1 || "");
+  const [line2, setLine2] = React.useState(defaultAddr?.line2 || "");
+  const [city, setCity] = React.useState(defaultAddr?.city || "");
+  const [state, setState] = React.useState(defaultAddr?.state || "");
+  const [pincode, setPincode] = React.useState(defaultAddr?.pincode || "");
+
+  function applySavedAddress(addr: SavedAddress | null) {
+    if (!addr) {
+      setSelectedAddressId("new");
+      setPhone(customer?.phone || "");
+      setLine1("");
+      setLine2("");
+      setCity("");
+      setState("");
+      setPincode("");
+      return;
+    }
+    setSelectedAddressId(addr.id);
+    if (!customer) setFullName(addr.fullName);
+    setPhone(addr.phone);
+    setLine1(addr.line1);
+    setLine2(addr.line2 || "");
+    setCity(addr.city);
+    setState(addr.state);
+    setPincode(addr.pincode);
+  }
   const [shippingMethod, setShippingMethod] = React.useState<"standard" | "express">("standard");
   const [paymentMethod, setPaymentMethod] = React.useState<"RAZORPAY" | "COD">("RAZORPAY");
   const [couponCode, setCouponCode] = React.useState(sp.get("coupon") || "");
@@ -123,7 +176,7 @@ export function CheckoutClient() {
       document.body.style.overflow = "";
       showToast(`Payment successful! Order ${orderNumber} confirmed.`);
       await refreshCart();
-      router.replace("/");
+      router.replace(`/orders/${orderNumber}`);
       router.refresh();
     },
     [refreshCart, router, showToast]
@@ -179,6 +232,19 @@ export function CheckoutClient() {
       showToast("Your cart is empty", "error");
       return;
     }
+
+    const normalizedEmail = normalizeEmail(email);
+    const trimmedPhone = phone.trim();
+
+    if (!customer && !isValidEmail(normalizedEmail)) {
+      showToast(EMAIL_VALIDATION_MESSAGE, "error");
+      return;
+    }
+    if (!isValidPhone(trimmedPhone)) {
+      showToast(PHONE_VALIDATION_MESSAGE, "error");
+      return;
+    }
+
     setSubmitting(true);
     let keepLockedForPopup = false;
     try {
@@ -187,8 +253,8 @@ export function CheckoutClient() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           fullName,
-          email,
-          phone,
+          email: normalizedEmail,
+          phone: trimmedPhone,
           line1,
           line2,
           city,
@@ -384,18 +450,81 @@ export function CheckoutClient() {
               <Truck className="size-5 text-primary" />
               Delivery &amp; Installation Address
             </h2>
+            {savedAddresses.length > 0 && (
+              <div className="space-y-1.5">
+                <p className="text-xs font-semibold text-muted-foreground">Saved Addresses</p>
+                <div className="flex flex-wrap gap-2">
+                  {savedAddresses.map((addr) => (
+                    <button
+                      key={addr.id}
+                      type="button"
+                      onClick={() => applySavedAddress(addr)}
+                      className={`rounded-xl border px-3 py-2 text-left text-xs transition-colors ${
+                        selectedAddressId === addr.id
+                          ? "border-primary bg-secondary/70 font-semibold text-primary"
+                          : "border-border hover:border-primary/40"
+                      }`}
+                    >
+                      <span className="font-bold">{addr.label}</span>
+                      {addr.isDefault ? " (Default)" : ""} · {addr.city} - {addr.pincode}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => applySavedAddress(null)}
+                    className={`rounded-xl border px-3 py-2 text-xs transition-colors ${
+                      selectedAddressId === "new"
+                        ? "border-primary bg-secondary/70 font-semibold text-primary"
+                        : "border-border hover:border-primary/40"
+                    }`}
+                  >
+                    + Use Another Address
+                  </button>
+                </div>
+              </div>
+            )}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1">
                 <Label>Full Name</Label>
-                <Input required value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Priya Sharma" />
+                <Input
+                  required
+                  value={fullName}
+                  readOnly={Boolean(customer)}
+                  onChange={(e) => {
+                    if (!customer) setFullName(e.target.value);
+                  }}
+                  className={customer ? "bg-muted/60 cursor-not-allowed text-foreground/80" : undefined}
+                  placeholder="Priya Sharma"
+                />
               </div>
               <div className="space-y-1">
                 <Label>Email (for GST Invoice)</Label>
-                <Input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" />
+                <Input
+                  required
+                  type="email"
+                  pattern={!customer ? EMAIL_HTML_PATTERN : undefined}
+                  title={!customer ? EMAIL_VALIDATION_MESSAGE : undefined}
+                  value={email}
+                  readOnly={Boolean(customer)}
+                  onChange={(e) => {
+                    if (!customer) setEmail(e.target.value);
+                  }}
+                  className={customer ? "bg-muted/60 cursor-not-allowed text-foreground/80" : undefined}
+                  placeholder="name@example.com"
+                />
               </div>
               <div className="space-y-1">
                 <Label>Mobile Number</Label>
-                <Input required value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+91 98401 12233" />
+                <Input
+                  required
+                  type="tel"
+                  inputMode="tel"
+                  pattern={PHONE_HTML_PATTERN}
+                  title={PHONE_VALIDATION_MESSAGE}
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="+91 98401 12233"
+                />
               </div>
               <div className="space-y-1">
                 <Label>PIN Code</Label>

@@ -3,8 +3,8 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { prisma } from "@aquacare/db";
-import { Skeleton } from "@aquacare/ui/components/ui/skeleton";
 import { StorefrontShell } from "@/components/storefront-shell";
+import { ContentPageSkeleton } from "@/components/page-skeletons";
 import { getCachedPolicySeo } from "@/lib/catalog";
 
 export async function generateMetadata({
@@ -45,7 +45,7 @@ async function PolicyContent({ params }: { params: Promise<{ slug: string }> }) 
 export default function PolicyPage({ params }: { params: Promise<{ slug: string }> }) {
   return (
     <StorefrontShell>
-      <Suspense fallback={<div className="max-w-4xl mx-auto p-8"><Skeleton className="h-64 w-full" /></div>}>
+      <Suspense fallback={<ContentPageSkeleton />}>
         <PolicyContent params={params} />
       </Suspense>
     </StorefrontShell>

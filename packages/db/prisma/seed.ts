@@ -29,7 +29,7 @@ async function main() {
     where: { email: "admin@aquacareshop.com" },
     update: {},
     create: {
-      name: "Arjun Menon (Admin)",
+      name: "Aquacare Admin",
       email: "admin@aquacareshop.com",
       phone: "+91-7810002366",
       passwordHash: hashPassword("Admin@123"),
