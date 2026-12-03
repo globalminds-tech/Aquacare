@@ -217,8 +217,8 @@ export function ProductDetailClient({
               </span>
               {product.pricing.discountAmount > 0 && (
                 <>
-                  <span className="text-base line-through text-muted-foreground">
-                    {formatINR(product.pricing.mrp)}
+                  <span className="text-base text-muted-foreground">
+                    MRP <span className="line-through">{formatINR(product.pricing.mrp)}</span>
                   </span>
                   <Badge variant="success">
                     {product.pricing.discountPercent}% OFF · Save {formatINR(product.pricing.discountAmount)}

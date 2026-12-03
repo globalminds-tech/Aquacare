@@ -27,9 +27,27 @@ type SearchResult = {
   categories: Array<{ name: string; slug: string }>;
 };
 
+function InstagramIcon({ className = "size-4" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+      <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+      <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+      <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+    </svg>
+  );
+}
+
+function FacebookIcon({ className = "size-4" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+      <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
+    </svg>
+  );
+}
+
 const NAV_LINKS = [
   { href: "/", label: "Home" },
-  { href: "/shop", label: "Shop Now" },
+  { href: "/shop", label: "Products" },
   { href: "/brands", label: "Brands" },
   { href: "/offers", label: "Offers" },
   { href: "/about", label: "About Us" },
@@ -65,12 +83,18 @@ function ActiveDesktopNav() {
 
 export function SiteHeader({
   customer,
+  company,
+  announcement,
 }: {
   customer: { id: string; name: string; email: string } | null;
+  company?: Record<string, string>;
   announcement?: string;
 }) {
+  void announcement;
   const router = useRouter();
   const { cartCount, wishlistIds } = useStorefront();
+  const instagramUrl = company?.instagramUrl?.trim() || "https://www.instagram.com/";
+  const facebookUrl = company?.facebookUrl?.trim() || "https://www.facebook.com/";
 
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [query, setQuery] = React.useState("");
@@ -101,7 +125,7 @@ export function SiteHeader({
     <header className="sticky top-0 z-40 w-full">
       {/* Main Sticky Header */}
       <div className="bg-white/95 backdrop-blur border-b border-border shadow-xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-18 flex items-center justify-between gap-3">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-18 sm:h-20 flex items-center justify-between gap-3">
           {/* Mobile menu button + Logo */}
           <div className="flex items-center gap-2.5 shrink-0">
             <button
@@ -116,7 +140,7 @@ export function SiteHeader({
               <img
                 src="/logo.png"
                 alt="AquaCareShop.com"
-                className="h-9 sm:h-11 w-auto object-contain"
+                className="h-12 sm:h-16 w-auto object-contain"
               />
             </Link>
           </div>
@@ -126,6 +150,28 @@ export function SiteHeader({
             <React.Suspense fallback={<>{renderDesktopNav(null)}</>}>
               <ActiveDesktopNav />
             </React.Suspense>
+            <div className="ml-1 flex items-center gap-1.5 border-l border-border/80 pl-2.5">
+              <a
+                href={instagramUrl}
+                target="_blank"
+                rel="noreferrer"
+                aria-label="AquaCare on Instagram"
+                title="Instagram"
+                className="inline-flex size-8 items-center justify-center rounded-full border border-border/70 bg-muted/40 text-[#E1306C] hover:border-[#E1306C]/40 hover:bg-[#E1306C]/10 transition-colors"
+              >
+                <InstagramIcon />
+              </a>
+              <a
+                href={facebookUrl}
+                target="_blank"
+                rel="noreferrer"
+                aria-label="AquaCare on Facebook"
+                title="Facebook"
+                className="inline-flex size-8 items-center justify-center rounded-full border border-border/70 bg-muted/40 text-[#1877F2] hover:border-[#1877F2]/40 hover:bg-[#1877F2]/10 transition-colors"
+              >
+                <FacebookIcon />
+              </a>
+            </div>
           </nav>
 
           {/* Search Bar with Live Suggestions */}
@@ -267,9 +313,31 @@ export function SiteHeader({
                 Track Order
               </Link>
             </nav>
-            <div className="border-t border-border pt-4 text-xs text-muted-foreground space-y-1">
+            <div className="border-t border-border pt-4 text-xs text-muted-foreground space-y-2.5">
+              <div className="flex items-center gap-2">
+                <a
+                  href={instagramUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="AquaCare on Instagram"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 font-semibold text-[#E1306C] hover:bg-[#E1306C]/10"
+                >
+                  <InstagramIcon className="size-3.5" />
+                  <span>Instagram</span>
+                </a>
+                <a
+                  href={facebookUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="AquaCare on Facebook"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 font-semibold text-[#1877F2] hover:bg-[#1877F2]/10"
+                >
+                  <FacebookIcon className="size-3.5" />
+                  <span>Facebook</span>
+                </a>
+              </div>
               <p className="font-semibold text-foreground">Need Expert Help?</p>
-              <p>Call / WhatsApp: +91-7810002366</p>
+              <p>Call / WhatsApp: {company?.phonePrimary || "+91-7810002366"}</p>
             </div>
           </div>
         </div>

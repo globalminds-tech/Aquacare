@@ -106,12 +106,12 @@ export function SettingsClient({
               }}
               className="space-y-3"
             >
-              {["name", "brandName", "phonePrimary", "whatsapp", "email", "gstin", "address"].map((k) => {
+              {["name", "brandName", "phonePrimary", "whatsapp", "email", "instagramUrl", "facebookUrl", "gstin", "address"].map((k) => {
                 const isEmailField = k === "email";
                 const isPhoneField = k === "phonePrimary" || k === "whatsapp";
                 return (
                   <div key={k} className="space-y-1">
-                    <Label className="capitalize text-xs">{k}</Label>
+                    <Label className="capitalize text-xs">{k.replace(/([A-Z])/g, " $1")}</Label>
                     <Input
                       type={isEmailField ? "email" : isPhoneField ? "tel" : "text"}
                       inputMode={isPhoneField ? "tel" : undefined}

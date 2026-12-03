@@ -6,8 +6,11 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 
 async function HeaderWithCustomer() {
-  const customer = await getCurrentCustomer();
-  return <SiteHeader customer={customer} />;
+  const [customer, settings] = await Promise.all([
+    getCurrentCustomer(),
+    getSiteSettingsMap(),
+  ]);
+  return <SiteHeader customer={customer} company={settings.company} />;
 }
 
 async function FooterWithSettings() {
