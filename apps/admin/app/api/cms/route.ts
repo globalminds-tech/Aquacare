@@ -20,9 +20,9 @@ export async function GET() {
   if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
 
   const [banners, testimonials, pages, faqs, settings] = await Promise.all([
-    prisma.banner.findMany({ orderBy: { sortOrder: "asc" } }),
+    prisma.banner.findMany({ orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] }),
     prisma.testimonial.findMany({ orderBy: { sortOrder: "asc" } }),
-    prisma.cmsPage.findMany({ orderBy: { slug: "asc" } }),
+    prisma.cmsPage.findMany({ where: { slug: { not: "about" } }, orderBy: { slug: "asc" } }),
     prisma.faqItem.findMany({ orderBy: { sortOrder: "asc" } }),
     prisma.siteSetting.findMany(),
   ]);
@@ -34,6 +34,8 @@ const bannerFieldsSchema = z.object({
   title: z.string().min(2),
   subtitle: z.string().optional().nullable(),
   imageUrl: z.string().min(1),
+  positionX: z.coerce.number().int().min(0).max(100).default(50),
+  positionY: z.coerce.number().int().min(0).max(100).default(50),
   ctaText: z.string().optional().nullable(),
   ctaUrl: z.string().optional().nullable(),
   sortOrder: z.coerce.number().int().default(0),
@@ -52,15 +54,20 @@ export async function POST(req: Request) {
   if (section === "banner") {
     const parsed = bannerFieldsSchema.safeParse(body);
     if (!parsed.success) return Response.json({ error: parsed.error.issues[0]?.message }, { status: 400 });
-    const banner = await prisma.banner.create({
-      data: {
-        ...parsed.data,
-        startsAt: parsed.data.startsAt ? new Date(parsed.data.startsAt) : null,
-        endsAt: parsed.data.endsAt ? new Date(parsed.data.endsAt) : null,
-      },
-    });
-    await logAdminAudit({ userId: user.id, action: "CREATE_BANNER", entityType: "Banner", entityId: banner.id });
-    return Response.json({ banner }, { status: 201 });
+    try {
+      const banner = await prisma.banner.create({
+        data: {
+          ...parsed.data,
+          startsAt: parsed.data.startsAt ? new Date(parsed.data.startsAt) : null,
+          endsAt: parsed.data.endsAt ? new Date(parsed.data.endsAt) : null,
+        },
+      });
+      await logAdminAudit({ userId: user.id, action: "CREATE_BANNER", entityType: "Banner", entityId: banner.id });
+      return Response.json({ banner }, { status: 201 });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Failed to create banner";
+      return Response.json({ error: msg }, { status: 500 });
+    }
   }
 
   if (section === "testimonial") {
@@ -96,6 +103,9 @@ export async function POST(req: Request) {
     });
     const parsed = schema.safeParse(body);
     if (!parsed.success) return Response.json({ error: parsed.error.issues[0]?.message }, { status: 400 });
+    if (parsed.data.slug === "about") {
+      return Response.json({ error: "The /about page is managed statically in code." }, { status: 400 });
+    }
     const page = await prisma.cmsPage.upsert({
       where: { slug: parsed.data.slug },
       update: parsed.data,
@@ -161,17 +171,22 @@ export async function PATCH(req: Request) {
     return Response.json({ error: "Banner not found" }, { status: 404 });
   }
 
-  const banner = await prisma.banner.update({
-    where: { id },
-    data: {
-      ...rest,
-      ...(startsAt !== undefined ? { startsAt: startsAt ? new Date(startsAt) : null } : {}),
-      ...(endsAt !== undefined ? { endsAt: endsAt ? new Date(endsAt) : null } : {}),
-    },
-  });
+  try {
+    const banner = await prisma.banner.update({
+      where: { id },
+      data: {
+        ...rest,
+        ...(startsAt !== undefined ? { startsAt: startsAt ? new Date(startsAt) : null } : {}),
+        ...(endsAt !== undefined ? { endsAt: endsAt ? new Date(endsAt) : null } : {}),
+      },
+    });
 
-  await logAdminAudit({ userId: user.id, action: "UPDATE_BANNER", entityType: "Banner", entityId: banner.id });
-  return Response.json({ banner });
+    await logAdminAudit({ userId: user.id, action: "UPDATE_BANNER", entityType: "Banner", entityId: banner.id });
+    return Response.json({ banner });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "Failed to update banner";
+    return Response.json({ error: msg }, { status: 500 });
+  }
 }
 
 export async function DELETE(req: Request) {

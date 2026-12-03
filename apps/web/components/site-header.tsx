@@ -157,7 +157,7 @@ export function SiteHeader({
                     className="flex items-center justify-between gap-3 rounded-xl p-2 hover:bg-secondary/70"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <img src={p.imageUrl} alt={p.name} className="size-9 rounded-lg border border-border object-contain bg-white" />
+                      <img src={p.imageUrl} alt={p.name} className="h-9 w-10 rounded-lg object-cover shrink-0" />
                       <div className="min-w-0">
                         <p className="truncate text-xs font-semibold text-foreground">{p.name}</p>
                         <p className="text-[11px] text-muted-foreground">{p.brand.name}</p>

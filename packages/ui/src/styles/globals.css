@@ -156,9 +156,11 @@
   * {
     @apply border-border outline-ring/50;
   }
+
   body {
     @apply bg-background text-foreground font-sans antialiased;
   }
+
   h1,
   h2,
   h3,
@@ -167,6 +169,7 @@
   h6 {
     font-family: var(--font-heading), var(--font-sans), sans-serif;
   }
+
   html {
     scroll-behavior: smooth;
   }
@@ -176,13 +179,79 @@
   .aqua-shadow {
     box-shadow: 0 8px 28px -6px rgba(10, 18, 161, 0.1);
   }
+
   .aqua-card {
-    @apply bg-card text-card-foreground border border-border rounded-2xl shadow-[0_6px_24px_-6px_rgba(10,18,161,0.08)];
+    @apply bg-card text-card-foreground border border-border rounded-2xl;
+    box-shadow: 0 6px 24px -6px rgba(10, 18, 161, 0.08);
   }
+
   .aqua-hero-gradient {
     background: radial-gradient(circle at 75% 35%, #dff1ff 0%, #eef7ff 45%, #f5f9ff 100%);
   }
+
   .aqua-navy-gradient {
     background: linear-gradient(135deg, #01127e 0%, #0a12a1 60%, #0c3aa8 100%);
+  }
+}
+
+@keyframes aqua-drop-glide {
+  0% {
+    transform: translateY(0) scale(1, 1);
+  }
+
+  35% {
+    transform: translateY(-5px) scale(0.92, 1.08);
+  }
+
+  75% {
+    transform: translateY(1.5px) scale(1.1, 0.9);
+  }
+
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+}
+
+@keyframes aqua-water-ripple {
+  0% {
+    transform: scale(0.32);
+    opacity: 0.85;
+  }
+
+  65% {
+    opacity: 0.4;
+  }
+
+  100% {
+    transform: scale(1.75);
+    opacity: 0;
+  }
+}
+
+@keyframes aqua-splash-drop {
+  0% {
+    transform: translate(0, 0) scale(0.35);
+    opacity: 0;
+  }
+
+  25% {
+    opacity: 0.95;
+  }
+
+  100% {
+    transform: translate(var(--tx, 0px), var(--ty, -12px)) scale(0.15);
+    opacity: 0;
+  }
+}
+
+@keyframes aqua-glow-surge {
+  0% {
+    transform: scale(0.75);
+    opacity: 0.9;
+  }
+
+  100% {
+    transform: scale(1.15);
+    opacity: 0.5;
   }
 }

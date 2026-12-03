@@ -358,11 +358,13 @@ export function CategoriesManager({ initialCategories }: { initialCategories: Ca
                   <td className="py-3 px-2 font-semibold">
                     <div className="flex items-center gap-2.5">
                       {c.imageUrl && (
-                        <img
-                          src={c.imageUrl}
-                          alt={c.name}
-                          className="size-9 rounded-lg border border-border bg-white object-contain p-0.5"
-                        />
+                        <div className="h-9 w-[82px] rounded-lg overflow-hidden shrink-0">
+                          <img
+                            src={c.imageUrl}
+                            alt={c.name}
+                            className="h-full w-full object-cover"
+                          />
+                        </div>
                       )}
                       <div>
                         <p>{c.name}</p>

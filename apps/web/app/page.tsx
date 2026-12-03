@@ -5,31 +5,30 @@ import {
   ArrowRight,
   Award,
   CheckCircle2,
-  Droplets,
   Headphones,
   ShieldCheck,
-  Sparkles,
   Wrench,
 } from "lucide-react";
 import { prisma } from "@aquacare/db";
 import { DropletAccent } from "@aquacare/ui/components/ui/water-motifs";
 import { StorefrontShell } from "@/components/storefront-shell";
+import { BrandsCarousel } from "@/components/brands-carousel";
 import { HeroCarousel } from "@/components/hero-carousel";
 import { ProductCard } from "@/components/product-card";
 import { CountdownTimer } from "@/components/countdown-timer";
 import { TestimonialsSection } from "@/components/testimonials-section";
-import { getEnrichedProducts } from "@/lib/catalog";
+import { getEnrichedProducts, getSiteSettingsMap } from "@/lib/catalog";
 
 async function HomeContent() {
   await connection();
   const now = new Date();
-  const [banners, brands, categories, allProducts, testimonials] = await Promise.all([
+  const [banners, brands, categories, allProducts, testimonials, settings] = await Promise.all([
     prisma.banner.findMany({
       where: {
         isActive: true,
         OR: [{ startsAt: null }, { startsAt: { lte: now } }],
       },
-      orderBy: { sortOrder: "asc" },
+      orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
     }),
     prisma.brand.findMany({
       where: { isActive: true, showInTopBrands: true },
@@ -44,7 +43,10 @@ async function HomeContent() {
       where: { isActive: true },
       orderBy: { sortOrder: "asc" },
     }),
+    getSiteSettingsMap(),
   ]);
+
+  const whatsappDigits = (settings.company?.whatsapp || "917810002366").replace(/\D/g, "");
 
   const offerProducts = allProducts.filter((p) => p.pricing.hasOffer).slice(0, 8);
   const flashOfferEndsAt = offerProducts.find((p) => p.pricing.activeOffer?.isFlashSale)
@@ -53,8 +55,6 @@ async function HomeContent() {
   const popularProducts = [...allProducts]
     .sort((a, b) => b.unitsSoldCount + b.viewCount - (a.unitsSoldCount + a.viewCount))
     .slice(0, 8);
-
-  const catTints = ["bg-[#EBF5FE]", "bg-[#E9F6EC]", "bg-[#FFF8EB]", "bg-[#F0F7FF]"];
 
   return (
     <>
@@ -65,44 +65,30 @@ async function HomeContent() {
           title: b.title,
           subtitle: b.subtitle,
           imageUrl: b.imageUrl,
+          positionX: b.positionX,
+          positionY: b.positionY,
           ctaText: b.ctaText,
           ctaUrl: b.ctaUrl,
         }))}
       />
 
       {/* 2. TOP BRANDS Strip */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-10 pb-6 w-full">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2">
-            <DropletAccent />
-            <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight">Top Brands</h2>
-          </div>
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-4 pb-4 w-full">
+        <div className="flex items-center justify-between mb-2.5">
+          <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight">Top Brands</h2>
           <Link href="/brands" className="text-xs sm:text-sm font-bold text-primary hover:underline flex items-center gap-1">
             All Brands <ArrowRight className="size-4" />
           </Link>
         </div>
 
-        <div className="flex lg:grid lg:grid-cols-9 gap-3 overflow-x-auto pb-2 snap-x">
-          {brands.map((b) => (
-            <Link
-              key={b.id}
-              href={`/brands/${b.slug}`}
-              className="snap-start shrink-0 w-32 lg:w-auto aqua-card p-3 flex flex-col items-center justify-center gap-1.5 hover:border-primary hover:-translate-y-0.5 transition-all"
-            >
-              {b.logoUrl ? (
-                <img
-                  src={b.logoUrl}
-                  alt={b.name}
-                  loading="lazy"
-                  className="h-11 w-full object-contain"
-                />
-              ) : (
-                <span className="font-bold text-sm text-primary">{b.name}</span>
-              )}
-              <span className="text-[11px] font-bold text-foreground truncate">{b.name}</span>
-            </Link>
-          ))}
-        </div>
+        <BrandsCarousel
+          brands={brands.map((b) => ({
+            id: b.id,
+            name: b.name,
+            slug: b.slug,
+            logoUrl: b.logoUrl,
+          }))}
+        />
       </section>
 
       {/* 3. Offers & Discounted Products */}
@@ -110,12 +96,9 @@ async function HomeContent() {
         <section className="max-w-7xl mx-auto px-4 sm:px-6 py-8 w-full">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
             <div className="flex flex-wrap items-center gap-3">
-              <div className="flex items-center gap-2">
-                <Sparkles className="size-5 text-destructive" />
-                <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight">
-                  Offers &amp; Flash Deals
-                </h2>
-              </div>
+              <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight">
+                Offers &amp; Flash Deals
+              </h2>
               {flashOfferEndsAt && <CountdownTimer endsAt={flashOfferEndsAt} />}
             </div>
             <Link
@@ -137,12 +120,9 @@ async function HomeContent() {
       {/* 4. Popular / Best-Selling Products */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 py-8 w-full">
         <div className="flex items-center justify-between gap-3 mb-5">
-          <div className="flex items-center gap-2">
-            <Droplets className="size-5 text-primary" />
-            <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight">
-              Popular &amp; Best-Selling Purifiers
-            </h2>
-          </div>
+          <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight">
+            Popular &amp; Best-Selling Purifiers
+          </h2>
           <Link
             href="/shop?sort=popularity"
             className="inline-flex items-center gap-1 rounded-full border border-border bg-white px-4 py-1.5 text-xs font-bold text-primary hover:bg-primary hover:text-white transition-colors"
@@ -159,44 +139,45 @@ async function HomeContent() {
       </section>
 
       {/* 5. Shop by Category */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 py-8 w-full">
-        <div className="aqua-card p-6 sm:p-8 space-y-6">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <DropletAccent />
-              <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight">
-                Shop by Category
-              </h2>
-            </div>
-            <Link href="/shop" className="text-xs sm:text-sm font-bold text-primary hover:underline">
-              Explore Full Catalog →
-            </Link>
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 py-8 w-full space-y-5">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <DropletAccent />
+            <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight">
+              Shop by Category
+            </h2>
           </div>
+          <Link href="/shop" className="text-xs sm:text-sm font-bold text-primary hover:underline">
+            Explore Full Catalog →
+          </Link>
+        </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {categories.map((cat, idx) => (
-              <Link
-                key={cat.id}
-                href={`/shop?category=${cat.slug}`}
-                className={`${catTints[idx % catTints.length]} rounded-2xl border border-border/80 p-4 flex items-center justify-between gap-3 hover:border-primary hover:shadow-md transition-all`}
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  {cat.imageUrl && (
-                    <img
-                      src={cat.imageUrl}
-                      alt={cat.name}
-                      loading="lazy"
-                      className="size-14 rounded-xl bg-white p-1.5 object-contain border border-border/60 shrink-0"
-                    />
-                  )}
-                  <p className="font-bold text-sm text-foreground leading-snug">{cat.name}</p>
-                </div>
-                <span className="flex size-8 items-center justify-center rounded-full bg-white text-primary border border-border shrink-0">
-                  <ArrowRight className="size-4" />
-                </span>
-              </Link>
-            ))}
-          </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {categories.map((cat) => (
+            <Link
+              key={cat.id}
+              href={`/shop?category=${cat.slug}`}
+              className="group flex flex-col items-center gap-1.5"
+            >
+              <div className="w-full aspect-[34/15] rounded-2xl overflow-hidden flex items-center justify-center transition-all group-hover:shadow-md">
+                {cat.imageUrl ? (
+                  <img
+                    src={cat.imageUrl}
+                    alt={cat.name}
+                    loading="lazy"
+                    className="h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-105"
+                  />
+                ) : (
+                  <span className="font-bold text-sm text-primary px-3 text-center">
+                    {cat.name}
+                  </span>
+                )}
+              </div>
+              <span className="text-xs font-bold text-foreground truncate w-full text-center group-hover:text-primary transition-colors">
+                {cat.name}
+              </span>
+            </Link>
+          ))}
         </div>
       </section>
 
@@ -245,7 +226,7 @@ async function HomeContent() {
               Get Expert Advice →
             </Link>
             <a
-              href="https://wa.me/917810002366"
+              href={`https://wa.me/${whatsappDigits}`}
               target="_blank"
               rel="noreferrer"
               className="rounded-full bg-white text-primary px-5 py-3 text-sm font-bold hover:bg-sky-50 transition-colors"

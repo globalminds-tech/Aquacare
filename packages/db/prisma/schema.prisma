@@ -633,6 +633,8 @@ model Banner {
   subtitle       String?
   imageUrl       String
   mobileImageUrl String?
+  positionX      Int       @default(50)
+  positionY      Int       @default(50)
   ctaText        String?
   ctaUrl         String?
   sortOrder      Int       @default(0)

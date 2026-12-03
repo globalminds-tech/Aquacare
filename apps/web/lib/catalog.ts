@@ -258,7 +258,7 @@ export async function getSiteSettingsMap() {
 
 export async function getCachedProductSeo(slug: string) {
   "use cache";
-  cacheLife("minutes");
+  cacheLife("seconds");
   return prisma.product.findFirst({
     where: { slug, status: ProductStatus.PUBLISHED },
     select: {
@@ -274,7 +274,7 @@ export async function getCachedProductSeo(slug: string) {
 
 export async function getCachedBrandSeo(slug: string) {
   "use cache";
-  cacheLife("minutes");
+  cacheLife("seconds");
   return prisma.brand.findUnique({
     where: { slug },
     select: { name: true, description: true },
@@ -283,7 +283,7 @@ export async function getCachedBrandSeo(slug: string) {
 
 export async function getCachedPolicySeo(slug: string) {
   "use cache";
-  cacheLife("minutes");
+  cacheLife("seconds");
   return prisma.cmsPage.findUnique({
     where: { slug },
     select: { title: true, content: true, metaTitle: true, metaDescription: true },

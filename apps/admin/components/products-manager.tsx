@@ -697,7 +697,7 @@ export function ProductsManager({
                           <img
                             src={p.images[0]?.url || "/demo/products/ro-royal.svg"}
                             alt={p.name}
-                            className="size-10 rounded-lg border border-border bg-white object-contain p-0.5 shrink-0"
+                            className="h-9 w-10 rounded-lg object-cover shrink-0"
                           />
                           <div className="min-w-0">
                             <p className="font-semibold truncate max-w-xs">{p.name}</p>
