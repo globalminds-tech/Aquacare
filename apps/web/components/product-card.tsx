@@ -87,7 +87,7 @@ export function ProductCard({
               Out of Stock
             </Badge>
           ) : product.pricing.discountPercent > 0 ? (
-            <Badge variant="destructive" className="rounded-full px-2.5 py-0.5 text-[10px] font-semibold shadow-xs">
+            <Badge variant="success" className="rounded-full px-2.5 py-0.5 text-[10px] font-semibold shadow-xs">
               {product.pricing.discountPercent}% OFF
             </Badge>
           ) : product.isPopular ? (

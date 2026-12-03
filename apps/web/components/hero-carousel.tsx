@@ -84,13 +84,12 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
   const active = slides[idx]!;
   const isVideo = isVideoMediaUrl(active.imageUrl);
   const slideAspect = aspectMap[active.id] ?? (isVideo ? 1903 / 595 : DEFAULT_HERO_ASPECT);
-  const isExplorePurifiersBanner =
-    !isVideo &&
-    (active.imageUrl.includes("a31346ad") ||
-      (active.ctaText ?? "").toLowerCase().includes("explore"));
-  const ctaButtonBounds = isExplorePurifiersBanner
-    ? "left-[6.1%] top-[61.2%] w-[15.5%] h-[8.8%]"
-    : "left-[6.2%] top-[60.8%] w-[16.4%] h-[11.1%]";
+  const isBakedShopNowBanner = !isVideo && active.imageUrl.includes("ed50bafe");
+  const isBakedExploreBanner = !isVideo && active.imageUrl.includes("a31346ad");
+  const hasBakedCtaButton = isBakedShopNowBanner || isBakedExploreBanner;
+  const ctaButtonBounds = isBakedExploreBanner
+    ? "left-[6.22%] top-[61.52%] w-[15.25%] h-[8.41%]"
+    : "left-[6.35%] top-[61.19%] w-[16.16%] h-[10.64%]";
   const focalStyle = {
     objectPosition: `${active.positionX ?? 50}% ${active.positionY ?? 50}%`,
   };
@@ -116,11 +115,17 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
         touchStart.current = null;
       }}
     >
-      <div className="relative w-full aspect-[1903/595] min-h-[200px] max-h-[min(460px,calc(100svh-310px))] overflow-hidden bg-[#e4f4ff] flex items-center justify-center">
-        <div className="relative w-full h-full flex items-center justify-center">
+      <div className="relative w-full aspect-[1903/595] min-h-[200px] max-h-[min(460px,calc(100svh-310px))] overflow-hidden bg-[#e4f4ff]">
+        <div
+          className="absolute inset-0 flex items-center justify-center overflow-hidden"
+          style={{ containerType: "size" }}
+        >
           <div
-            className="relative w-full min-h-full shrink-0"
-            style={{ aspectRatio: String(slideAspect) }}
+            className="relative shrink-0"
+            style={{
+              aspectRatio: String(slideAspect),
+              width: `max(100cqw, calc(100cqh * ${slideAspect}))`,
+            }}
           >
             <h1 className="sr-only">{active.title}</h1>
             {isVideo ? (
@@ -150,14 +155,25 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
                   alt={active.title}
                   draggable={false}
                   onLoad={(e) => recordNaturalAspect(active.id, e.currentTarget)}
-                  className="w-full h-full object-cover block select-none"
+                  className="w-full h-full object-cover block select-none pointer-events-none"
                   style={focalStyle}
                 />
-                <Link
-                  href={active.ctaUrl || "/shop"}
-                  aria-label={active.ctaText || active.title}
-                  className={`absolute ${ctaButtonBounds} z-20 rounded-full bg-transparent cursor-pointer transition-all duration-150 hover:bg-white/15 hover:ring-2 hover:ring-white/95 hover:shadow-[0_6px_22px_rgba(34,197,94,0.55)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white`}
-                />
+                {hasBakedCtaButton ? (
+                  <Link
+                    href={active.ctaUrl || "/shop"}
+                    role="button"
+                    aria-label={active.ctaText || active.title}
+                    className={`absolute ${ctaButtonBounds} z-20 rounded-full cursor-pointer border border-white/60 bg-gradient-to-b from-white/25 via-transparent to-black/15 shadow-[0_6px_16px_rgba(21,128,61,0.45),inset_0_1px_1px_rgba(255,255,255,0.65)] transition-all duration-150 hover:-translate-y-0.5 hover:scale-[1.03] hover:border-white hover:from-white/35 hover:to-transparent hover:shadow-[0_10px_24px_rgba(22,163,74,0.65),0_0_0_2px_rgba(255,255,255,0.85)] active:translate-y-0.5 active:scale-[0.97] active:shadow-[0_2px_8px_rgba(21,128,61,0.5)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2`}
+                  />
+                ) : active.ctaText?.trim() ? (
+                  <Link
+                    href={active.ctaUrl || "/shop"}
+                    className="absolute left-[6.3%] bottom-[16%] z-20 inline-flex items-center gap-2 rounded-full bg-success hover:bg-[#15803d] px-5 py-2 sm:px-7 sm:py-2.5 text-xs sm:text-sm font-bold text-white shadow-[0_6px_18px_rgba(21,128,61,0.45)] border border-white/50 transition-all hover:-translate-y-0.5 active:scale-[0.97]"
+                  >
+                    <span>{active.ctaText}</span>
+                    <span aria-hidden="true">→</span>
+                  </Link>
+                ) : null}
               </>
             )}
           </div>

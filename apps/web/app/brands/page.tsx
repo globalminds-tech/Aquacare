@@ -37,26 +37,28 @@ async function BrandsListContent() {
             href={`/brands/${b.slug}`}
             className="group aqua-card overflow-hidden flex flex-col justify-between hover:border-primary hover:-translate-y-0.5 transition-all"
           >
-            <div className="relative aspect-video w-full flex items-center justify-center overflow-hidden">
+            <div className="relative aspect-[1568/1003] w-full bg-gradient-to-b from-[#e8f5ff] to-white flex items-center justify-center overflow-hidden">
               {b.logoUrl ? (
                 <img
                   src={b.logoUrl}
                   alt={b.name}
-                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                  className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.03]"
                 />
               ) : (
                 <span className="text-lg font-extrabold text-primary px-3 text-center">{b.name}</span>
               )}
-              <Badge variant="aqua" className="absolute right-2 top-2 px-2 py-0.5 text-[10px] shadow-xs">
-                {b._count.products} Products
-              </Badge>
             </div>
 
             <div className="p-3.5 flex flex-1 flex-col justify-between gap-2">
               <div className="space-y-1">
-                <h2 className="text-sm sm:text-base font-bold text-foreground group-hover:text-primary transition-colors truncate">
-                  {b.name}
-                </h2>
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-sm sm:text-base font-bold text-foreground group-hover:text-primary transition-colors truncate">
+                    {b.name}
+                  </h2>
+                  <Badge variant="aqua" className="shrink-0 px-2 py-0.5 text-[10px]">
+                    {b._count.products}
+                  </Badge>
+                </div>
                 {b.description && (
                   <p className="text-[11px] text-muted-foreground leading-snug line-clamp-2">
                     {b.description}

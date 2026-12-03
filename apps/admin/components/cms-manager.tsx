@@ -169,7 +169,6 @@ export function CmsManager({
   const [tAuthor, setTAuthor] = React.useState("");
   const [tRole, setTRole] = React.useState("");
   const [tQuote, setTQuote] = React.useState("");
-  const [tThumb, setTThumb] = React.useState("");
 
   // CMS Page edit
   const initialPolicyPages = initialPages.filter((p) => p.slug !== "about");
@@ -286,7 +285,7 @@ export function CmsManager({
         authorName: tAuthor,
         authorRole: tRole || null,
         quote: tQuote || null,
-        thumbnailUrl: tThumb || null,
+        thumbnailUrl: null,
         sortOrder: testimonials.length + 1,
       }),
     });
@@ -294,7 +293,6 @@ export function CmsManager({
     setTAuthor("");
     setTRole("");
     setTQuote("");
-    setTThumb("");
     await refresh();
   }
 
@@ -617,7 +615,6 @@ export function CmsManager({
                   <Input placeholder="City / Purifier Owned" value={tRole} onChange={(e) => setTRole(e.target.value)} />
                 </div>
                 <Textarea placeholder="Customer quote..." value={tQuote} onChange={(e) => setTQuote(e.target.value)} />
-                <ImageUploader value={tThumb} onChange={setTThumb} folder="testimonials" placeholder="Thumbnail URL (optional)" />
                 <Button type="submit" className="gap-1"><Plus className="size-4" /> Add Testimonial</Button>
               </form>
             </CardContent>

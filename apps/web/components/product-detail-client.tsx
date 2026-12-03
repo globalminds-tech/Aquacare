@@ -220,7 +220,7 @@ export function ProductDetailClient({
                   <span className="text-base line-through text-muted-foreground">
                     {formatINR(product.pricing.mrp)}
                   </span>
-                  <Badge variant="destructive">
+                  <Badge variant="success">
                     {product.pricing.discountPercent}% OFF · Save {formatINR(product.pricing.discountAmount)}
                   </Badge>
                 </>

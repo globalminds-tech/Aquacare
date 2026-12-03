@@ -19,12 +19,12 @@ import { HeroCarousel } from "@/components/hero-carousel";
 import { ProductCard } from "@/components/product-card";
 import { CountdownTimer } from "@/components/countdown-timer";
 import { TestimonialsSection } from "@/components/testimonials-section";
-import { getEnrichedProducts } from "@/lib/catalog";
+import { getEnrichedProducts, getSiteSettingsMap } from "@/lib/catalog";
 
 async function HomeContent() {
   await connection();
   const now = new Date();
-  const [banners, brands, categories, allProducts, testimonials] = await Promise.all([
+  const [banners, brands, categories, allProducts, testimonials, settings] = await Promise.all([
     prisma.banner.findMany({
       where: {
         isActive: true,
@@ -45,7 +45,10 @@ async function HomeContent() {
       where: { isActive: true },
       orderBy: { sortOrder: "asc" },
     }),
+    getSiteSettingsMap(),
   ]);
+
+  const whatsappDigits = (settings.company?.whatsapp || "917810002366").replace(/\D/g, "");
 
   const offerProducts = allProducts.filter((p) => p.pricing.hasOffer).slice(0, 8);
   const flashOfferEndsAt = offerProducts.find((p) => p.pricing.activeOffer?.isFlashSale)
@@ -144,50 +147,45 @@ async function HomeContent() {
       </section>
 
       {/* 5. Shop by Category */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 py-8 w-full">
-        <div
-          className="aqua-card overflow-hidden bg-cover bg-center border-sky-200/80 p-6 sm:p-8 space-y-6"
-          style={{ backgroundImage: "url('/images/category-bg.jpg')" }}
-        >
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <DropletAccent />
-              <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight">
-                Shop by Category
-              </h2>
-            </div>
-            <Link href="/shop" className="text-xs sm:text-sm font-bold text-primary hover:underline">
-              Explore Full Catalog →
-            </Link>
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 py-8 w-full space-y-5">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <DropletAccent />
+            <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight">
+              Shop by Category
+            </h2>
           </div>
+          <Link href="/shop" className="text-xs sm:text-sm font-bold text-primary hover:underline">
+            Explore Full Catalog →
+          </Link>
+        </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {categories.map((cat) => (
-              <Link
-                key={cat.id}
-                href={`/shop?category=${cat.slug}`}
-                className="group flex flex-col items-center gap-1.5"
-              >
-                <div className="w-full aspect-[34/15] rounded-2xl overflow-hidden flex items-center justify-center transition-all group-hover:shadow-md">
-                  {cat.imageUrl ? (
-                    <img
-                      src={cat.imageUrl}
-                      alt={cat.name}
-                      loading="lazy"
-                      className="h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-105"
-                    />
-                  ) : (
-                    <span className="font-bold text-sm text-primary px-3 text-center">
-                      {cat.name}
-                    </span>
-                  )}
-                </div>
-                <span className="text-xs font-bold text-foreground truncate w-full text-center group-hover:text-primary transition-colors">
-                  {cat.name}
-                </span>
-              </Link>
-            ))}
-          </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {categories.map((cat) => (
+            <Link
+              key={cat.id}
+              href={`/shop?category=${cat.slug}`}
+              className="group flex flex-col items-center gap-1.5"
+            >
+              <div className="w-full aspect-[34/15] rounded-2xl overflow-hidden flex items-center justify-center transition-all group-hover:shadow-md">
+                {cat.imageUrl ? (
+                  <img
+                    src={cat.imageUrl}
+                    alt={cat.name}
+                    loading="lazy"
+                    className="h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-105"
+                  />
+                ) : (
+                  <span className="font-bold text-sm text-primary px-3 text-center">
+                    {cat.name}
+                  </span>
+                )}
+              </div>
+              <span className="text-xs font-bold text-foreground truncate w-full text-center group-hover:text-primary transition-colors">
+                {cat.name}
+              </span>
+            </Link>
+          ))}
         </div>
       </section>
 
@@ -236,7 +234,7 @@ async function HomeContent() {
               Get Expert Advice →
             </Link>
             <a
-              href="https://wa.me/917810002366"
+              href={`https://wa.me/${whatsappDigits}`}
               target="_blank"
               rel="noreferrer"
               className="rounded-full bg-white text-primary px-5 py-3 text-sm font-bold hover:bg-sky-50 transition-colors"
