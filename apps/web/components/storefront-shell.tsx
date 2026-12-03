@@ -13,7 +13,7 @@ async function ShellInner({ children }: { children: React.ReactNode }) {
 
   return (
     <StorefrontProvider>
-      <SiteHeader customer={customer} />
+      <SiteHeader customer={customer} company={settings.company} />
       <div className="flex-1 flex flex-col">{children}</div>
       <SiteFooter company={settings.company} />
     </StorefrontProvider>

@@ -2,9 +2,10 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Check, Heart, ShoppingCart } from "lucide-react";
+import { Check, Heart } from "lucide-react";
 import { formatINR } from "@aquacare/ui/lib/format";
 import { Badge } from "@aquacare/ui/components/ui/badge";
+import { Button } from "@aquacare/ui/components/ui/button";
 import { useStorefront } from "@/components/storefront-context";
 import type { EnrichedProduct } from "@/lib/catalog";
 
@@ -61,7 +62,7 @@ export function ProductCard({
 
   return (
     <article
-      className={`group flex ${layout === "list" ? "flex-col sm:flex-row gap-4 items-start" : "flex-col"
+      className={`group flex ${layout === "list" ? "flex-col sm:flex-row gap-4 items-start" : "flex-col h-full"
         }`}
     >
       {/* Standalone Rounded Product Image Card */}
@@ -81,7 +82,7 @@ export function ProductCard({
           }`}
       >
         {/* Top-left compact badge */}
-        <div className="absolute left-2.5 top-2.5 z-10 flex flex-wrap gap-1 max-w-[calc(100%-5.75rem)]">
+        <div className="absolute left-2.5 top-2.5 z-10 flex flex-wrap gap-1 max-w-[calc(100%-3.5rem)]">
           {outOfStock ? (
             <Badge variant="destructive" className="rounded-full px-2.5 py-0.5 text-[10px] font-semibold shadow-xs">
               Out of Stock
@@ -97,24 +98,8 @@ export function ProductCard({
           ) : null}
         </div>
 
-        {/* Top-right Trolley Add-to-Cart + Wishlist Icon Buttons */}
-        <div className="absolute right-2.5 top-2.5 z-10 flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={onAdd}
-            disabled={outOfStock || adding}
-            aria-label={outOfStock ? "Out of stock" : "Add to cart"}
-            title={outOfStock ? "Out of Stock" : "Add to Cart"}
-            className={`rounded-full bg-white/95 backdrop-blur-xs size-8 sm:size-9 flex items-center justify-center shadow-xs transition-transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed ${added ? "text-success" : "text-foreground hover:text-primary"
-              }`}
-          >
-            {added ? (
-              <Check className="size-4" />
-            ) : (
-              <ShoppingCart className={`size-4 ${adding ? "animate-pulse text-primary" : ""}`} />
-            )}
-          </button>
-
+        {/* Top-right Wishlist Icon Button */}
+        <div className="absolute right-2.5 top-2.5 z-10 flex items-center">
           <button
             type="button"
             onClick={(e) => {
@@ -147,23 +132,46 @@ export function ProductCard({
         </Link>
       </div>
 
-      {/* Minimal Below-Card Title & Price */}
-      <div className={`flex flex-col gap-1 ${layout === "list" ? "flex-1 py-1" : "pt-2.5 px-0.5"}`}>
+      {/* Below-Card Title, Price & Add to Cart */}
+      <div className={`flex flex-col gap-1.5 ${layout === "list" ? "flex-1 py-1" : "flex-1 pt-2.5 px-0.5"}`}>
         <Link href={`/products/${product.slug}`} className="block">
           <h3 className="text-[13px] sm:text-sm font-medium leading-snug text-foreground line-clamp-2 group-hover:text-primary transition-colors">
             {product.name}
           </h3>
         </Link>
 
-        <div className="flex items-baseline gap-2">
+        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
           <span className="text-sm sm:text-[15px] font-bold text-foreground">
             {formatINR(product.pricing.effectivePrice)}
           </span>
           {product.pricing.discountAmount > 0 && (
-            <span className="text-xs line-through text-muted-foreground">
-              {formatINR(product.pricing.mrp)}
+            <span className="text-xs text-muted-foreground">
+              MRP <span className="line-through">{formatINR(product.pricing.mrp)}</span>
             </span>
           )}
+        </div>
+
+        <div className={layout === "list" ? "pt-1" : "mt-auto pt-1"}>
+          <Button
+            type="button"
+            size="sm"
+            variant={added ? "secondary" : "default"}
+            onClick={onAdd}
+            disabled={outOfStock || adding}
+            className={layout === "list" ? "w-full sm:w-auto rounded-full px-5" : "w-full rounded-full"}
+          >
+            {outOfStock ? (
+              "Out of Stock"
+            ) : added ? (
+              <>
+                <Check className="size-3.5" /> Added
+              </>
+            ) : adding ? (
+              "Adding..."
+            ) : (
+              "Add to Cart"
+            )}
+          </Button>
         </div>
       </div>
     </article>

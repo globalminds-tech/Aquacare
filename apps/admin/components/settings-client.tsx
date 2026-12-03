@@ -51,9 +51,9 @@ export function SettingsClient({
         <Card>
           <CardHeader><CardTitle className="text-base">Company &amp; Contact Details</CardTitle></CardHeader>
           <CardContent className="space-y-3">
-            {["name", "brandName", "phonePrimary", "whatsapp", "email", "gstin", "address"].map((k) => (
+            {["name", "brandName", "phonePrimary", "whatsapp", "email", "instagramUrl", "facebookUrl", "gstin", "address"].map((k) => (
               <div key={k} className="space-y-1">
-                <Label className="capitalize text-xs">{k}</Label>
+                <Label className="capitalize text-xs">{k.replace(/([A-Z])/g, " $1")}</Label>
                 <Input
                   value={company[k] || ""}
                   onChange={(e) => setCompany((prev) => ({ ...prev, [k]: e.target.value }))}
