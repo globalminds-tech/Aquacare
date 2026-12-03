@@ -37,7 +37,6 @@ export function BrandsManager({ initialBrands }: { initialBrands: BrandItem[] })
   const [name, setName] = React.useState("");
   const [slug, setSlug] = React.useState("");
   const [logoUrl, setLogoUrl] = React.useState("");
-  const [bannerUrl, setBannerUrl] = React.useState("");
   const [description, setDescription] = React.useState("");
   const [displayOrder, setDisplayOrder] = React.useState("0");
   const [showInTopBrands, setShowInTopBrands] = React.useState(true);
@@ -54,7 +53,6 @@ export function BrandsManager({ initialBrands }: { initialBrands: BrandItem[] })
     setName("");
     setSlug("");
     setLogoUrl("");
-    setBannerUrl("");
     setDescription("");
     setDisplayOrder(String(brands.length + 1));
     setShowInTopBrands(true);
@@ -68,7 +66,6 @@ export function BrandsManager({ initialBrands }: { initialBrands: BrandItem[] })
     setName(b.name);
     setSlug(b.slug);
     setLogoUrl(b.logoUrl || "");
-    setBannerUrl(b.bannerUrl || "");
     setDescription(b.description || "");
     setDisplayOrder(String(b.displayOrder));
     setShowInTopBrands(b.showInTopBrands);
@@ -86,7 +83,7 @@ export function BrandsManager({ initialBrands }: { initialBrands: BrandItem[] })
         name,
         slug: slug || name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, ""),
         logoUrl: logoUrl || null,
-        bannerUrl: bannerUrl || null,
+        bannerUrl: logoUrl || null,
         description: description || null,
         displayOrder: Number(displayOrder) || 0,
         showInTopBrands,
@@ -203,13 +200,9 @@ export function BrandsManager({ initialBrands }: { initialBrands: BrandItem[] })
                   }}
                 />
               </div>
-              <div className="space-y-1.5">
+              <div className="space-y-1.5 md:col-span-2">
                 <Label>Brand Logo</Label>
                 <ImageUploader value={logoUrl} onChange={setLogoUrl} folder="brands" />
-              </div>
-              <div className="space-y-1.5">
-                <Label>Brand Page Banner (Optional)</Label>
-                <ImageUploader value={bannerUrl} onChange={setBannerUrl} folder="brands" />
               </div>
               <div className="space-y-1.5 md:col-span-2">
                 <Label>Description</Label>
@@ -283,11 +276,13 @@ export function BrandsManager({ initialBrands }: { initialBrands: BrandItem[] })
                   <tr key={b.id} className="hover:bg-secondary/30">
                     <td className="py-3 px-2 font-semibold flex items-center gap-2.5">
                       {b.logoUrl && (
-                        <img
-                          src={b.logoUrl}
-                          alt={b.name}
-                          className="h-8 w-16 rounded border border-border bg-white object-contain p-0.5"
-                        />
+                        <div className="h-10 w-[62px] rounded-lg overflow-hidden bg-white border border-border/70 shrink-0 flex items-center justify-center">
+                          <img
+                            src={b.logoUrl}
+                            alt={b.name}
+                            className="h-full w-full object-cover object-center"
+                          />
+                        </div>
                       )}
                       <span>{b.name}</span>
                     </td>

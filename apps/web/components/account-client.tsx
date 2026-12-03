@@ -522,7 +522,6 @@ export function AccountClient({
           )}
         </div>
       </div>
-
       <div id="wishlist" className="aqua-card p-6 space-y-4">
         <h2 className="text-lg font-extrabold flex items-center gap-2">
           <Heart className="size-5 text-destructive" /> Saved Wishlist ({wishlist.length})
@@ -540,7 +539,7 @@ export function AccountClient({
                 <img
                   src={w.imageUrl}
                   alt={w.name}
-                  className="size-14 rounded-lg object-contain bg-white border border-border"
+                  className="size-14 rounded-lg object-contain bg-white border border-border shrink-0"
                 />
                 <div className="min-w-0">
                   <p className="text-xs font-bold truncate">{w.name}</p>

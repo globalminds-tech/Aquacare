@@ -66,11 +66,11 @@ async function BrandDetailContent({ params }: { params: Promise<{ slug: string }
       <div className="aqua-card p-5 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
         <div className="flex flex-col sm:flex-row sm:items-center gap-5 sm:gap-6">
           {brand.logoUrl && (
-            <div className="h-24 sm:h-28 w-fit max-w-[220px] sm:max-w-[260px] rounded-2xl border border-border bg-white overflow-hidden shrink-0 shadow-xs flex items-center justify-center">
+            <div className="w-44 sm:w-52 aspect-[1552/1013] rounded-2xl overflow-hidden bg-white border border-border/60 shrink-0 shadow-xs flex items-center justify-center">
               <img
                 src={brand.logoUrl}
                 alt={brand.name}
-                className="h-full w-auto max-w-full object-contain"
+                className="h-full w-full object-cover object-center"
               />
             </div>
           )}
@@ -88,13 +88,13 @@ async function BrandDetailContent({ params }: { params: Promise<{ slug: string }
 
       {/* Offer & Discounted Products of this Brand Shown FIRST */}
       {offerProducts.length > 0 && (
-        <section className="rounded-3xl border border-destructive/20 bg-gradient-to-r from-red-50/70 via-white to-sky-50/70 p-5 sm:p-6 space-y-4">
+        <section className="rounded-3xl border border-success/25 bg-gradient-to-r from-emerald-50/70 via-white to-sky-50/70 p-5 sm:p-6 space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-lg sm:text-xl font-extrabold flex items-center gap-2 text-foreground">
-              <Sparkles className="size-5 text-destructive" />
+              <Sparkles className="size-5 text-success" />
               Top {brand.name} Offers &amp; Discounted Deals
             </h2>
-            <Badge variant="destructive">{offerProducts.length} On Offer</Badge>
+            <Badge variant="success">{offerProducts.length} On Offer</Badge>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
             {offerProducts.map((p) => (

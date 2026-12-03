@@ -3,6 +3,7 @@ import { PrismaClient } from "./generated/prisma/client";
 
 const globalForPrisma = globalThis as unknown as {
   prisma?: PrismaClient;
+  prismaClientCtor?: typeof PrismaClient;
 };
 
 function createPrismaClient() {
@@ -13,8 +14,17 @@ function createPrismaClient() {
   return new PrismaClient({ adapter });
 }
 
-export const prisma = globalForPrisma.prisma ?? createPrismaClient();
+const isStaleDevClient =
+  process.env.NODE_ENV !== "production" &&
+  Boolean(globalForPrisma.prisma) &&
+  globalForPrisma.prismaClientCtor !== PrismaClient;
+
+export const prisma =
+  !isStaleDevClient && globalForPrisma.prisma
+    ? globalForPrisma.prisma
+    : createPrismaClient();
 
 if (process.env.NODE_ENV !== "production") {
   globalForPrisma.prisma = prisma;
+  globalForPrisma.prismaClientCtor = PrismaClient;
 }

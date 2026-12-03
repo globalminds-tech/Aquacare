@@ -5,9 +5,11 @@ import { Edit3, FileText, HelpCircle, Image as ImageIcon, Plus, Save, Trash2, Vi
 import { Button } from "@aquacare/ui/components/ui/button";
 import { Input } from "@aquacare/ui/components/ui/input";
 import { Label } from "@aquacare/ui/components/ui/label";
+import { Select } from "@aquacare/ui/components/ui/select";
 import { Textarea } from "@aquacare/ui/components/ui/textarea";
 import { Badge } from "@aquacare/ui/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@aquacare/ui/components/ui/card";
+import { BannerUploader } from "@/components/banner-uploader";
 import { ImageUploader } from "@/components/image-uploader";
 
 type BannerRow = {
@@ -15,6 +17,8 @@ type BannerRow = {
   title: string;
   subtitle: string | null;
   imageUrl: string;
+  positionX: number;
+  positionY: number;
   ctaText: string | null;
   ctaUrl: string | null;
   sortOrder: number;
@@ -52,20 +56,97 @@ type FaqRow = {
   answer: string;
 };
 
+type BrandOption = {
+  id: string;
+  name: string;
+  slug: string;
+};
+
+type CategoryOption = {
+  id: string;
+  name: string;
+  slug: string;
+};
+
+type ProductOption = {
+  id: string;
+  name: string;
+  slug: string;
+  brand: { name: string };
+};
+
+type BannerLinkType = "shop" | "brand" | "product" | "category" | "offers" | "brands" | "custom";
+
+function detectBannerLinkType(
+  url: string | null | undefined,
+  brands: BrandOption[],
+  categories: CategoryOption[],
+  products: ProductOption[],
+): BannerLinkType {
+  const clean = (url || "").trim();
+  if (!clean || clean === "/shop") return "shop";
+  if (clean === "/offers") return "offers";
+  if (clean === "/brands") return "brands";
+  if (clean.startsWith("/brands/")) {
+    const slug = clean.slice("/brands/".length);
+    if (brands.some((b) => b.slug === slug)) return "brand";
+  }
+  if (clean.startsWith("/products/")) {
+    const slug = clean.slice("/products/".length);
+    if (products.some((p) => p.slug === slug)) return "product";
+  }
+  if (clean.startsWith("/shop?category=")) {
+    const slug = clean.slice("/shop?category=".length);
+    if (categories.some((c) => c.slug === slug)) return "category";
+  }
+  return "custom";
+}
+
+function formatBannerDestination(
+  url: string | null | undefined,
+  brands: BrandOption[],
+  categories: CategoryOption[],
+  products: ProductOption[],
+): string {
+  const clean = (url || "").trim();
+  if (!clean || clean === "/shop") return "All Products";
+  if (clean === "/offers") return "Flash Offers";
+  if (clean === "/brands") return "All Brands";
+  if (clean.startsWith("/brands/")) {
+    const brand = brands.find((b) => b.slug === clean.slice("/brands/".length));
+    if (brand) return `Brand: ${brand.name}`;
+  }
+  if (clean.startsWith("/products/")) {
+    const prod = products.find((p) => p.slug === clean.slice("/products/".length));
+    if (prod) return `Product: ${prod.name}`;
+  }
+  if (clean.startsWith("/shop?category=")) {
+    const cat = categories.find((c) => c.slug === clean.slice("/shop?category=".length));
+    if (cat) return `Category: ${cat.name}`;
+  }
+  return clean;
+}
+
 export function CmsManager({
   initialBanners,
   initialTestimonials,
   initialPages,
   initialFaqs,
+  brands = [],
+  categories = [],
+  products = [],
 }: {
   initialBanners: BannerRow[];
   initialTestimonials: TestimonialRow[];
   initialPages: CmsPageRow[];
   initialFaqs: FaqRow[];
+  brands?: BrandOption[];
+  categories?: CategoryOption[];
+  products?: ProductOption[];
 }) {
   const [banners, setBanners] = React.useState(initialBanners);
   const [testimonials, setTestimonials] = React.useState(initialTestimonials);
-  const [pages, setPages] = React.useState(initialPages);
+  const [pages, setPages] = React.useState(() => initialPages.filter((p) => p.slug !== "about"));
   const [faqs, setFaqs] = React.useState(initialFaqs);
   const [tab, setTab] = React.useState<"banners" | "testimonials" | "pages" | "faqs">("banners");
 
@@ -74,8 +155,11 @@ export function CmsManager({
   const [bTitle, setBTitle] = React.useState("");
   const [bSub, setBSub] = React.useState("");
   const [bImg, setBImg] = React.useState("");
+  const [bPosX, setBPosX] = React.useState(50);
+  const [bPosY, setBPosY] = React.useState(50);
   const [bCta, setBCta] = React.useState("Shop Now");
   const [bUrl, setBUrl] = React.useState("/shop");
+  const [bLinkType, setBLinkType] = React.useState<BannerLinkType>("shop");
   const [bSortOrder, setBSortOrder] = React.useState("1");
   const [bIsActive, setBIsActive] = React.useState(true);
   const [bSaving, setBSaving] = React.useState(false);
@@ -85,10 +169,10 @@ export function CmsManager({
   const [tAuthor, setTAuthor] = React.useState("");
   const [tRole, setTRole] = React.useState("");
   const [tQuote, setTQuote] = React.useState("");
-  const [tThumb, setTThumb] = React.useState("");
 
   // CMS Page edit
-  const [selectedSlug, setSelectedSlug] = React.useState(initialPages[0]?.slug || "about");
+  const initialPolicyPages = initialPages.filter((p) => p.slug !== "about");
+  const [selectedSlug, setSelectedSlug] = React.useState(initialPolicyPages[0]?.slug || "privacy-policy");
   const currentPage = pages.find((p) => p.slug === selectedSlug);
   const [pTitle, setPTitle] = React.useState(currentPage?.title || "");
   const [pContent, setPContent] = React.useState(currentPage?.content || "");
@@ -109,17 +193,21 @@ export function CmsManager({
     const d = await res.json();
     if (d.banners) setBanners(d.banners);
     if (d.testimonials) setTestimonials(d.testimonials);
-    if (d.pages) setPages(d.pages);
+    if (d.pages) setPages(d.pages.filter((p: CmsPageRow) => p.slug !== "about"));
     if (d.faqs) setFaqs(d.faqs);
   }
 
   function startEditBanner(b: BannerRow) {
+    const nextUrl = b.ctaUrl || "/shop";
     setEditingBannerId(b.id);
     setBTitle(b.title);
     setBSub(b.subtitle || "");
     setBImg(b.imageUrl);
+    setBPosX(b.positionX ?? 50);
+    setBPosY(b.positionY ?? 50);
     setBCta(b.ctaText || "");
-    setBUrl(b.ctaUrl || "");
+    setBUrl(nextUrl);
+    setBLinkType(detectBannerLinkType(nextUrl, brands, categories, products));
     setBSortOrder(String(b.sortOrder));
     setBIsActive(b.isActive);
   }
@@ -129,10 +217,24 @@ export function CmsManager({
     setBTitle("");
     setBSub("");
     setBImg("");
+    setBPosX(50);
+    setBPosY(50);
     setBCta("Shop Now");
     setBUrl("/shop");
+    setBLinkType("shop");
     setBSortOrder(String(banners.length + 1));
     setBIsActive(true);
+  }
+
+  function handleLinkTypeChange(nextType: BannerLinkType) {
+    setBLinkType(nextType);
+    if (nextType === "shop") setBUrl("/shop");
+    else if (nextType === "offers") setBUrl("/offers");
+    else if (nextType === "brands") setBUrl("/brands");
+    else if (nextType === "brand") setBUrl(brands[0] ? `/brands/${brands[0].slug}` : "/brands");
+    else if (nextType === "product") setBUrl(products[0] ? `/products/${products[0].slug}` : "/shop");
+    else if (nextType === "category") setBUrl(categories[0] ? `/shop?category=${categories[0].slug}` : "/shop");
+    else if (nextType === "custom" && (!bUrl || bUrl.startsWith("/"))) setBUrl("/shop");
   }
 
   async function saveBanner(e: React.FormEvent) {
@@ -152,6 +254,8 @@ export function CmsManager({
           title: bTitle,
           subtitle: bSub || null,
           imageUrl: bImg,
+          positionX: bPosX,
+          positionY: bPosY,
           ctaText: bCta || null,
           ctaUrl: bUrl || null,
           sortOrder: editingBannerId ? Number(bSortOrder) || 0 : banners.length + 1,
@@ -181,7 +285,7 @@ export function CmsManager({
         authorName: tAuthor,
         authorRole: tRole || null,
         quote: tQuote || null,
-        thumbnailUrl: tThumb || null,
+        thumbnailUrl: null,
         sortOrder: testimonials.length + 1,
       }),
     });
@@ -189,7 +293,6 @@ export function CmsManager({
     setTAuthor("");
     setTRole("");
     setTQuote("");
-    setTThumb("");
     await refresh();
   }
 
@@ -272,33 +375,122 @@ export function CmsManager({
               <form onSubmit={saveBanner} className="space-y-3">
                 <Input required placeholder="Slide Title" value={bTitle} onChange={(e) => setBTitle(e.target.value)} />
                 <Input placeholder="Subtitle" value={bSub} onChange={(e) => setBSub(e.target.value)} />
-                <ImageUploader
+                <BannerUploader
                   value={bImg}
                   onChange={setBImg}
-                  folder="banners"
-                  mediaType="any"
-                  maxSizeMb={10}
-                  placeholder="Upload hero banner image or video (max 10MB) or paste URL"
+                  onCropApplied={() => {
+                    setBPosX(50);
+                    setBPosY(50);
+                  }}
                 />
                 {bImg && (
-                  <div className="rounded-xl border border-border overflow-hidden bg-muted/40">
-                    {isVideoMediaUrl(bImg) ? (
-                      <video
-                        src={bImg}
-                        controls
-                        muted
-                        playsInline
-                        className="w-full max-h-48 object-contain bg-black"
-                      />
-                    ) : (
-                      <img src={bImg} alt="Banner preview" className="w-full max-h-32 object-cover" />
-                    )}
+                  <div className="space-y-2 rounded-xl border border-border bg-muted/20 p-3">
+                    <Label className="text-xs font-semibold">Live Frame Preview</Label>
+                    <div className="relative rounded-xl overflow-hidden border border-border bg-black/5 aspect-[1903/595] max-h-48 w-full">
+                      {isVideoMediaUrl(bImg) ? (
+                        <video
+                          src={bImg}
+                          autoPlay
+                          loop
+                          muted
+                          playsInline
+                          className="w-full h-full object-cover"
+                          style={{
+                            objectPosition: `${bPosX}% ${bPosY}%`,
+                          }}
+                        />
+                      ) : (
+                        <img
+                          src={bImg}
+                          alt="Hero Banner Preview"
+                          className="w-full h-full object-cover"
+                          style={{
+                            objectPosition: `${bPosX}% ${bPosY}%`,
+                          }}
+                        />
+                      )}
+                    </div>
                   </div>
                 )}
-                <div className="grid grid-cols-2 gap-2">
-                  <Input placeholder="CTA Label" value={bCta} onChange={(e) => setBCta(e.target.value)} />
-                  <Input placeholder="CTA Link (/shop)" value={bUrl} onChange={(e) => setBUrl(e.target.value)} />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <Label className="text-xs">Button Label</Label>
+                    <Input placeholder="e.g. Shop Now" value={bCta} onChange={(e) => setBCta(e.target.value)} />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs">Banner Link Destination</Label>
+                    <Select
+                      value={bLinkType}
+                      onChange={(e) => handleLinkTypeChange(e.target.value as BannerLinkType)}
+                    >
+                      <option value="shop">All Products</option>
+                      <option value="brand">Brand</option>
+                      <option value="product">Product</option>
+                      <option value="category">Category</option>
+                      <option value="offers">Flash Offers</option>
+                      <option value="brands">All Brands</option>
+                      <option value="custom">Custom Link</option>
+                    </Select>
+                  </div>
                 </div>
+                {bLinkType === "brand" && (
+                  <div className="space-y-1">
+                    <Label className="text-xs">Select Brand</Label>
+                    <Select
+                      value={bUrl.startsWith("/brands/") ? bUrl.slice("/brands/".length) : brands[0]?.slug || ""}
+                      onChange={(e) => setBUrl(`/brands/${e.target.value}`)}
+                    >
+                      {brands.length === 0 && <option value="">No active brands found</option>}
+                      {brands.map((b) => (
+                        <option key={b.id} value={b.slug}>
+                          {b.name}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                )}
+                {bLinkType === "product" && (
+                  <div className="space-y-1">
+                    <Label className="text-xs">Select Product</Label>
+                    <Select
+                      value={bUrl.startsWith("/products/") ? bUrl.slice("/products/".length) : products[0]?.slug || ""}
+                      onChange={(e) => setBUrl(`/products/${e.target.value}`)}
+                    >
+                      {products.length === 0 && <option value="">No active products found</option>}
+                      {products.map((p) => (
+                        <option key={p.id} value={p.slug}>
+                          {p.name} ({p.brand.name})
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                )}
+                {bLinkType === "category" && (
+                  <div className="space-y-1">
+                    <Label className="text-xs">Select Category</Label>
+                    <Select
+                      value={
+                        bUrl.startsWith("/shop?category=")
+                          ? bUrl.slice("/shop?category=".length)
+                          : categories[0]?.slug || ""
+                      }
+                      onChange={(e) => setBUrl(`/shop?category=${e.target.value}`)}
+                    >
+                      {categories.length === 0 && <option value="">No active categories found</option>}
+                      {categories.map((c) => (
+                        <option key={c.id} value={c.slug}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                )}
+                {bLinkType === "custom" && (
+                  <div className="space-y-1">
+                    <Label className="text-xs">Custom Destination Path or URL</Label>
+                    <Input placeholder="Enter path or URL" value={bUrl} onChange={(e) => setBUrl(e.target.value)} />
+                  </div>
+                )}
                 {editingBannerId && (
                   <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                     <div className="flex items-center gap-2">
@@ -351,17 +543,30 @@ export function CmsManager({
                         src={b.imageUrl}
                         muted
                         playsInline
-                        className="h-12 w-20 rounded-lg object-cover border border-border"
+                        className="h-11 w-36 rounded-lg object-cover shrink-0"
+                        style={{
+                          objectPosition: `${b.positionX ?? 50}% ${b.positionY ?? 50}%`,
+                        }}
                       />
                     ) : (
-                      <img src={b.imageUrl} alt={b.title} className="h-12 w-20 rounded-lg object-cover border border-border" />
+                      <img
+                        src={b.imageUrl}
+                        alt={b.title}
+                        className="h-11 w-36 rounded-lg object-cover shrink-0"
+                        style={{
+                          objectPosition: `${b.positionX ?? 50}% ${b.positionY ?? 50}%`,
+                        }}
+                      />
                     )}
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
                         <p className="font-semibold text-sm truncate">{b.title}</p>
                         {!b.isActive && <Badge variant="outline">Paused</Badge>}
                       </div>
-                      <p className="text-xs text-muted-foreground truncate">{b.ctaUrl}</p>
+                      <p className="text-xs text-muted-foreground truncate">
+                        {formatBannerDestination(b.ctaUrl, brands, categories, products)} · {b.positionX ?? 50}% X,{" "}
+                        {b.positionY ?? 50}% Y
+                      </p>
                     </div>
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
@@ -410,7 +615,6 @@ export function CmsManager({
                   <Input placeholder="City / Purifier Owned" value={tRole} onChange={(e) => setTRole(e.target.value)} />
                 </div>
                 <Textarea placeholder="Customer quote..." value={tQuote} onChange={(e) => setTQuote(e.target.value)} />
-                <ImageUploader value={tThumb} onChange={setTThumb} folder="testimonials" placeholder="Thumbnail URL (optional)" />
                 <Button type="submit" className="gap-1"><Plus className="size-4" /> Add Testimonial</Button>
               </form>
             </CardContent>
