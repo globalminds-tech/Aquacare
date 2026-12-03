@@ -37,12 +37,12 @@ async function BrandsListContent() {
             href={`/brands/${b.slug}`}
             className="group aqua-card overflow-hidden flex flex-col justify-between hover:border-primary hover:-translate-y-0.5 transition-all"
           >
-            <div className="relative aspect-[1568/1003] w-full bg-gradient-to-b from-[#e8f5ff] to-white flex items-center justify-center overflow-hidden">
+            <div className="relative aspect-[1552/1013] w-full bg-white flex items-center justify-center overflow-hidden">
               {b.logoUrl ? (
                 <img
                   src={b.logoUrl}
                   alt={b.name}
-                  className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.03]"
+                  className="h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-105"
                 />
               ) : (
                 <span className="text-lg font-extrabold text-primary px-3 text-center">{b.name}</span>

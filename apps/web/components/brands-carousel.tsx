@@ -61,13 +61,13 @@ export function BrandsCarousel({ brands }: { brands: TopBrandItem[] }) {
             href={`/brands/${b.slug}`}
             className="group snap-start shrink-0 w-[calc((100%-16px)/2)] sm:w-[calc((100%-32px)/3)] md:w-[calc((100%-48px)/4)] lg:w-[calc((100%-64px)/5)] flex flex-col items-center gap-2"
           >
-            <div className="w-full aspect-[1568/1003] rounded-2xl overflow-hidden bg-gradient-to-b from-[#e8f5ff] to-white border border-sky-100/80 shadow-xs flex items-center justify-center group-hover:shadow-md group-hover:-translate-y-0.5 transition-all">
+            <div className="w-full aspect-[1552/1013] rounded-2xl overflow-hidden bg-white border border-border/60 shadow-xs flex items-center justify-center group-hover:shadow-md group-hover:-translate-y-0.5 transition-all">
               {b.logoUrl ? (
                 <img
                   src={b.logoUrl}
                   alt={b.name}
                   loading="lazy"
-                  className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.03]"
+                  className="h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-105"
                 />
               ) : (
                 <span className="font-bold text-base text-primary px-3 text-center">{b.name}</span>

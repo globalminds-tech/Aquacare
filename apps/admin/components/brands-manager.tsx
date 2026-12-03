@@ -281,11 +281,11 @@ export function BrandsManager({ initialBrands }: { initialBrands: BrandItem[] })
                   <tr key={b.id} className="hover:bg-secondary/30">
                     <td className="py-3 px-2 font-semibold flex items-center gap-2.5">
                       {b.logoUrl && (
-                        <div className="h-10 w-16 rounded-lg overflow-hidden bg-[#eef7ff] border border-sky-100 shrink-0 flex items-center justify-center">
+                        <div className="h-10 w-[62px] rounded-lg overflow-hidden bg-white border border-border/70 shrink-0 flex items-center justify-center">
                           <img
                             src={b.logoUrl}
                             alt={b.name}
-                            className="h-full w-full object-contain"
+                            className="h-full w-full object-cover object-center"
                           />
                         </div>
                       )}
