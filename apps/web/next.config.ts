@@ -17,8 +17,11 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@aquacare/ui", "@aquacare/db", "@aquacare/storage"],
   cacheComponents: true,
   partialPrefetching: true,
+  experimental: {
+    proxyClientMaxBodySize: "55mb",
+  },
   allowedDevOrigins: Array.from(
-    new Set(["localhost", "127.0.0.1", "172.20.10.10", "192.168.1.4", ...localIps])
+    new Set(["localhost", "admin.localhost", "127.0.0.1", "172.20.10.10", "192.168.1.4", ...localIps])
   ),
   turbopack: {
     rules: {
