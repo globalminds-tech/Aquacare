@@ -36,30 +36,13 @@ const SPLASH_PARTICLES = [
   { tx: "9px", ty: "-16px", size: "size-[3.5px]", delay: "20ms" },
 ] as const;
 
-const DEFAULT_HERO_ASPECT = 3;
-
 export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
   const [idx, setIdx] = React.useState(0);
   const [transitionCount, setTransitionCount] = React.useState(0);
-  const [aspectMap, setAspectMap] = React.useState<Record<string, number>>({});
   const touchStart = React.useRef<number | null>(null);
-  const imgRef = React.useRef<HTMLImageElement | null>(null);
 
   const activeSlide = slides[idx];
   const activeIsVideo = activeSlide ? isVideoMediaUrl(activeSlide.imageUrl) : false;
-
-  const recordNaturalAspect = React.useCallback((slideId: string, img: HTMLImageElement | null) => {
-    if (!img || !img.naturalWidth || !img.naturalHeight) return;
-    const ratio = img.naturalWidth / img.naturalHeight;
-    setAspectMap((prev) => (prev[slideId] === ratio ? prev : { ...prev, [slideId]: ratio }));
-  }, []);
-
-  React.useEffect(() => {
-    if (!activeSlide || activeIsVideo) return;
-    if (imgRef.current?.complete) {
-      recordNaturalAspect(activeSlide.id, imgRef.current);
-    }
-  }, [activeSlide, activeIsVideo, recordNaturalAspect]);
 
   const goToSlide = React.useCallback(
     (nextIndex: number) => {
@@ -83,7 +66,6 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
   if (slides.length === 0) return null;
   const active = slides[idx]!;
   const isVideo = isVideoMediaUrl(active.imageUrl);
-  const slideAspect = aspectMap[active.id] ?? (isVideo ? 1903 / 595 : DEFAULT_HERO_ASPECT);
   const isBakedShopNowBanner = !isVideo && active.imageUrl.includes("ed50bafe");
   const isBakedExploreBanner = !isVideo && active.imageUrl.includes("a31346ad");
   const hasBakedCtaButton = isBakedShopNowBanner || isBakedExploreBanner;
@@ -115,68 +97,55 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
         touchStart.current = null;
       }}
     >
-      <div className="relative w-full aspect-[1903/595] min-h-[200px] max-h-[min(460px,calc(100svh-310px))] overflow-hidden bg-[#e4f4ff]">
-        <div
-          className="absolute inset-0 flex items-center justify-center overflow-hidden"
-          style={{ containerType: "size" }}
-        >
-          <div
-            className="relative shrink-0"
-            style={{
-              aspectRatio: String(slideAspect),
-              width: `max(100cqw, calc(100cqh * ${slideAspect}))`,
-            }}
-          >
-            <h1 className="sr-only">{active.title}</h1>
-            {isVideo ? (
-              <Link
-                href={active.ctaUrl || "/shop"}
-                aria-label={active.title}
-                className="block w-full h-full"
-              >
-                <video
-                  key={active.id}
-                  src={active.imageUrl}
-                  autoPlay
-                  muted
-                  playsInline
-                  onEnded={() => {
-                    if (slides.length > 1) next();
-                  }}
-                  className="w-full h-full object-cover block"
-                  style={focalStyle}
+      <div className="relative w-full aspect-[1903/595] min-h-[160px] sm:min-h-0 overflow-hidden bg-[#e4f4ff]">
+        <div className="relative w-full h-full">
+          <h1 className="sr-only">{active.title}</h1>
+          {isVideo ? (
+            <Link
+              href={active.ctaUrl || "/shop"}
+              aria-label={active.title}
+              className="block w-full h-full"
+            >
+              <video
+                key={active.id}
+                src={active.imageUrl}
+                autoPlay
+                muted
+                playsInline
+                onEnded={() => {
+                  if (slides.length > 1) next();
+                }}
+                className="w-full h-full object-cover block"
+                style={focalStyle}
+              />
+            </Link>
+          ) : (
+            <>
+              <img
+                src={active.imageUrl}
+                alt={active.title}
+                draggable={false}
+                className="w-full h-full object-cover block select-none pointer-events-none"
+                style={focalStyle}
+              />
+              {hasBakedCtaButton ? (
+                <Link
+                  href={active.ctaUrl || "/shop"}
+                  role="button"
+                  aria-label={active.ctaText || active.title}
+                  className={`absolute ${ctaButtonBounds} z-20 rounded-full cursor-pointer border border-white/60 bg-gradient-to-b from-white/25 via-transparent to-black/15 shadow-[0_6px_16px_rgba(21,128,61,0.45),inset_0_1px_1px_rgba(255,255,255,0.65)] transition-all duration-150 hover:-translate-y-0.5 hover:scale-[1.03] hover:border-white hover:from-white/35 hover:to-transparent hover:shadow-[0_10px_24px_rgba(22,163,74,0.65),0_0_0_2px_rgba(255,255,255,0.85)] active:translate-y-0.5 active:scale-[0.97] active:shadow-[0_2px_8px_rgba(21,128,61,0.5)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2`}
                 />
-              </Link>
-            ) : (
-              <>
-                <img
-                  ref={imgRef}
-                  src={active.imageUrl}
-                  alt={active.title}
-                  draggable={false}
-                  onLoad={(e) => recordNaturalAspect(active.id, e.currentTarget)}
-                  className="w-full h-full object-cover block select-none pointer-events-none"
-                  style={focalStyle}
-                />
-                {hasBakedCtaButton ? (
-                  <Link
-                    href={active.ctaUrl || "/shop"}
-                    role="button"
-                    aria-label={active.ctaText || active.title}
-                    className={`absolute ${ctaButtonBounds} z-20 rounded-full cursor-pointer border border-white/60 bg-gradient-to-b from-white/25 via-transparent to-black/15 shadow-[0_6px_16px_rgba(21,128,61,0.45),inset_0_1px_1px_rgba(255,255,255,0.65)] transition-all duration-150 hover:-translate-y-0.5 hover:scale-[1.03] hover:border-white hover:from-white/35 hover:to-transparent hover:shadow-[0_10px_24px_rgba(22,163,74,0.65),0_0_0_2px_rgba(255,255,255,0.85)] active:translate-y-0.5 active:scale-[0.97] active:shadow-[0_2px_8px_rgba(21,128,61,0.5)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2`}
-                  />
-                ) : active.ctaText?.trim() ? (
-                  <Link
-                    href={active.ctaUrl || "/shop"}
-                    className="absolute left-[6.3%] bottom-[16%] z-20 inline-flex items-center gap-2 rounded-full bg-success hover:bg-[#15803d] px-5 py-2 sm:px-7 sm:py-2.5 text-xs sm:text-sm font-bold text-white shadow-[0_6px_18px_rgba(21,128,61,0.45)] border border-white/50 transition-all hover:-translate-y-0.5 active:scale-[0.97]"
-                  >
-                    <span>{active.ctaText}</span>
-                    <span aria-hidden="true">→</span>
-                  </Link>
-                ) : null}
-              </>
-            )}
-          </div>
+              ) : active.ctaText?.trim() ? (
+                <Link
+                  href={active.ctaUrl || "/shop"}
+                  className="absolute left-[6.3%] bottom-[16%] z-20 inline-flex items-center gap-2 rounded-full bg-success hover:bg-[#15803d] px-5 py-2 sm:px-7 sm:py-2.5 text-xs sm:text-sm font-bold text-white shadow-[0_6px_18px_rgba(21,128,61,0.45)] border border-white/50 transition-all hover:-translate-y-0.5 active:scale-[0.97]"
+                >
+                  <span>{active.ctaText}</span>
+                  <span aria-hidden="true">→</span>
+                </Link>
+              ) : null}
+            </>
+          )}
         </div>
 
         {/* Arrows & Inside-Banner Water Droplet Indicator */}

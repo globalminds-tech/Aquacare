@@ -200,8 +200,14 @@ export function ProductDetailClient({
 
             <div className="flex flex-wrap items-center gap-3 text-sm">
               <span className="inline-flex items-center gap-1 font-bold text-foreground">
-                <Star className="size-4 fill-amber-400 text-amber-400" />
-                {product.avgRating > 0 ? product.avgRating.toFixed(1) : "4.8"}
+                <Star
+                  className={`size-4 ${
+                    product.reviewCount > 0
+                      ? "fill-amber-400 text-amber-400"
+                      : "text-muted-foreground/50"
+                  }`}
+                />
+                {product.avgRating > 0 ? product.avgRating.toFixed(1) : "0.0"}
               </span>
               <span className="text-muted-foreground">({product.reviewCount} reviews)</span>
               <span className="text-muted-foreground">·</span>
@@ -379,7 +385,7 @@ export function ProductDetailClient({
       )}
 
       {/* Customer Reviews + Form */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <section id="reviews" className="scroll-mt-28 grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-7 aqua-card p-6 space-y-4">
           <h2 className="text-xl font-extrabold">
             Verified Customer Reviews ({reviews.length})

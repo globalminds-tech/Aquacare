@@ -8,7 +8,7 @@ import { getSiteSettingsMap } from "@/lib/catalog";
 export const metadata: Metadata = {
   title: "Contact Us | Service, Installation & Support",
   description:
-    "Contact Aqua Care Hi-Tech Systems in Chennai for water purifier sales, free installation, commercial RO inquiries and filter maintenance.",
+    "Contact Aqua Care Hi-Tech System in Chennai for water purifier sales, free installation, commercial RO inquiries and filter maintenance.",
 };
 
 async function ContactContent() {

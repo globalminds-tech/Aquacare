@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ContactStatus, prisma, TestimonialPlatform } from "@aquacare/db";
+import { ContactStatus, prisma, resolveInstagramPermalink, TestimonialPlatform } from "@aquacare/db";
 import {
   EMAIL_VALIDATION_MESSAGE,
   isValidEmail,
@@ -90,9 +90,10 @@ export async function POST(req: Request) {
     });
     const parsed = schema.safeParse(body);
     if (!parsed.success) return Response.json({ error: parsed.error.issues[0]?.message }, { status: 400 });
-    const platform = parsed.data.platform || detectPlatform(parsed.data.embedUrl);
+    const resolvedUrl = await resolveInstagramPermalink(parsed.data.embedUrl);
+    const platform = parsed.data.platform || detectPlatform(resolvedUrl);
     const testimonial = await prisma.testimonial.create({
-      data: { ...parsed.data, platform },
+      data: { ...parsed.data, embedUrl: resolvedUrl, platform },
     });
     await logAdminAudit({ userId: user.id, action: "CREATE_TESTIMONIAL", entityType: "Testimonial", entityId: testimonial.id });
     return Response.json({ testimonial }, { status: 201 });
