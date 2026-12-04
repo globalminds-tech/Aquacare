@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { getCurrentCustomer } from "@/lib/auth";
 import { getSiteSettingsMap } from "@/lib/catalog";
 import { StorefrontProvider } from "@/components/storefront-context";
@@ -6,6 +7,7 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 
 async function HeaderWithCustomer() {
+  await connection();
   const [customer, settings] = await Promise.all([
     getCurrentCustomer(),
     getSiteSettingsMap(),
@@ -14,6 +16,7 @@ async function HeaderWithCustomer() {
 }
 
 async function FooterWithSettings() {
+  await connection();
   const settings = await getSiteSettingsMap();
   return <SiteFooter company={settings.company} year={new Date().getFullYear()} />;
 }

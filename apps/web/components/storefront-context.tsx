@@ -27,6 +27,7 @@ type StorefrontCtx = {
   cartSubtotal: number;
   cartSavings: number;
   wishlistIds: string[];
+  wishlistLoaded: boolean;
   addToCart: (
     productId: string,
     opts?: {
@@ -50,6 +51,7 @@ export function StorefrontProvider({ children }: { children: React.ReactNode }) 
   const [cartSubtotal, setCartSubtotal] = React.useState(0);
   const [cartSavings, setCartSavings] = React.useState(0);
   const [wishlistIds, setWishlistIds] = React.useState<string[]>([]);
+  const [wishlistLoaded, setWishlistLoaded] = React.useState(false);
   const [toasts, setToasts] = React.useState<ToastItem[]>([]);
 
   const showToast = React.useCallback((message: string, type: "success" | "error" = "success") => {
@@ -84,7 +86,8 @@ export function StorefrontProvider({ children }: { children: React.ReactNode }) 
       .then((d) => {
         if (d?.productIds) setWishlistIds(d.productIds);
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setWishlistLoaded(true));
   }, [applyCartData]);
 
   const addToCart = React.useCallback(
@@ -172,6 +175,7 @@ export function StorefrontProvider({ children }: { children: React.ReactNode }) 
         cartSubtotal,
         cartSavings,
         wishlistIds,
+        wishlistLoaded,
         addToCart,
         updateCartQty,
         removeCartItem,

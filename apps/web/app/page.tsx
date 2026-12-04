@@ -10,7 +10,6 @@ import {
   Wrench,
 } from "lucide-react";
 import { prisma, resolveInstagramPermalink } from "@aquacare/db";
-import { DropletAccent } from "@aquacare/ui/components/ui/water-motifs";
 import { StorefrontShell } from "@/components/storefront-shell";
 import { HomeSkeleton } from "@/components/page-skeletons";
 import { BrandsCarousel } from "@/components/brands-carousel";
@@ -62,6 +61,13 @@ async function HomeContent() {
   const popularProducts = [...allProducts]
     .sort((a, b) => b.unitsSoldCount + b.viewCount - (a.unitsSoldCount + a.viewCount))
     .slice(0, 8);
+
+  const categoryFallbackImg = new Map<string, string>();
+  for (const p of allProducts) {
+    if (!categoryFallbackImg.has(p.categoryId) && p.images[0]?.url) {
+      categoryFallbackImg.set(p.categoryId, p.images[0].url);
+    }
+  }
 
   return (
     <>
@@ -132,45 +138,55 @@ async function HomeContent() {
       />
 
       {/* 5. Shop by Category */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-10 pb-8 sm:pt-12 w-full space-y-5">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <DropletAccent />
-            <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight">
-              Shop by Category
-            </h2>
-          </div>
-          <Link href="/shop" className="text-xs sm:text-sm font-bold text-primary hover:underline">
-            Explore Full Catalog →
-          </Link>
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-12 pb-10 sm:pt-14 w-full">
+        <div className="text-center mb-7 sm:mb-9">
+          <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
+            Shop by Category
+          </h2>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {categories.map((cat) => (
-            <Link
-              key={cat.id}
-              href={`/shop?category=${cat.slug}`}
-              className="group flex flex-col items-center gap-1.5"
-            >
-              <div className="w-full aspect-[34/15] rounded-2xl overflow-hidden flex items-center justify-center transition-all group-hover:shadow-md">
-                {cat.imageUrl ? (
-                  <img
-                    src={cat.imageUrl}
-                    alt={cat.name}
-                    loading="lazy"
-                    className="h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-105"
-                  />
-                ) : (
-                  <span className="font-bold text-sm text-primary px-3 text-center">
+        <div className="max-w-5xl mx-auto flex flex-wrap justify-center gap-3.5 sm:gap-4">
+          {categories.map((cat) => {
+            const imgSrc = cat.imageUrl || categoryFallbackImg.get(cat.id);
+
+            return (
+              <Link
+                key={cat.id}
+                href={`/shop?category=${cat.slug}`}
+                className="group w-[calc(50%-0.45rem)] sm:w-[172px] lg:w-[186px] rounded-2xl border border-border/80 bg-white overflow-hidden flex flex-col items-center text-center shadow-[0_4px_18px_-6px_rgba(10,18,161,0.06)] transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-[0_10px_28px_-6px_rgba(14,165,233,0.22)]"
+              >
+                <div className="aspect-square w-full bg-[#F8FBFF] border-b border-border/60 flex items-center justify-center overflow-hidden">
+                  {imgSrc ? (
+                    <img
+                      src={imgSrc}
+                      alt={cat.name}
+                      loading="lazy"
+                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    />
+                  ) : (
+                    <span className="font-bold text-xs text-primary px-3 text-center">
+                      {cat.name}
+                    </span>
+                  )}
+                </div>
+
+                <div className="px-3 py-2.5 sm:px-3.5 sm:py-3 w-full flex-1 flex items-center justify-center">
+                  <p className="text-xs sm:text-sm font-bold text-foreground leading-snug line-clamp-2 group-hover:text-primary transition-colors w-full">
                     {cat.name}
-                  </span>
-                )}
-              </div>
-              <span className="text-xs font-bold text-foreground truncate w-full text-center group-hover:text-primary transition-colors">
-                {cat.name}
-              </span>
-            </Link>
-          ))}
+                  </p>
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+
+        <div className="text-center mt-6">
+          <Link
+            href="/shop"
+            className="inline-flex items-center gap-1 text-xs sm:text-sm font-bold text-primary hover:underline"
+          >
+            Explore Full Catalog <ArrowRight className="size-3.5" />
+          </Link>
         </div>
       </section>
 
