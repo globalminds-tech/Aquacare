@@ -99,7 +99,7 @@ async function HomeContent() {
       </section>
 
       {/* 3. Popular / Best-Selling Products */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 py-8 w-full">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-8 pb-12 sm:pb-14 w-full">
         <div className="flex items-center justify-between gap-3 mb-5">
           <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight">
             Popular &amp; Best-Selling Purifiers
@@ -132,7 +132,7 @@ async function HomeContent() {
       />
 
       {/* 5. Shop by Category */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 py-8 w-full space-y-5">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-10 pb-8 sm:pt-12 w-full space-y-5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <DropletAccent />

@@ -74,7 +74,7 @@ export function TrustHighlightMarquee({ reviews }: { reviews: ReviewSnippet[] })
   const bottomHalf = React.useMemo(() => [...reviewItems, ...reviewItems], [reviewItems]);
 
   return (
-    <section className="w-full py-6 space-y-6" aria-label="Customer trust & highlights">
+    <section className="w-full mt-4 sm:mt-6 pt-4 pb-8 sm:pb-10 space-y-6" aria-label="Customer trust & highlights">
       {/* Top Auto-Scrolling Ticker */}
       <div className="w-full overflow-hidden border-y border-sky-200/80 bg-[#eaf4ff] py-2.5 aqua-marquee-container">
         <div className="aqua-marquee-track">
