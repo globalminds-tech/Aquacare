@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   Heart,
   Menu,
@@ -50,16 +50,21 @@ const NAV_LINKS = [
   { href: "/shop", label: "Products" },
   { href: "/brands", label: "Brands" },
   { href: "/offers", label: "Offers" },
+  { href: "/shop?category=spares-pumps", label: "Spares" },
   { href: "/about", label: "About Us" },
   { href: "/contact", label: "Contact Us" },
 ];
 
-function renderDesktopNav(pathname: string | null) {
+function renderDesktopNav(pathname: string | null, categoryParam: string | null = null) {
   return NAV_LINKS.map((link) => {
     const active = pathname
       ? link.href === "/"
         ? pathname === "/"
-        : pathname.startsWith(link.href)
+        : link.href === "/shop?category=spares-pumps"
+          ? pathname === "/shop" && categoryParam === "spares-pumps"
+          : link.href === "/shop"
+            ? pathname.startsWith("/shop") && categoryParam !== "spares-pumps"
+            : pathname.startsWith(link.href)
       : false;
     return (
       <Link
@@ -78,7 +83,8 @@ function renderDesktopNav(pathname: string | null) {
 
 function ActiveDesktopNav() {
   const pathname = usePathname();
-  return <>{renderDesktopNav(pathname)}</>;
+  const searchParams = useSearchParams();
+  return <>{renderDesktopNav(pathname, searchParams.get("category"))}</>;
 }
 
 export function SiteHeader({
@@ -233,7 +239,7 @@ export function SiteHeader({
           {/* Action Icons */}
           <div className="flex items-center gap-2 shrink-0">
             <Link
-              href={customer ? "/account#wishlist" : "/login"}
+              href="/wishlist"
               aria-label="Wishlist"
               className="relative rounded-full p-2 text-foreground/80 hover:bg-secondary hover:text-primary transition-colors"
             >
