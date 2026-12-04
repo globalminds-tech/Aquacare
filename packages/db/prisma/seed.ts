@@ -993,6 +993,7 @@ async function main() {
         phoneSecondary: "+91-6383321623",
         whatsapp: "917810002366",
         email: "aquacarehs@gmail.com",
+        instagramUrl: "https://www.instagram.com/aqua_care_shop?fqnt=MXB1MXl5dWkzeDJ5bQ==",
         gstin: "33AABCA8812K1Z9",
         supportHours: "Mon – Sat, 9:00 AM – 8:00 PM IST",
       },

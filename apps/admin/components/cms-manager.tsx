@@ -608,8 +608,11 @@ export function CmsManager({
                   folder="reels"
                   mediaType="video"
                   buttonLabel="Upload Video"
-                  placeholder="YouTube Shorts / Instagram Reel URL, or upload MP4/WebM video (max 50MB)"
+                  placeholder="Upload MP4/WebM video (max 50MB) or paste YouTube Shorts URL"
                 />
+                <p className="text-[11px] text-muted-foreground">
+                  Upload an MP4/WebM file or use a YouTube Shorts URL for auto-playing muted reels. Instagram links open on Instagram because Meta blocks auto-play in embeds.
+                </p>
                 <div className="grid grid-cols-2 gap-2">
                   <Input required placeholder="Customer Name" value={tAuthor} onChange={(e) => setTAuthor(e.target.value)} />
                   <Input placeholder="City / Purifier Owned" value={tRole} onChange={(e) => setTRole(e.target.value)} />

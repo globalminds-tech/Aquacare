@@ -4,6 +4,28 @@ import * as React from "react";
 import { Play, Quote, Star } from "lucide-react";
 import { Badge } from "@aquacare/ui/components/ui/badge";
 
+function YouTubeIcon({ className = "size-5" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+      <path
+        fill="#FF0000"
+        d="M23.498 6.186a2.998 2.998 0 0 0-2.112-2.12C19.522 3.5 12 3.5 12 3.5s-7.522 0-9.386.566A2.998 2.998 0 0 0 .502 6.186C0 8.062 0 12 0 12s0 3.938.502 5.814a2.998 2.998 0 0 0 2.112 2.12C4.478 20.5 12 20.5 12 20.5s7.522 0 9.386-.566a2.998 2.998 0 0 0 2.112-2.12C24 15.938 24 12 24 12s0-3.938-.502-5.814Z"
+      />
+      <path fill="#FFFFFF" d="M9.75 15.568V8.432L15.818 12 9.75 15.568Z" />
+    </svg>
+  );
+}
+
+function InstagramIcon({ className = "size-4" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+      <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+      <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+      <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+    </svg>
+  );
+}
+
 export type TestimonialItem = {
   id: string;
   platform: "INSTAGRAM" | "YOUTUBE" | "VIDEO" | "TEXT";
@@ -35,11 +57,11 @@ function getOfficialEmbedSrc(platform: TestimonialItem["platform"], url: string 
     }
   }
   if (platform === "INSTAGRAM") {
-    const clean = url
-      .split("?")[0]!
-      .replace(/\/+$/, "")
-      .replace(/\/embed(?:\/captioned)?$/i, "");
-    return `${clean}/embed/`;
+    const match = url.match(/instagram\.com\/(?:[^/?#]+\/)?(reel|reels|p|tv)\/([A-Za-z0-9_-]+)/i);
+    if (match) {
+      const kind = match[1]!.toLowerCase() === "reels" ? "reel" : match[1]!.toLowerCase();
+      return `https://www.instagram.com/${kind}/${match[2]!}/embed/`;
+    }
   }
   return null;
 }
@@ -102,26 +124,24 @@ export function TestimonialsSection({ items }: { items: TestimonialItem[] }) {
   const textReviews = items.filter((i) => i.platform === "TEXT");
 
   return (
-    <section ref={sectionRef} className="max-w-7xl mx-auto px-4 sm:px-6 py-12 space-y-10">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-primary">
-            Real Homes. Real Purity.
-          </p>
-          <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-            Customer Video Reels & Verified Reviews
-          </h2>
-        </div>
-        <p className="text-xs text-muted-foreground">
-          Auto-playing installation stories &amp; water TDS tests from verified customers
+    <section ref={sectionRef} className="w-full max-w-7xl mx-auto px-4 sm:px-6 py-12 space-y-10">
+      <div>
+        <p className="text-xs font-bold uppercase tracking-wider text-primary">
+          Real Homes. Real Purity.
         </p>
+        <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+          Customer Video Reels &amp; Verified Reviews
+        </h2>
       </div>
 
-      {/* Video Reels Row (every reel loads & auto-plays inside its 9:16 card when visiting this section) */}
+      {/* Video Reels Row (every reel loads inside its 9:16 card when visiting this section) */}
       {reels.length > 0 && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5 w-full">
           {reels.map((r) => {
             const isDirectVideo = r.platform === "VIDEO" || isDirectVideoUrl(r.embedUrl);
+            const isYouTube =
+              r.platform === "YOUTUBE" ||
+              Boolean(r.embedUrl && /(youtube\.com|youtu\.be)/i.test(r.embedUrl));
             const embedSrc = !isDirectVideo ? getOfficialEmbedSrc(r.platform, r.embedUrl) : null;
             const isPaused = Boolean(pausedIds[r.id]);
             const supportsClickToggle =
@@ -130,27 +150,97 @@ export function TestimonialsSection({ items }: { items: TestimonialItem[] }) {
             return (
               <div
                 key={r.id}
-                className="relative aspect-[9/16] w-full max-w-[300px] mx-auto lg:max-w-none rounded-2xl overflow-hidden border border-primary/30 bg-black shadow-lg"
+                className="relative aspect-[9/16] w-full rounded-2xl overflow-hidden border border-primary/30 bg-black shadow-lg"
               >
+                {isYouTube && r.embedUrl && (
+                  <a
+                    href={r.embedUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    onClick={(e) => e.stopPropagation()}
+                    aria-label={`Watch ${r.authorName} on YouTube`}
+                    title="Watch on YouTube"
+                    className="absolute top-2.5 right-2.5 z-20 inline-flex size-8 items-center justify-center rounded-full bg-white/95 shadow-md transition-transform hover:scale-110"
+                  >
+                    <YouTubeIcon className="size-4.5" />
+                  </a>
+                )}
                 {sectionVisited ? (
                   <>
                     {r.platform === "INSTAGRAM" && embedSrc ? (
-                      <iframe
-                        src={embedSrc}
-                        title={r.authorName}
-                        scrolling="no"
-                        className="absolute inset-x-0 w-full border-0 bg-black"
-                        style={{
-                          top: "-56px",
-                          height: "calc(100% + 166px)",
-                        }}
-                        allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
-                        allowFullScreen
-                      />
+                      <>
+                        <iframe
+                          src={embedSrc}
+                          title={r.authorName}
+                          scrolling="no"
+                          className="absolute inset-x-0 w-full border-0 bg-black"
+                          style={{
+                            top: "-87px",
+                            height: "calc(100% + 120px)",
+                            transform: "scale(1.62)",
+                            transformOrigin: "top center",
+                          }}
+                          allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
+                          allowFullScreen
+                        />
+                        {r.embedUrl && (
+                          <a
+                            href={r.embedUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            aria-label={`Open ${r.authorName} reel on Instagram`}
+                            title="Open on Instagram"
+                            className="absolute top-2.5 right-2.5 z-20 inline-flex size-8 items-center justify-center rounded-full bg-white/95 text-[#E1306C] shadow-md transition-transform hover:scale-110"
+                          >
+                            <InstagramIcon className="size-4" />
+                          </a>
+                        )}
+                      </>
+                    ) : r.platform === "INSTAGRAM" && r.embedUrl ? (
+                      <a
+                        href={r.embedUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        aria-label={`Watch ${r.authorName} reel on Instagram`}
+                        className="group relative block h-full w-full"
+                      >
+                        {r.thumbnailUrl ? (
+                          <img
+                            src={r.thumbnailUrl}
+                            alt={r.authorName}
+                            loading="lazy"
+                            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                          />
+                        ) : (
+                          <div className="h-full w-full bg-gradient-to-br from-[#01127E] via-[#4c1d95] to-[#E1306C]" />
+                        )}
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-black/15" />
+                        <span className="absolute top-3 right-3 inline-flex size-9 items-center justify-center rounded-full bg-white/95 text-[#E1306C] shadow-md transition-transform group-hover:scale-110">
+                          <InstagramIcon className="size-4.5" />
+                        </span>
+                        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2.5 px-4 text-center">
+                          <span className="flex size-14 items-center justify-center rounded-full bg-white/95 text-[#E1306C] shadow-xl transition-transform group-hover:scale-105">
+                            <Play className="size-6 fill-[#E1306C] ml-0.5" />
+                          </span>
+                          <span className="rounded-full bg-black/55 backdrop-blur-xs px-3 py-1 text-[11px] font-semibold text-white">
+                            Watch on Instagram
+                          </span>
+                        </div>
+                        <div className="absolute bottom-3 left-3 right-3 text-white space-y-1">
+                          <p className="font-bold text-sm truncate">{r.authorName}</p>
+                          {r.authorRole && <p className="text-[11px] text-sky-200 truncate">{r.authorRole}</p>}
+                          {r.quote && <p className="text-xs text-white/90 line-clamp-2">{r.quote}</p>}
+                        </div>
+                      </a>
                     ) : isDirectVideo && r.embedUrl ? (
                       <video
                         ref={(node) => {
                           videoRefs.current[r.id] = node;
+                          if (node && !isPaused && node.paused) {
+                            node.muted = true;
+                            node.defaultMuted = true;
+                            void node.play().catch(() => {});
+                          }
                         }}
                         src={r.embedUrl}
                         poster={r.thumbnailUrl || undefined}
@@ -158,6 +248,7 @@ export function TestimonialsSection({ items }: { items: TestimonialItem[] }) {
                         muted
                         loop
                         playsInline
+                        preload="auto"
                         disablePictureInPicture
                         controlsList="nodownload nofullscreen noremoteplayback"
                         className="h-full w-full object-cover bg-black pointer-events-none select-none"
@@ -210,12 +301,19 @@ export function TestimonialsSection({ items }: { items: TestimonialItem[] }) {
                     )}
                     <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
                     <div className="absolute top-3 left-3">
-                      <Badge variant={r.platform === "YOUTUBE" ? "destructive" : "aqua"}>
-                        {r.platform === "YOUTUBE"
-                          ? "YouTube Shorts"
-                          : isDirectVideo
-                            ? "Customer Reel"
-                            : "Instagram Reel"}
+                      <Badge variant={r.platform === "YOUTUBE" ? "destructive" : "aqua"} className="gap-1.5">
+                        {r.platform === "YOUTUBE" ? (
+                          <>
+                            <span className="inline-flex size-4 items-center justify-center rounded-full bg-white">
+                              <YouTubeIcon className="size-2.5" />
+                            </span>
+                            <span>YouTube Shorts</span>
+                          </>
+                        ) : isDirectVideo ? (
+                          "Customer Reel"
+                        ) : (
+                          "Instagram Reel"
+                        )}
                       </Badge>
                     </div>
                     <div className="absolute bottom-3 left-3 right-3 text-white space-y-1">

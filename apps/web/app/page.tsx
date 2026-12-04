@@ -9,15 +9,15 @@ import {
   ShieldCheck,
   Wrench,
 } from "lucide-react";
-import { prisma } from "@aquacare/db";
+import { prisma, resolveInstagramPermalink } from "@aquacare/db";
 import { DropletAccent } from "@aquacare/ui/components/ui/water-motifs";
 import { StorefrontShell } from "@/components/storefront-shell";
 import { HomeSkeleton } from "@/components/page-skeletons";
 import { BrandsCarousel } from "@/components/brands-carousel";
 import { HeroCarousel } from "@/components/hero-carousel";
 import { ProductCard } from "@/components/product-card";
-import { CountdownTimer } from "@/components/countdown-timer";
 import { TestimonialsSection } from "@/components/testimonials-section";
+import { TrustHighlightMarquee } from "@/components/trust-highlight-marquee";
 import { getEnrichedProducts, getSiteSettingsMap } from "@/lib/catalog";
 
 async function HomeContent() {
@@ -49,9 +49,15 @@ async function HomeContent() {
 
   const whatsappDigits = (settings.company?.whatsapp || "917810002366").replace(/\D/g, "");
 
-  const offerProducts = allProducts.filter((p) => p.pricing.hasOffer).slice(0, 8);
-  const flashOfferEndsAt = offerProducts.find((p) => p.pricing.activeOffer?.isFlashSale)
-    ?.pricing.activeOffer?.endsAt;
+  const resolvedTestimonials = await Promise.all(
+    testimonials.map(async (t) => ({
+      ...t,
+      embedUrl:
+        t.platform === "INSTAGRAM" && t.embedUrl
+          ? await resolveInstagramPermalink(t.embedUrl)
+          : t.embedUrl,
+    }))
+  );
 
   const popularProducts = [...allProducts]
     .sort((a, b) => b.unitsSoldCount + b.viewCount - (a.unitsSoldCount + a.viewCount))
@@ -92,33 +98,7 @@ async function HomeContent() {
         />
       </section>
 
-      {/* 3. Offers & Discounted Products */}
-      {offerProducts.length > 0 && (
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 py-8 w-full">
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
-            <div className="flex flex-wrap items-center gap-3">
-              <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight">
-                Offers &amp; Flash Deals
-              </h2>
-              {flashOfferEndsAt && <CountdownTimer endsAt={flashOfferEndsAt} />}
-            </div>
-            <Link
-              href="/offers"
-              className="inline-flex items-center gap-1 rounded-full border border-border bg-white px-4 py-1.5 text-xs font-bold text-primary hover:bg-primary hover:text-white transition-colors"
-            >
-              View All Offers <ArrowRight className="size-3.5" />
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
-            {offerProducts.map((p) => (
-              <ProductCard key={p.id} product={p} />
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* 4. Popular / Best-Selling Products */}
+      {/* 3. Popular / Best-Selling Products */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 py-8 w-full">
         <div className="flex items-center justify-between gap-3 mb-5">
           <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight">
@@ -138,6 +118,18 @@ async function HomeContent() {
           ))}
         </div>
       </section>
+
+      {/* 4. Scrolling Highlights & Key Stats Band */}
+      <TrustHighlightMarquee
+        reviews={resolvedTestimonials
+          .filter((t) => Boolean(t.quote))
+          .map((t) => ({
+            id: t.id,
+            authorName: t.authorName,
+            quote: t.quote!,
+            rating: t.rating,
+          }))}
+      />
 
       {/* 5. Shop by Category */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 py-8 w-full space-y-5">
@@ -240,7 +232,7 @@ async function HomeContent() {
 
       {/* 7. Video Reels & Text Testimonials */}
       <TestimonialsSection
-        items={testimonials.map((t) => ({
+        items={resolvedTestimonials.map((t) => ({
           id: t.id,
           platform: t.platform,
           embedUrl: t.embedUrl,

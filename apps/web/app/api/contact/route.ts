@@ -13,8 +13,8 @@ const contactSchema = z.object({
   email: z
     .string()
     .trim()
-    .email(EMAIL_VALIDATION_MESSAGE)
-    .refine(isValidEmail, EMAIL_VALIDATION_MESSAGE),
+    .refine((v) => v === "" || isValidEmail(v), EMAIL_VALIDATION_MESSAGE)
+    .optional(),
   phone: z
     .string()
     .trim()
@@ -34,11 +34,21 @@ export async function POST(req: Request) {
     );
   }
 
+  const normalizedEmail = parsed.data.email?.trim() || "";
+  const normalizedPhone = parsed.data.phone?.trim() || null;
+
+  if (!normalizedEmail && !normalizedPhone) {
+    return Response.json(
+      { error: "Please provide a phone number or email address" },
+      { status: 400 }
+    );
+  }
+
   const msg = await prisma.contactMessage.create({
     data: {
       name: parsed.data.name.trim(),
-      email: parsed.data.email.trim(),
-      phone: parsed.data.phone?.trim() || null,
+      email: normalizedEmail,
+      phone: normalizedPhone,
       subject: parsed.data.subject.trim(),
       message: parsed.data.message.trim(),
     },
