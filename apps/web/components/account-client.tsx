@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Edit3,
-  Heart,
   LogOut,
   MapPin,
   Package,
@@ -54,7 +53,6 @@ export function AccountClient({
   user: initialUser,
   addresses: initialAddresses,
   orders,
-  wishlist,
 }: {
   user: {
     name: string;
@@ -68,13 +66,6 @@ export function AccountClient({
     status: string;
     grandTotal: number;
     createdAt: string;
-  }>;
-  wishlist: Array<{
-    id: string;
-    slug: string;
-    name: string;
-    sellingPrice: number;
-    imageUrl: string;
   }>;
 }) {
   const router = useRouter();
@@ -521,34 +512,6 @@ export function AccountClient({
             </div>
           )}
         </div>
-      </div>
-      <div id="wishlist" className="aqua-card p-6 space-y-4">
-        <h2 className="text-lg font-extrabold flex items-center gap-2">
-          <Heart className="size-5 text-destructive" /> Saved Wishlist ({wishlist.length})
-        </h2>
-        {wishlist.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Tap the heart icon on any purifier to save it for later.</p>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            {wishlist.map((w) => (
-              <Link
-                key={w.id}
-                href={`/products/${w.slug}`}
-                className="flex items-center gap-3 rounded-xl border border-border p-3 hover:border-primary"
-              >
-                <img
-                  src={w.imageUrl}
-                  alt={w.name}
-                  className="size-14 rounded-lg object-contain bg-white border border-border shrink-0"
-                />
-                <div className="min-w-0">
-                  <p className="text-xs font-bold truncate">{w.name}</p>
-                  <p className="text-sm font-extrabold text-primary">{formatINR(w.sellingPrice)}</p>
-                </div>
-              </Link>
-            ))}
-          </div>
-        )}
       </div>
     </div>
   );

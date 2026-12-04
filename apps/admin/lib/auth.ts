@@ -1,5 +1,6 @@
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import {
   ADMIN_COOKIE_NAME,
   getSessionUser,
@@ -18,6 +19,7 @@ export type AdminUser = {
 };
 
 export async function getAdminUser(): Promise<AdminUser | null> {
+  await connection();
   const cookieStore = await cookies();
   const token = cookieStore.get(ADMIN_COOKIE_NAME)?.value;
   const user = await getSessionUser(token);

@@ -25,7 +25,7 @@ async function AccountContent() {
     await Promise.all(pendingRazorpayOrders.map((o) => reconcileRazorpayPayment(o.id)));
   }
 
-  const [addresses, orders, wishlists] = await Promise.all([
+  const [addresses, orders] = await Promise.all([
     prisma.address.findMany({
       where: { userId: user.id },
       orderBy: [{ isDefault: "desc" }, { updatedAt: "desc" }],
@@ -33,14 +33,6 @@ async function AccountContent() {
     prisma.order.findMany({
       where: { userId: user.id },
       orderBy: { createdAt: "desc" },
-    }),
-    prisma.wishlist.findMany({
-      where: { userId: user.id },
-      include: {
-        product: {
-          include: { images: { orderBy: { sortOrder: "asc" }, take: 1 } },
-        },
-      },
     }),
   ]);
 
@@ -54,13 +46,6 @@ async function AccountContent() {
         status: o.status,
         grandTotal: Number(o.grandTotal),
         createdAt: o.createdAt.toISOString(),
-      }))}
-      wishlist={wishlists.map((w) => ({
-        id: w.product.id,
-        slug: w.product.slug,
-        name: w.product.name,
-        sellingPrice: Number(w.product.sellingPrice),
-        imageUrl: w.product.images[0]?.url || "/demo/products/ro-royal.svg",
       }))}
     />
   );
