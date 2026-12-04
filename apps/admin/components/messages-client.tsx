@@ -58,7 +58,7 @@ export function MessagesClient({
                   <div>
                     <p className="font-semibold text-sm">{m.subject}</p>
                     <p className="text-xs text-muted-foreground">
-                      {m.name} · {m.email} {m.phone ? `· ${m.phone}` : ""}
+                      {[m.name, m.email, m.phone].filter(Boolean).join(" · ")}
                     </p>
                   </div>
                   <div className="flex items-center gap-2">

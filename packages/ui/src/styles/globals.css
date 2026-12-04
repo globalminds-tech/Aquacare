@@ -255,3 +255,67 @@
     opacity: 0.5;
   }
 }
+
+@keyframes aqua-marquee-scroll {
+  0% {
+    transform: translateX(0);
+  }
+
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.aqua-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: aqua-marquee-scroll 34s linear infinite;
+}
+
+.aqua-marquee-track-slow {
+  display: flex;
+  width: max-content;
+  animation: aqua-marquee-scroll 46s linear infinite;
+}
+
+.aqua-marquee-container:hover .aqua-marquee-track,
+.aqua-marquee-container:hover .aqua-marquee-track-slow {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aqua-marquee-track,
+  .aqua-marquee-track-slow {
+    animation: none;
+  }
+}
+
+.aqua-batch-card {
+  will-change: opacity, transform;
+  transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.aqua-batch-card[data-reveal="hidden"] {
+  opacity: 0;
+  transform: translateY(22px) scale(0.98);
+  transition-duration: 0.2s;
+  transition-delay: 0ms !important;
+  pointer-events: none;
+}
+
+.aqua-batch-card[data-reveal="visible"] {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aqua-batch-card,
+  .aqua-batch-card[data-reveal="hidden"],
+  .aqua-batch-card[data-reveal="visible"] {
+    opacity: 1;
+    transform: none;
+    transition: none;
+    pointer-events: auto;
+  }
+}

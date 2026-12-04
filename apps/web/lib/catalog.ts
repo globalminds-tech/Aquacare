@@ -4,6 +4,7 @@ import {
   computeEffectivePrice,
   prisma,
   ProductStatus,
+  ReviewStatus,
   summarizeInventory,
   type ActiveOfferRecord,
   type EffectivePricingResult,
@@ -75,7 +76,7 @@ export async function getEnrichedProducts(options?: {
   take?: number;
 }): Promise<EnrichedProduct[]> {
   await connection();
-  const [offers, rows] = await Promise.all([
+  const [offers, rows, reviewStats] = await Promise.all([
     getActiveOffers(),
     prisma.product.findMany({
       where: {
@@ -113,11 +114,28 @@ export async function getEnrichedProducts(options?: {
       orderBy: [{ isPopular: "desc" }, { unitsSoldCount: "desc" }, { createdAt: "desc" }],
       ...(options?.take ? { take: options.take } : {}),
     }),
+    prisma.review.groupBy({
+      by: ["productId"],
+      where: { status: ReviewStatus.APPROVED },
+      _count: { _all: true },
+      _avg: { rating: true },
+    }),
   ]);
+
+  const reviewStatsByProduct = new Map(
+    reviewStats.map((r) => [
+      r.productId,
+      {
+        reviewCount: r._count._all,
+        avgRating: r._avg.rating ? Number(r._avg.rating.toFixed(1)) : 0,
+      },
+    ])
+  );
 
   const enriched: EnrichedProduct[] = rows.map((p) => {
     const pricing = computeEffectivePrice(p, offers);
     const stock = summarizeInventory(p.inventoryItems);
+    const realReviews = reviewStatsByProduct.get(p.id);
 
     return {
       id: p.id,
@@ -139,8 +157,8 @@ export async function getEnrichedProducts(options?: {
       isFeatured: p.isFeatured,
       isPopular: p.isPopular,
       viewCount: p.viewCount,
-      avgRating: Number(p.avgRating),
-      reviewCount: p.reviewCount,
+      avgRating: realReviews?.avgRating ?? 0,
+      reviewCount: realReviews?.reviewCount ?? 0,
       unitsSoldCount: p.unitsSoldCount,
       createdAt: p.createdAt.toISOString(),
       updatedAt: p.updatedAt.toISOString(),
@@ -194,6 +212,14 @@ export async function getEnrichedProductBySlug(slug: string): Promise<EnrichedPr
 
   if (!p) return null;
 
+  const reviewAgg = await prisma.review.aggregate({
+    where: { productId: p.id, status: ReviewStatus.APPROVED },
+    _count: { _all: true },
+    _avg: { rating: true },
+  });
+  const realReviewCount = reviewAgg._count._all;
+  const realAvgRating = reviewAgg._avg.rating ? Number(reviewAgg._avg.rating.toFixed(1)) : 0;
+
   return {
     id: p.id,
     name: p.name,
@@ -214,8 +240,8 @@ export async function getEnrichedProductBySlug(slug: string): Promise<EnrichedPr
     isFeatured: p.isFeatured,
     isPopular: p.isPopular,
     viewCount: p.viewCount,
-    avgRating: Number(p.avgRating),
-    reviewCount: p.reviewCount,
+    avgRating: realAvgRating,
+    reviewCount: realReviewCount,
     unitsSoldCount: p.unitsSoldCount,
     createdAt: p.createdAt.toISOString(),
     updatedAt: p.updatedAt.toISOString(),

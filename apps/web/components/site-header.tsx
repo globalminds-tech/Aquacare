@@ -4,6 +4,8 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  ChevronLeft,
+  ChevronRight,
   Heart,
   Menu,
   Search,
@@ -67,7 +69,7 @@ function renderDesktopNav(pathname: string | null) {
         href={link.href}
         className={`rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors ${active
           ? "bg-primary text-white shadow-xs"
-          : "text-foreground/85 hover:bg-secondary hover:text-primary"
+          : "text-foreground/90 hover:bg-white/80 hover:text-primary"
           }`}
       >
         {link.label}
@@ -81,6 +83,13 @@ function ActiveDesktopNav() {
   return <>{renderDesktopNav(pathname)}</>;
 }
 
+const ANNOUNCEMENT_SLIDES = [
+  { text: "4L+ People Trust AquaCare", ctaLabel: "Shop Now", ctaHref: "/shop" },
+  { text: "Free Delivery & Installation on Water Purifiers", ctaLabel: "Explore Products", ctaHref: "/shop" },
+  { text: "20+ Years Experience · 3 Branches Across Chennai", ctaLabel: "Contact Us", ctaHref: "/contact" },
+  { text: "Save Big on RO, UV & Alkaline Flash Deals", ctaLabel: "View Offers", ctaHref: "/offers" },
+];
+
 export function SiteHeader({
   customer,
   company,
@@ -90,11 +99,36 @@ export function SiteHeader({
   company?: Record<string, string>;
   announcement?: string;
 }) {
-  void announcement;
   const router = useRouter();
   const { cartCount, wishlistIds } = useStorefront();
-  const instagramUrl = company?.instagramUrl?.trim() || "https://www.instagram.com/";
+  const instagramUrl =
+    company?.instagramUrl?.trim() ||
+    "https://www.instagram.com/aqua_care_shop?fqnt=MXB1MXl5dWkzeDJ5bQ==";
   const facebookUrl = company?.facebookUrl?.trim() || "https://www.facebook.com/";
+
+  const slides = React.useMemo(() => {
+    const custom = announcement?.trim();
+    if (custom) {
+      return [{ text: custom, ctaLabel: "Shop Now", ctaHref: "/shop" }, ...ANNOUNCEMENT_SLIDES];
+    }
+    return ANNOUNCEMENT_SLIDES;
+  }, [announcement]);
+
+  const [announcementIdx, setAnnouncementIdx] = React.useState(0);
+  const [announcementPaused, setAnnouncementPaused] = React.useState(false);
+
+  React.useEffect(() => {
+    if (announcementPaused || slides.length <= 1) return;
+    if (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setAnnouncementIdx((prev) => (prev + 1) % slides.length);
+    }, 4500);
+    return () => window.clearInterval(timer);
+  }, [announcementPaused, slides.length]);
+
+  const activeSlide = slides[announcementIdx % slides.length] ?? ANNOUNCEMENT_SLIDES[0]!;
 
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [query, setQuery] = React.useState("");
@@ -123,15 +157,55 @@ export function SiteHeader({
 
   return (
     <header className="sticky top-0 z-40 w-full">
+      {/* Top Announcement Bar */}
+      <div
+        onMouseEnter={() => setAnnouncementPaused(true)}
+        onMouseLeave={() => setAnnouncementPaused(false)}
+        className="w-full bg-gradient-to-r from-[#01127e] via-[#0a1a9e] to-[#0284c7] text-white border-b border-white/15"
+      >
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-6 sm:h-[26px] flex items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() =>
+              setAnnouncementIdx((prev) => (prev - 1 + slides.length) % slides.length)
+            }
+            aria-label="Previous announcement"
+            className="p-0.5 text-white/80 hover:text-white transition-colors shrink-0"
+          >
+            <ChevronLeft className="size-3" />
+          </button>
+
+          <p className="text-[10px] sm:text-[11px] leading-none font-medium tracking-wide text-center truncate">
+            <span>{activeSlide.text}</span>
+            <span className="mx-2 text-white/50">|</span>
+            <Link
+              href={activeSlide.ctaHref}
+              className="font-semibold underline underline-offset-2 hover:text-sky-200 transition-colors"
+            >
+              {activeSlide.ctaLabel}
+            </Link>
+          </p>
+
+          <button
+            type="button"
+            onClick={() => setAnnouncementIdx((prev) => (prev + 1) % slides.length)}
+            aria-label="Next announcement"
+            className="p-0.5 text-white/80 hover:text-white transition-colors shrink-0"
+          >
+            <ChevronRight className="size-3" />
+          </button>
+        </div>
+      </div>
+
       {/* Main Sticky Header */}
-      <div className="bg-white/95 backdrop-blur border-b border-border shadow-xs">
+      <div className="bg-gradient-to-r from-[#ffffff] via-[#e7f4ff] to-[#cde9ff] backdrop-blur border-b border-sky-200/80 shadow-xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-18 sm:h-20 flex items-center justify-between gap-3">
           {/* Mobile menu button + Logo */}
           <div className="flex items-center gap-2.5 shrink-0">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="lg:hidden rounded-xl border border-border p-2 hover:bg-secondary"
+              className="lg:hidden rounded-xl border border-sky-200/80 bg-white/80 p-2 hover:bg-white"
               aria-label="Open menu"
             >
               <Menu className="size-5 text-foreground" />
@@ -150,14 +224,14 @@ export function SiteHeader({
             <React.Suspense fallback={<>{renderDesktopNav(null)}</>}>
               <ActiveDesktopNav />
             </React.Suspense>
-            <div className="ml-1 flex items-center gap-1.5 border-l border-border/80 pl-2.5">
+            <div className="ml-1.5 flex items-center gap-1.5">
               <a
                 href={instagramUrl}
                 target="_blank"
                 rel="noreferrer"
                 aria-label="AquaCare on Instagram"
                 title="Instagram"
-                className="inline-flex size-8 items-center justify-center rounded-full border border-border/70 bg-muted/40 text-[#E1306C] hover:border-[#E1306C]/40 hover:bg-[#E1306C]/10 transition-colors"
+                className="inline-flex size-8 items-center justify-center rounded-full border border-sky-200/80 bg-white/90 text-[#E1306C] hover:border-[#E1306C]/40 hover:bg-white transition-colors shadow-2xs"
               >
                 <InstagramIcon />
               </a>
@@ -167,7 +241,7 @@ export function SiteHeader({
                 rel="noreferrer"
                 aria-label="AquaCare on Facebook"
                 title="Facebook"
-                className="inline-flex size-8 items-center justify-center rounded-full border border-border/70 bg-muted/40 text-[#1877F2] hover:border-[#1877F2]/40 hover:bg-[#1877F2]/10 transition-colors"
+                className="inline-flex size-8 items-center justify-center rounded-full border border-sky-200/80 bg-white/90 text-[#1877F2] hover:border-[#1877F2]/40 hover:bg-white transition-colors shadow-2xs"
               >
                 <FacebookIcon />
               </a>
@@ -189,7 +263,7 @@ export function SiteHeader({
                   if (v.trim().length < 2) setResults(null);
                 }}
                 placeholder="Search purifiers, filters..."
-                className="h-8 w-full rounded-full border border-input bg-muted/60 pl-8 pr-3 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:bg-white focus:outline-none focus:ring-3 focus:ring-primary/15"
+                className="h-8 w-full rounded-full border border-sky-200/90 bg-white/90 pl-8 pr-3 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:bg-white focus:outline-none focus:ring-3 focus:ring-primary/15 shadow-2xs"
               />
             </form>
 
@@ -235,7 +309,7 @@ export function SiteHeader({
             <Link
               href={customer ? "/account#wishlist" : "/login"}
               aria-label="Wishlist"
-              className="relative rounded-full p-2 text-foreground/80 hover:bg-secondary hover:text-primary transition-colors"
+              className="relative rounded-full p-2 text-foreground/85 hover:bg-white/80 hover:text-primary transition-colors"
             >
               <Heart className="size-5" />
               {wishlistIds.length > 0 && (
@@ -248,7 +322,7 @@ export function SiteHeader({
             <Link
               href="/cart"
               aria-label="Shopping Cart"
-              className="relative rounded-full p-2 text-foreground/80 hover:bg-secondary hover:text-primary transition-colors"
+              className="relative rounded-full p-2 text-foreground/85 hover:bg-white/80 hover:text-primary transition-colors"
             >
               <ShoppingCart className="size-5" />
               <span className="absolute -right-0.5 -top-0.5 flex size-4 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-white">
@@ -258,7 +332,7 @@ export function SiteHeader({
 
             <Link
               href={customer ? "/account" : "/login"}
-              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary/70 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary hover:text-white transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-full border border-sky-200/80 bg-white/90 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary hover:text-white transition-colors shadow-2xs"
             >
               <User className="size-4" />
               <span className="hidden sm:inline">
@@ -277,7 +351,7 @@ export function SiteHeader({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search water purifiers & spares..."
-              className="h-9 w-full rounded-full border border-input bg-muted/60 pl-9 pr-4 text-sm"
+              className="h-9 w-full rounded-full border border-sky-200/90 bg-white/90 pl-9 pr-4 text-sm focus:border-primary focus:bg-white focus:outline-none"
             />
           </form>
         </div>
