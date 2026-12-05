@@ -235,47 +235,47 @@ async function main() {
     options: string[];
     order: number;
   }> = [
-    {
-      key: "technology",
-      name: "Purification Technology",
-      cats: allCatsForFilters,
-      inputType: AttributeInputType.SELECT,
-      options: ["RO + UV + UF", "RO + UV + TDS Control", "Alkaline / Copper RO", "UV + UF", "Gravity UF", "Membrane / Filter", "Pump / Spare"],
-      order: 1,
-    },
-    {
-      key: "capacity",
-      name: "Storage Capacity",
-      cats: commonPurifierCats,
-      inputType: AttributeInputType.SELECT,
-      options: ["6L - 7L", "8L - 10L", "12L - 15L", "Tankless (Direct Flow)", "25 LPH - 100 LPH"],
-      order: 2,
-    },
-    {
-      key: "installation",
-      name: "Installation Type",
-      cats: allCatsForFilters,
-      inputType: AttributeInputType.SELECT,
-      options: ["Wall-Mounted", "Countertop", "Under-Sink", "Floor-Standing", "DIY / Technician Replacement"],
-      order: 3,
-    },
-    {
-      key: "warranty",
-      name: "Warranty",
-      cats: allCatsForFilters,
-      inputType: AttributeInputType.SELECT,
-      options: ["1 Year Comprehensive", "1 Yr + 3 Yr Membrane", "2 Years Comprehensive", "6 Months Replacement"],
-      order: 4,
-    },
-    {
-      key: "max_tds",
-      name: "Max Input TDS",
-      cats: commonPurifierCats,
-      inputType: AttributeInputType.SELECT,
-      options: ["Up to 300 ppm (Municipal)", "Up to 1500 ppm", "Up to 2000+ ppm (Borewell)"],
-      order: 5,
-    },
-  ];
+      {
+        key: "technology",
+        name: "Purification Technology",
+        cats: allCatsForFilters,
+        inputType: AttributeInputType.SELECT,
+        options: ["RO + UV + UF", "RO + UV + TDS Control", "Alkaline / Copper RO", "UV + UF", "Gravity UF", "Membrane / Filter", "Pump / Spare"],
+        order: 1,
+      },
+      {
+        key: "capacity",
+        name: "Storage Capacity",
+        cats: commonPurifierCats,
+        inputType: AttributeInputType.SELECT,
+        options: ["6L - 7L", "8L - 10L", "12L - 15L", "Tankless (Direct Flow)", "25 LPH - 100 LPH"],
+        order: 2,
+      },
+      {
+        key: "installation",
+        name: "Installation Type",
+        cats: allCatsForFilters,
+        inputType: AttributeInputType.SELECT,
+        options: ["Wall-Mounted", "Countertop", "Under-Sink", "Floor-Standing", "DIY / Technician Replacement"],
+        order: 3,
+      },
+      {
+        key: "warranty",
+        name: "Warranty",
+        cats: allCatsForFilters,
+        inputType: AttributeInputType.SELECT,
+        options: ["1 Year Comprehensive", "1 Yr + 3 Yr Membrane", "2 Years Comprehensive", "6 Months Replacement"],
+        order: 4,
+      },
+      {
+        key: "max_tds",
+        name: "Max Input TDS",
+        cats: commonPurifierCats,
+        inputType: AttributeInputType.SELECT,
+        options: ["Up to 300 ppm (Municipal)", "Up to 1500 ppm", "Up to 2000+ ppm (Borewell)"],
+        order: 5,
+      },
+    ];
 
   // Map categoryId+key -> attributeId
   const attrMap = new Map<string, string>();
@@ -435,17 +435,17 @@ async function main() {
         shortDescription: `${p.tech} | ${p.cap} | ${p.inst} | ${p.war}`,
         features: isKitOrSpare
           ? [
-              "100% genuine food-grade polypropylene & TFC membrane media",
-              "Compatible with standard 10-inch housing domestic RO purifiers",
-              "High dirt-holding capacity and consistent permeate flow",
-              "Leak-tested push-fit connectors included",
-            ]
+            "100% genuine food-grade polypropylene & TFC membrane media",
+            "Compatible with standard 10-inch housing domestic RO purifiers",
+            "High dirt-holding capacity and consistent permeate flow",
+            "Leak-tested push-fit connectors included",
+          ]
           : [
-              `Multi-stage ${p.tech} purification for bacteria, virus & dissolved impurity removal`,
-              `Designed for ${p.tds} input water quality`,
-              `${p.cap} hygienic storage with automatic water-level shutoff`,
-              "Free standard installation & TDS check by certified Aqua Care technician",
-            ],
+            `Multi-stage ${p.tech} purification for bacteria, virus & dissolved impurity removal`,
+            `Designed for ${p.tds} input water quality`,
+            `${p.cap} hygienic storage with automatic water-level shutoff`,
+            "Free standard installation & TDS check by certified Aqua Care technician",
+          ],
         whatsInBox: isKitOrSpare
           ? ["1x Replacement Unit / Kit", "Quick-Connect Elbows & Teflon Tape", "Installation Guide"]
           : ["1x Water Purifier Unit", "Pre-Filter Housing & Spun Cartridge", "Inlet Ball Valve & 3m Food-Grade Tubing", "Wall-Mount Bracket, Screws & Warranty Card"],
@@ -497,8 +497,8 @@ async function main() {
       p.cat === "membranes-sediment-kits"
         ? "filters-membranes"
         : p.cat === "booster-pumps-uv-lamps"
-        ? "spares-pumps"
-        : p.cat;
+          ? "spares-pumps"
+          : p.cat;
 
     const pairs: Array<[string, string]> = [
       ["technology", p.tech],
@@ -538,15 +538,15 @@ async function main() {
             },
             ...(p.sold > 0
               ? [
-                  {
-                    type: StockMovementType.SALE,
-                    quantity: p.sold,
-                    previousStock: p.stock + p.sold,
-                    newStock: p.stock,
-                    reason: "Historical verified sales",
-                    createdById: admin.id,
-                  },
-                ]
+                {
+                  type: StockMovementType.SALE,
+                  quantity: p.sold,
+                  previousStock: p.stock + p.sold,
+                  newStock: p.stock,
+                  reason: "Historical verified sales",
+                  createdById: admin.id,
+                },
+              ]
               : []),
           ],
         },
@@ -994,6 +994,7 @@ async function main() {
         whatsapp: "917810002366",
         email: "aquacarehs@gmail.com",
         instagramUrl: "https://www.instagram.com/aqua_care_shop?fqnt=MXB1MXl5dWkzeDJ5bQ==",
+        facebookUrl: "https://www.facebook.com/share/1TDg15V27s/?mibextid=wwXIfr",
         gstin: "33AABCA8812K1Z9",
         supportHours: "Mon – Sat, 9:00 AM – 8:00 PM IST",
       },

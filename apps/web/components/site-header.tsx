@@ -110,7 +110,9 @@ export function SiteHeader({
   const instagramUrl =
     company?.instagramUrl?.trim() ||
     "https://www.instagram.com/aqua_care_shop?fqnt=MXB1MXl5dWkzeDJ5bQ==";
-  const facebookUrl = company?.facebookUrl?.trim() || "https://www.facebook.com/";
+  const facebookUrl =
+    company?.facebookUrl?.trim() ||
+    "https://www.facebook.com/share/1TDg15V27s/?mibextid=wwXIfr";
 
   const slides = React.useMemo(() => {
     const custom = announcement?.trim();
@@ -167,7 +169,7 @@ export function SiteHeader({
       <div
         onMouseEnter={() => setAnnouncementPaused(true)}
         onMouseLeave={() => setAnnouncementPaused(false)}
-        className="w-full bg-gradient-to-r from-[#01127e] via-[#0a1a9e] to-[#0284c7] text-white border-b border-white/15"
+        className="w-full bg-gradient-to-b from-[#01127e] via-[#0a1a9e] to-[#0284c7] text-white border-b border-white/15"
       >
         <div className="max-w-5xl mx-auto px-4 sm:px-6 h-6 sm:h-[26px] flex items-center justify-between gap-3">
           <button
@@ -204,7 +206,7 @@ export function SiteHeader({
       </div>
 
       {/* Main Sticky Header */}
-      <div className="bg-gradient-to-r from-[#ffffff] via-[#e7f4ff] to-[#cde9ff] backdrop-blur border-b border-sky-200/80 shadow-xs">
+      <div className="bg-gradient-to-b from-[#ffffff] via-[#e7f4ff] to-[#cde9ff] backdrop-blur border-b border-sky-200/80 shadow-xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-18 sm:h-20 flex items-center justify-between gap-3">
           {/* Mobile menu button + Logo */}
           <div className="flex items-center gap-2.5 shrink-0">

@@ -1,20 +1,38 @@
 import { prisma } from "@aquacare/db";
+import { classifyTestimonialSection } from "@aquacare/ui/lib/testimonials";
 import { AdminPageShell, AdminTableSkeleton } from "@/components/admin-page-shell";
 import { ReviewsModerationClient } from "@/components/reviews-client";
 import { requireStaffOrAdmin } from "@/lib/auth";
 
 async function ReviewsContent() {
   await requireStaffOrAdmin();
-  const reviews = await prisma.review.findMany({
-    include: { product: { select: { name: true, sku: true } } },
-    orderBy: { createdAt: "desc" },
-  });
+  const [reviews, testimonials] = await Promise.all([
+    prisma.review.findMany({
+      include: { product: { select: { name: true, sku: true } } },
+      orderBy: { createdAt: "desc" },
+    }),
+    prisma.testimonial.findMany({
+      orderBy: { sortOrder: "asc" },
+    }),
+  ]);
+
+  const initialReviewVideos = testimonials.filter(
+    (t) => classifyTestimonialSection(t) === "review_video"
+  );
 
   return (
     <ReviewsModerationClient
       initialReviews={reviews.map((r) => ({
         ...r,
         createdAt: r.createdAt.toISOString(),
+      }))}
+      initialReviewVideos={initialReviewVideos.map((v) => ({
+        id: v.id,
+        platform: v.platform,
+        embedUrl: v.embedUrl,
+        authorName: v.authorName,
+        authorRole: v.authorRole,
+        quote: v.quote,
       }))}
     />
   );

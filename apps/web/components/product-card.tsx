@@ -76,9 +76,11 @@ function getBatchObserver(): IntersectionObserver | null {
 export function ProductCard({
   product,
   layout = "grid",
+  className = "",
 }: {
   product: EnrichedProduct;
   layout?: "grid" | "list";
+  className?: string;
 }) {
   const { addToCart, toggleWishlist, wishlistIds } = useStorefront();
   const cardRef = React.useRef<HTMLElement | null>(null);
@@ -162,8 +164,9 @@ export function ProductCard({
       ref={cardRef}
       data-reveal={reveal}
       style={reveal === "visible" && staggerDelayMs > 0 ? { transitionDelay: `${staggerDelayMs}ms` } : undefined}
-      className={`aqua-batch-card group flex ${layout === "list" ? "flex-col sm:flex-row gap-4 items-start" : "flex-col h-full"
-        }`}
+      className={`aqua-batch-card group flex ${
+        layout === "list" ? "flex-col sm:flex-row gap-4 items-start" : "flex-col h-full"
+      } ${className}`}
     >
       {/* Standalone Rounded Product Image Card */}
       <div

@@ -13,6 +13,7 @@ import { prisma, resolveInstagramPermalink } from "@aquacare/db";
 import { StorefrontShell } from "@/components/storefront-shell";
 import { HomeSkeleton } from "@/components/page-skeletons";
 import { BrandsCarousel } from "@/components/brands-carousel";
+import { ExpertGuidanceSection } from "@/components/expert-guidance-section";
 import { HeroCarousel } from "@/components/hero-carousel";
 import { ProductCard } from "@/components/product-card";
 import { TestimonialsSection } from "@/components/testimonials-section";
@@ -45,8 +46,6 @@ async function HomeContent() {
     }),
     getSiteSettingsMap(),
   ]);
-
-  const whatsappDigits = (settings.company?.whatsapp || "917810002366").replace(/\D/g, "");
 
   const resolvedTestimonials = await Promise.all(
     testimonials.map(async (t) => ({
@@ -105,23 +104,31 @@ async function HomeContent() {
       </section>
 
       {/* 3. Popular / Best-Selling Products */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 py-8 w-full">
-        <div className="flex items-center justify-between gap-3 mb-5">
-          <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight">
-            Popular &amp; Best-Selling Purifiers
-          </h2>
-          <Link
-            href="/shop?sort=popularity"
-            className="inline-flex items-center gap-1 rounded-full border border-border bg-white px-4 py-1.5 text-xs font-bold text-primary hover:bg-primary hover:text-white transition-colors"
-          >
-            View All Products <ArrowRight className="size-3.5" />
-          </Link>
-        </div>
+      <section className="w-full pt-2 pb-4">
+        <div className="w-full bg-gradient-to-b from-[#eaf5ff] via-[#eef7ff] to-[#e2f1ff] border-y border-sky-200/60 py-8 sm:py-11">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 w-full">
+            <div className="flex items-center justify-between gap-3 mb-5">
+              <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight">
+                Popular &amp; Best-Selling Purifiers
+              </h2>
+              <Link
+                href="/shop?sort=popularity"
+                className="inline-flex items-center gap-1 rounded-full border border-border bg-white px-4 py-1.5 text-xs font-bold text-primary hover:bg-primary hover:text-white transition-colors"
+              >
+                View All Products <ArrowRight className="size-3.5" />
+              </Link>
+            </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
-          {popularProducts.map((p) => (
-            <ProductCard key={p.id} product={p} />
-          ))}
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+              {popularProducts.map((p) => (
+                <ProductCard
+                  key={p.id}
+                  product={p}
+                  className="rounded-2xl bg-white p-2.5 sm:p-3 border border-sky-100/90 shadow-xs"
+                />
+              ))}
+            </div>
+          </div>
         </div>
       </section>
 
@@ -138,14 +145,16 @@ async function HomeContent() {
       />
 
       {/* 5. Shop by Category */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 py-10 w-full">
-        <div className="text-center mb-7 sm:mb-9">
-          <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
-            Shop by Category
-          </h2>
-        </div>
+      <section className="w-full pt-6 pb-4">
+        <div className="w-full bg-gradient-to-b from-[#eaf5ff] via-[#eef7ff] to-[#e2f1ff] border-y border-sky-200/60 py-8 sm:py-11">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 w-full">
+            <div className="text-center mb-7 sm:mb-9">
+              <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
+                Shop by Category
+              </h2>
+            </div>
 
-        <div className="max-w-5xl mx-auto flex flex-wrap justify-center gap-3.5 sm:gap-4">
+            <div className="flex flex-wrap justify-center gap-3.5 sm:gap-4">
           {categories.map((cat) => {
             const imgSrc = cat.imageUrl || categoryFallbackImg.get(cat.id);
 
@@ -153,9 +162,9 @@ async function HomeContent() {
               <Link
                 key={cat.id}
                 href={`/shop?category=${cat.slug}`}
-                className="group w-[calc(50%-0.45rem)] sm:w-[172px] lg:w-[186px] rounded-2xl border border-border/80 bg-white overflow-hidden flex flex-col items-center text-center shadow-[0_4px_18px_-6px_rgba(10,18,161,0.06)] transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-[0_10px_28px_-6px_rgba(14,165,233,0.22)]"
+                className="category-glass-card group w-[calc((100%-0.875rem)/2)] sm:w-[calc((100%-2rem)/3)] md:w-[calc((100%-3rem)/4)] lg:w-[calc((100%-5rem)/6)] rounded-2xl overflow-hidden flex flex-col items-center text-center transition-all duration-200 hover:-translate-y-0.5"
               >
-                <div className="aspect-square w-full bg-[#F8FBFF] border-b border-border/60 flex items-center justify-center overflow-hidden">
+                <div className="aspect-square w-full bg-[#F8FBFF]/80 border-b border-sky-200/45 flex items-center justify-center overflow-hidden">
                   {imgSrc ? (
                     <img
                       src={imgSrc}
@@ -180,18 +189,26 @@ async function HomeContent() {
           })}
         </div>
 
-        <div className="text-center mt-6">
-          <Link
-            href="/shop"
-            className="inline-flex items-center gap-1 text-xs sm:text-sm font-bold text-primary hover:underline"
-          >
-            Explore Full Catalog <ArrowRight className="size-3.5" />
-          </Link>
+            <div className="text-center mt-6">
+              <Link
+                href="/shop"
+                className="inline-flex items-center gap-1 text-xs sm:text-sm font-bold text-primary hover:underline"
+              >
+                Explore Full Catalog <ArrowRight className="size-3.5" />
+              </Link>
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* 6. Why Choose Us (Trust Badges + Expert Help Banner) */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 py-8 w-full space-y-6">
+      {/* 6. Expert Guidance Section (below Shop by Category) */}
+      <ExpertGuidanceSection
+        whatsappNumber={settings.company?.whatsapp || settings.company?.phonePrimary || "+917810002366"}
+        settings={settings.expertGuidance}
+      />
+
+      {/* 7. Why Choose Us (Trust Badges) */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 py-8 w-full">
         <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
           {[
             { icon: CheckCircle2, title: "100% Genuine", sub: "Factory-sealed authorized units" },
@@ -211,38 +228,6 @@ async function HomeContent() {
               </div>
             );
           })}
-        </div>
-
-        <div className="aqua-navy-gradient rounded-3xl p-6 sm:p-8 text-white flex flex-col md:flex-row items-center justify-between gap-6">
-          <div className="flex items-center gap-4">
-            <div className="rounded-2xl bg-white/15 p-3.5 shrink-0">
-              <Headphones className="size-8 text-sky-300" />
-            </div>
-            <div>
-              <h3 className="text-xl sm:text-2xl font-extrabold">
-                Not sure whether you need RO, UV, or Alkaline?
-              </h3>
-              <p className="text-sm text-sky-100 mt-1">
-                Talk to our water purification engineers for free TDS advice and commercial RO quotes.
-              </p>
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-3 shrink-0">
-            <Link
-              href="/contact"
-              className="rounded-full bg-success hover:bg-[#258220] px-6 py-3 text-sm font-bold text-white shadow-md transition-colors"
-            >
-              Get Expert Advice →
-            </Link>
-            <a
-              href={`https://wa.me/${whatsappDigits}`}
-              target="_blank"
-              rel="noreferrer"
-              className="rounded-full bg-white text-primary px-5 py-3 text-sm font-bold hover:bg-sky-50 transition-colors"
-            >
-              WhatsApp Us
-            </a>
-          </div>
         </div>
       </section>
 

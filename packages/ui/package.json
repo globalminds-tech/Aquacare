@@ -10,6 +10,7 @@
     "./lib/utils": "./src/lib/utils.ts",
     "./lib/format": "./src/lib/format.ts",
     "./lib/validation": "./src/lib/validation.ts",
+    "./lib/testimonials": "./src/lib/testimonials.ts",
     "./components/*": "./src/components/*.tsx"
   },
   "scripts": {

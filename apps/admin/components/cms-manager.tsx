@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Edit3, FileText, HelpCircle, Image as ImageIcon, Plus, Save, Trash2, Video } from "lucide-react";
+import { Edit3, FileText, HelpCircle, Image as ImageIcon, Plus, Save, Sparkles, Trash2, Video } from "lucide-react";
 import { Button } from "@aquacare/ui/components/ui/button";
 import { Input } from "@aquacare/ui/components/ui/input";
 import { Label } from "@aquacare/ui/components/ui/label";
@@ -9,6 +9,10 @@ import { Select } from "@aquacare/ui/components/ui/select";
 import { Textarea } from "@aquacare/ui/components/ui/textarea";
 import { Badge } from "@aquacare/ui/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@aquacare/ui/components/ui/card";
+import {
+  classifyTestimonialSection,
+  stripTestimonialSectionTag,
+} from "@aquacare/ui/lib/testimonials";
 import { BannerUploader } from "@/components/banner-uploader";
 import { ImageUploader } from "@/components/image-uploader";
 
@@ -132,6 +136,7 @@ export function CmsManager({
   initialTestimonials,
   initialPages,
   initialFaqs,
+  initialGuidance = {},
   brands = [],
   categories = [],
   products = [],
@@ -140,6 +145,7 @@ export function CmsManager({
   initialTestimonials: TestimonialRow[];
   initialPages: CmsPageRow[];
   initialFaqs: FaqRow[];
+  initialGuidance?: Record<string, string>;
   brands?: BrandOption[];
   categories?: CategoryOption[];
   products?: ProductOption[];
@@ -148,7 +154,20 @@ export function CmsManager({
   const [testimonials, setTestimonials] = React.useState(initialTestimonials);
   const [pages, setPages] = React.useState(() => initialPages.filter((p) => p.slug !== "about"));
   const [faqs, setFaqs] = React.useState(initialFaqs);
-  const [tab, setTab] = React.useState<"banners" | "testimonials" | "pages" | "faqs">("banners");
+  const [tab, setTab] = React.useState<"banners" | "testimonials" | "guidance" | "pages" | "faqs">("banners");
+
+  // Expert Guidance section state
+  const [gVideoUrl, setGVideoUrl] = React.useState(initialGuidance.videoUrl || "");
+  const [gBadge, setGBadge] = React.useState(initialGuidance.badgeText || "EXPERT GUIDANCE");
+  const [gTitle, setGTitle] = React.useState(initialGuidance.title || "Get Free Advice for the Right");
+  const [gHighlight, setGHighlight] = React.useState(initialGuidance.highlightText || "Water Purifier");
+  const [gDesc, setGDesc] = React.useState(
+    initialGuidance.description ||
+      "Not sure which purifier to choose? Our experts are here to help you pick the best RO, UV, UF or Alkaline solution for your home or office."
+  );
+  const [gCta, setGCta] = React.useState(initialGuidance.ctaText || "Get Free Advice on WhatsApp");
+  const [gSaving, setGSaving] = React.useState(false);
+  const [gStatus, setGStatus] = React.useState<{ ok: boolean; text: string } | null>(null);
 
   // Banner form
   const [editingBannerId, setEditingBannerId] = React.useState<string | null>(null);
@@ -165,10 +184,13 @@ export function CmsManager({
   const [bSaving, setBSaving] = React.useState(false);
 
   // Testimonial form
+  const [tSection, setTSection] = React.useState<"reel" | "review_video" | "text">("reel");
   const [tUrl, setTUrl] = React.useState("");
   const [tAuthor, setTAuthor] = React.useState("");
   const [tRole, setTRole] = React.useState("");
   const [tQuote, setTQuote] = React.useState("");
+  const [tError, setTError] = React.useState<string | null>(null);
+  const [tSaving, setTSaving] = React.useState(false);
 
   // CMS Page edit
   const initialPolicyPages = initialPages.filter((p) => p.slug !== "about");
@@ -195,6 +217,38 @@ export function CmsManager({
     if (d.testimonials) setTestimonials(d.testimonials);
     if (d.pages) setPages(d.pages.filter((p: CmsPageRow) => p.slug !== "about"));
     if (d.faqs) setFaqs(d.faqs);
+  }
+
+  async function saveGuidance(e: React.FormEvent) {
+    e.preventDefault();
+    setGStatus(null);
+    setGSaving(true);
+    try {
+      const res = await fetch("/api/cms", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          section: "setting",
+          key: "expert_guidance",
+          value: {
+            videoUrl: gVideoUrl.trim(),
+            badgeText: gBadge.trim() || "EXPERT GUIDANCE",
+            title: gTitle.trim() || "Get Free Advice for the Right",
+            highlightText: gHighlight.trim() || "Water Purifier",
+            description: gDesc.trim(),
+            ctaText: gCta.trim() || "Get Free Advice on WhatsApp",
+          },
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        setGStatus({ ok: false, text: data?.error || "Failed to save guidance section" });
+      } else {
+        setGStatus({ ok: true, text: "Expert Guidance video & content saved!" });
+      }
+    } finally {
+      setGSaving(false);
+    }
   }
 
   function startEditBanner(b: BannerRow) {
@@ -276,24 +330,51 @@ export function CmsManager({
 
   async function addTestimonial(e: React.FormEvent) {
     e.preventDefault();
-    await fetch("/api/cms", {
-      method: "POST",
+    setTError(null);
+    if (tSection !== "text" && !tUrl.trim()) {
+      setTError("Please upload a video or paste a video URL.");
+      return;
+    }
+    setTSaving(true);
+    try {
+      const res = await fetch("/api/cms", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          section: "testimonial",
+          targetSection: tSection,
+          embedUrl: tSection === "text" ? null : tUrl.trim() || null,
+          authorName: tAuthor.trim() || null,
+          authorRole: tRole.trim() || null,
+          quote: tQuote.trim() || null,
+          thumbnailUrl: null,
+          sortOrder: testimonials.length + 1,
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        setTError(data?.error || "Failed to save testimonial");
+        return;
+      }
+      setTUrl("");
+      setTAuthor("");
+      setTRole("");
+      setTQuote("");
+      await refresh();
+    } finally {
+      setTSaving(false);
+    }
+  }
+
+  async function moveTestimonialSection(id: string, nextSection: "reel" | "review_video") {
+    const res = await fetch("/api/cms", {
+      method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        section: "testimonial",
-        embedUrl: tUrl || null,
-        authorName: tAuthor,
-        authorRole: tRole || null,
-        quote: tQuote || null,
-        thumbnailUrl: null,
-        sortOrder: testimonials.length + 1,
-      }),
+      body: JSON.stringify({ section: "testimonial", id, targetSection: nextSection }),
     });
-    setTUrl("");
-    setTAuthor("");
-    setTRole("");
-    setTQuote("");
-    await refresh();
+    if (res.ok) {
+      await refresh();
+    }
   }
 
   async function savePage(e: React.FormEvent) {
@@ -345,6 +426,7 @@ export function CmsManager({
         {[
           { key: "banners", label: "Hero Banners", icon: ImageIcon },
           { key: "testimonials", label: "Video Reels & Testimonials", icon: Video },
+          { key: "guidance", label: "Guidance Video", icon: Sparkles },
           { key: "pages", label: "Static & Policy Pages", icon: FileText },
           { key: "faqs", label: "FAQs", icon: HelpCircle },
         ].map((t) => {
@@ -599,47 +681,114 @@ export function CmsManager({
       {tab === "testimonials" && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <Card>
-            <CardHeader><CardTitle className="text-base">Add Reel / Short / Text Review</CardTitle></CardHeader>
+            <CardHeader><CardTitle className="text-base">Add Reel / Review Video / Text Review</CardTitle></CardHeader>
             <CardContent>
               <form onSubmit={addTestimonial} className="space-y-3">
-                <ImageUploader
-                  value={tUrl}
-                  onChange={setTUrl}
-                  folder="reels"
-                  mediaType="video"
-                  buttonLabel="Upload Video"
-                  placeholder="Upload MP4/WebM video (max 50MB) or paste YouTube Shorts URL"
-                />
-                <p className="text-[11px] text-muted-foreground">
-                  Upload an MP4/WebM file or use a YouTube Shorts URL for auto-playing muted reels. Instagram links open on Instagram because Meta blocks auto-play in embeds.
-                </p>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold">Homepage Section</Label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {[
+                      { key: "reel" as const, label: "YouTube Shorts & Insta Reels" },
+                      { key: "review_video" as const, label: "Review Videos" },
+                      { key: "text" as const, label: "Written Review" },
+                    ].map((opt) => (
+                      <Button
+                        key={opt.key}
+                        type="button"
+                        size="sm"
+                        variant={tSection === opt.key ? "default" : "outline"}
+                        onClick={() => setTSection(opt.key)}
+                      >
+                        {opt.label}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+                {tSection !== "text" && (
+                  <>
+                    <ImageUploader
+                      value={tUrl}
+                      onChange={setTUrl}
+                      folder={tSection === "review_video" ? "review-videos" : "reels"}
+                      mediaType="video"
+                      buttonLabel="Upload Video"
+                      placeholder={
+                        tSection === "review_video"
+                          ? "Upload MP4/WebM review video or paste YouTube video URL"
+                          : "Upload MP4/WebM reel (max 50MB) or paste YouTube Shorts / Instagram Reel URL"
+                      }
+                    />
+                    <p className="text-[11px] text-muted-foreground">
+                      {tSection === "review_video"
+                        ? "Upload an MP4/WebM customer review video or paste a YouTube video URL to display in the Review Videos section."
+                        : "Upload an MP4/WebM file or use a YouTube Shorts / Instagram Reel URL for the Shorts & Reels section."}
+                    </p>
+                  </>
+                )}
                 <div className="grid grid-cols-2 gap-2">
-                  <Input required placeholder="Customer Name" value={tAuthor} onChange={(e) => setTAuthor(e.target.value)} />
+                  <Input
+                    required={tSection === "text"}
+                    placeholder={tSection === "text" ? "Customer Name *" : "Customer Name (optional)"}
+                    value={tAuthor}
+                    onChange={(e) => setTAuthor(e.target.value)}
+                  />
                   <Input placeholder="City / Purifier Owned" value={tRole} onChange={(e) => setTRole(e.target.value)} />
                 </div>
                 <Textarea placeholder="Customer quote..." value={tQuote} onChange={(e) => setTQuote(e.target.value)} />
-                <Button type="submit" className="gap-1"><Plus className="size-4" /> Add Testimonial</Button>
+                {tError && <p className="text-xs text-destructive">{tError}</p>}
+                <Button type="submit" disabled={tSaving} className="gap-1">
+                  <Plus className="size-4" /> {tSaving ? "Saving..." : tSection === "review_video" ? "Publish Review Video" : "Add Testimonial"}
+                </Button>
               </form>
             </CardContent>
           </Card>
 
           <Card>
-            <CardHeader><CardTitle className="text-base">Published Reels & Reviews</CardTitle></CardHeader>
+            <CardHeader><CardTitle className="text-base">Published Reels, Review Videos &amp; Reviews</CardTitle></CardHeader>
             <CardContent className="space-y-2.5">
-              {testimonials.map((t) => (
-                <div key={t.id} className="flex items-center justify-between gap-3 rounded-xl border border-border p-3 text-sm">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <Badge variant="aqua">{t.platform}</Badge>
-                      <span className="font-semibold">{t.authorName}</span>
+              {testimonials.map((t) => {
+                const section = classifyTestimonialSection(t);
+                const isReviewVideo = section === "review_video";
+                const sectionLabel =
+                  section === "text"
+                    ? "Written Review"
+                    : isReviewVideo
+                      ? "Review Videos"
+                      : "Shorts & Reels";
+
+                return (
+                  <div key={t.id} className="flex items-center justify-between gap-3 rounded-xl border border-border p-3 text-sm">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Badge variant="aqua">{t.platform}</Badge>
+                        <Badge variant="outline">{sectionLabel}</Badge>
+                        <span className="font-semibold">{t.authorName}</span>
+                      </div>
+                      <p className="text-xs text-muted-foreground truncate mt-1">
+                        {stripTestimonialSectionTag(t.embedUrl) || t.quote}
+                      </p>
                     </div>
-                    <p className="text-xs text-muted-foreground truncate mt-1">{t.embedUrl || t.quote}</p>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {t.platform !== "TEXT" && t.embedUrl && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() =>
+                            moveTestimonialSection(t.id, isReviewVideo ? "reel" : "review_video")
+                          }
+                          className="h-7 px-2.5 text-[11px]"
+                        >
+                          {isReviewVideo ? "Move to Shorts" : "Move to Review Videos"}
+                        </Button>
+                      )}
+                      <Button variant="ghost" size="icon-xs" onClick={() => del("testimonial", t.id)}>
+                        <Trash2 className="size-4 text-destructive" />
+                      </Button>
+                    </div>
                   </div>
-                  <Button variant="ghost" size="icon-xs" onClick={() => del("testimonial", t.id)}>
-                    <Trash2 className="size-4 text-destructive" />
-                  </Button>
-                </div>
-              ))}
+                );
+              })}
             </CardContent>
           </Card>
         </div>
@@ -673,6 +822,98 @@ export function CmsManager({
             </form>
           </CardContent>
         </Card>
+      )}
+
+      {tab === "guidance" && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Expert Guidance Video &amp; Copy</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={saveGuidance} className="space-y-3">
+                <div className="space-y-1">
+                  <Label className="text-xs font-semibold">Right-Side Video (MP4/WebM Upload or YouTube URL)</Label>
+                  <ImageUploader
+                    value={gVideoUrl}
+                    onChange={setGVideoUrl}
+                    folder="guidance"
+                    mediaType="video"
+                    buttonLabel="Upload Video"
+                    placeholder="Upload MP4/WebM video (max 50MB) or paste YouTube URL"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="space-y-1">
+                    <Label className="text-xs">Badge Text</Label>
+                    <Input value={gBadge} onChange={(e) => setGBadge(e.target.value)} />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs">WhatsApp CTA Text</Label>
+                    <Input value={gCta} onChange={(e) => setGCta(e.target.value)} />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="space-y-1">
+                    <Label className="text-xs">Heading Prefix</Label>
+                    <Input value={gTitle} onChange={(e) => setGTitle(e.target.value)} />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs">Highlighted Heading Part</Label>
+                    <Input value={gHighlight} onChange={(e) => setGHighlight(e.target.value)} />
+                  </div>
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs">Description</Label>
+                  <Textarea rows={3} value={gDesc} onChange={(e) => setGDesc(e.target.value)} />
+                </div>
+                {gStatus && (
+                  <p className={`text-xs font-medium ${gStatus.ok ? "text-success" : "text-destructive"}`}>
+                    {gStatus.text}
+                  </p>
+                )}
+                <Button type="submit" disabled={gSaving} className="gap-1.5">
+                  <Save className="size-4" />
+                  {gSaving ? "Saving..." : "Save Guidance Section"}
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Video Preview</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-border bg-black">
+                {gVideoUrl.trim() ? (
+                  isVideoMediaUrl(gVideoUrl.trim()) ? (
+                    <video
+                      src={gVideoUrl.trim()}
+                      controls
+                      playsInline
+                      preload="metadata"
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <div className="h-full w-full flex flex-col items-center justify-center gap-2 text-white p-4 text-center">
+                      <Video className="size-8 text-sky-300" />
+                      <p className="text-xs text-sky-100 break-all">{gVideoUrl.trim()}</p>
+                    </div>
+                  )
+                ) : (
+                  <div className="h-full w-full flex flex-col items-center justify-center gap-2 text-white/75 p-4 text-center text-xs">
+                    <Video className="size-8" />
+                    <p>No video uploaded yet. Upload an MP4/WebM video or paste a YouTube URL on the left.</p>
+                  </div>
+                )}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Appears directly below the Shop by Category section on the homepage.
+              </p>
+            </CardContent>
+          </Card>
+        </div>
       )}
 
       {tab === "faqs" && (
