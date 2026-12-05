@@ -279,6 +279,7 @@ export async function getSiteSettingsMap() {
   return {
     company: (map.get("company") || {}) as Record<string, string>,
     commerce: (map.get("commerce") || {}) as Record<string, number | string>,
+    expertGuidance: (map.get("expert_guidance") || {}) as Record<string, string>,
   };
 }
 

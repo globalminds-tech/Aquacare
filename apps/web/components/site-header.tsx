@@ -110,7 +110,9 @@ export function SiteHeader({
   const instagramUrl =
     company?.instagramUrl?.trim() ||
     "https://www.instagram.com/aqua_care_shop?fqnt=MXB1MXl5dWkzeDJ5bQ==";
-  const facebookUrl = company?.facebookUrl?.trim() || "https://www.facebook.com/";
+  const facebookUrl =
+    company?.facebookUrl?.trim() ||
+    "https://www.facebook.com/share/1TDg15V27s/?mibextid=wwXIfr";
 
   const slides = React.useMemo(() => {
     const custom = announcement?.trim();

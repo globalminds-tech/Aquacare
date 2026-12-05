@@ -15,7 +15,11 @@ function detectPlatform(url?: string | null): TestimonialPlatform {
   if (lower.includes("youtube.com") || lower.includes("youtu.be")) {
     return TestimonialPlatform.YOUTUBE;
   }
-  if (/\.(mp4|webm|mov|m4v)(\?|$)/.test(lower) || lower.includes("/reels/")) {
+  if (
+    /\.(mp4|webm|mov|m4v)(\?|$)/i.test(lower) ||
+    lower.includes("/reels/") ||
+    lower.includes("/review-videos/")
+  ) {
     return TestimonialPlatform.VIDEO;
   }
   return TestimonialPlatform.TEXT;
@@ -80,20 +84,46 @@ export async function POST(req: Request) {
     const schema = z.object({
       embedUrl: z.string().optional().nullable(),
       platform: z.nativeEnum(TestimonialPlatform).optional(),
-      authorName: z.string().min(2),
-      authorRole: z.string().optional().nullable(),
+      targetSection: z.enum(["reel", "review_video", "text"]).optional(),
+      authorName: z.string().trim().optional().nullable(),
+      authorRole: z.string().trim().optional().nullable(),
       rating: z.coerce.number().int().min(1).max(5).default(5),
-      quote: z.string().optional().nullable(),
+      quote: z.string().trim().optional().nullable(),
       thumbnailUrl: z.string().optional().nullable(),
       sortOrder: z.coerce.number().int().default(0),
       isActive: z.boolean().default(true),
     });
     const parsed = schema.safeParse(body);
     if (!parsed.success) return Response.json({ error: parsed.error.issues[0]?.message }, { status: 400 });
-    const resolvedUrl = await resolveInstagramPermalink(parsed.data.embedUrl);
-    const platform = parsed.data.platform || detectPlatform(resolvedUrl);
+    const { targetSection, ...rest } = parsed.data;
+    const rawUrl = rest.embedUrl ? rest.embedUrl.replace(/#(review|reel)$/i, "").trim() : null;
+    if ((targetSection === "review_video" || targetSection === "reel") && !rawUrl) {
+      return Response.json({ error: "Please upload a video or enter a video URL." }, { status: 400 });
+    }
+    if (targetSection === "text" && !rest.quote) {
+      return Response.json({ error: "Please enter a customer review quote." }, { status: 400 });
+    }
+
+    let resolvedUrl =
+      targetSection === "text" || !rawUrl ? null : await resolveInstagramPermalink(rawUrl);
+    const platform =
+      targetSection === "text"
+        ? TestimonialPlatform.TEXT
+        : rest.platform || detectPlatform(resolvedUrl);
+
+    if (resolvedUrl && targetSection === "review_video") {
+      resolvedUrl = `${resolvedUrl}#review`;
+    } else if (resolvedUrl && targetSection === "reel") {
+      resolvedUrl = `${resolvedUrl}#reel`;
+    }
+
     const testimonial = await prisma.testimonial.create({
-      data: { ...parsed.data, embedUrl: resolvedUrl, platform },
+      data: {
+        ...rest,
+        authorName: rest.authorName || "Verified Customer",
+        embedUrl: resolvedUrl,
+        platform,
+      },
     });
     await logAdminAudit({ userId: user.id, action: "CREATE_TESTIMONIAL", entityType: "Testimonial", entityId: testimonial.id });
     return Response.json({ testimonial }, { status: 201 });
@@ -135,7 +165,7 @@ export async function POST(req: Request) {
     return Response.json({ faq }, { status: 201 });
   }
 
-  if (section === "setting" && user.role === "ADMIN") {
+  if (section === "setting" && (user.role === "ADMIN" || body?.key === "expert_guidance")) {
     const key = String(body?.key || "");
     if (!key) return Response.json({ error: "Missing setting key" }, { status: 400 });
     if (key === "company" && body?.value && typeof body.value === "object") {
@@ -184,6 +214,33 @@ export async function PATCH(req: Request) {
   if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
 
   const body = await req.json().catch(() => null);
+  if (body?.section === "testimonial") {
+    const schema = z.object({
+      id: z.string().min(1),
+      targetSection: z.enum(["reel", "review_video"]),
+    });
+    const parsed = schema.safeParse(body);
+    if (!parsed.success) {
+      return Response.json({ error: parsed.error.issues[0]?.message || "Invalid payload" }, { status: 400 });
+    }
+    const existing = await prisma.testimonial.findUnique({ where: { id: parsed.data.id } });
+    if (!existing) {
+      return Response.json({ error: "Testimonial not found" }, { status: 404 });
+    }
+    const cleanUrl = existing.embedUrl ? existing.embedUrl.replace(/#(review|reel)$/i, "").trim() : null;
+    if (!cleanUrl) {
+      return Response.json({ error: "Video URL missing" }, { status: 400 });
+    }
+    const nextUrl =
+      parsed.data.targetSection === "review_video" ? `${cleanUrl}#review` : `${cleanUrl}#reel`;
+    const testimonial = await prisma.testimonial.update({
+      where: { id: existing.id },
+      data: { embedUrl: nextUrl },
+    });
+    await logAdminAudit({ userId: user.id, action: "UPDATE_TESTIMONIAL", entityType: "Testimonial", entityId: testimonial.id });
+    return Response.json({ testimonial });
+  }
+
   if (body?.section !== "banner") {
     return Response.json({ error: "Unsupported CMS action" }, { status: 400 });
   }
