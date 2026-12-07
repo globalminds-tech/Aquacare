@@ -128,7 +128,7 @@ export function BrandsCarousel({ brands }: { brands: TopBrandItem[] }) {
       <div
         ref={scrollerRef}
         onScroll={handleLoopBounds}
-        className="flex flex-nowrap gap-4 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex flex-nowrap gap-3 sm:gap-4 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {renderedBrands.map((b, idx) => {
           const isClone = shouldLoop && idx >= brands.length;
@@ -139,7 +139,7 @@ export function BrandsCarousel({ brands }: { brands: TopBrandItem[] }) {
               aria-label={b.name}
               aria-hidden={isClone || undefined}
               tabIndex={isClone ? -1 : undefined}
-              className="group shrink-0 w-[calc((100%-16px)/2)] sm:w-[calc((100%-32px)/3)] md:w-[calc((100%-48px)/4)] lg:w-[calc((100%-64px)/5)] block"
+              className="group shrink-0 w-[calc((100%-24px)/2.6)] sm:w-[calc((100%-32px)/3)] md:w-[calc((100%-48px)/4)] lg:w-[calc((100%-64px)/5)] block"
             >
               <div className="w-full aspect-[1552/1013] rounded-2xl overflow-hidden bg-white border border-border/60 shadow-xs flex items-center justify-center group-hover:shadow-md group-hover:-translate-y-0.5 transition-all">
                 {b.logoUrl ? (

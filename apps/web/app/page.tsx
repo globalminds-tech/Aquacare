@@ -1,14 +1,7 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import Link from "next/link";
-import {
-  ArrowRight,
-  Award,
-  CheckCircle2,
-  Headphones,
-  ShieldCheck,
-  Wrench,
-} from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { prisma, resolveInstagramPermalink } from "@aquacare/db";
 import { StorefrontShell } from "@/components/storefront-shell";
 import { HomeSkeleton } from "@/components/page-skeletons";
@@ -132,16 +125,10 @@ async function HomeContent() {
         </div>
       </section>
 
-      {/* 4. Scrolling Highlights & Key Stats Band */}
-      <TrustHighlightMarquee
-        reviews={resolvedTestimonials
-          .filter((t) => Boolean(t.quote))
-          .map((t) => ({
-            id: t.id,
-            authorName: t.authorName,
-            quote: t.quote!,
-            rating: t.rating,
-          }))}
+      {/* 4. Expert Guidance Section (below Popular Products) */}
+      <ExpertGuidanceSection
+        company={settings.company}
+        settings={settings.expertGuidance}
       />
 
       {/* 5. Shop by Category */}
@@ -201,37 +188,19 @@ async function HomeContent() {
         </div>
       </section>
 
-      {/* 6. Expert Guidance Section (below Shop by Category) */}
-      <ExpertGuidanceSection
-        whatsappNumber={settings.company?.whatsapp || settings.company?.phonePrimary || "+917810002366"}
-        settings={settings.expertGuidance}
+      {/* 7. Scrolling Highlights & Key Stats Band (above Reels section) */}
+      <TrustHighlightMarquee
+        reviews={resolvedTestimonials
+          .filter((t) => Boolean(t.quote))
+          .map((t) => ({
+            id: t.id,
+            authorName: t.authorName,
+            quote: t.quote!,
+            rating: t.rating,
+          }))}
       />
 
-      {/* 7. Why Choose Us (Trust Badges) */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 py-8 w-full">
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-          {[
-            { icon: CheckCircle2, title: "100% Genuine", sub: "Factory-sealed authorized units" },
-            { icon: Award, title: "Official Warranty", sub: "1 to 3 Yr brand coverage" },
-            { icon: Wrench, title: "Free Installation", sub: "Within 24–48 hrs of delivery" },
-            { icon: Headphones, title: "Service Support", sub: "AMC & TDS check assistance" },
-            { icon: ShieldCheck, title: "Secure Payment", sub: "Razorpay, UPI & COD available" },
-          ].map((item) => {
-            const Icon = item.icon;
-            return (
-              <div key={item.title} className="aqua-card p-4 flex flex-col items-start gap-2">
-                <div className="rounded-xl bg-secondary p-2.5 text-primary">
-                  <Icon className="size-5" />
-                </div>
-                <p className="font-bold text-sm">{item.title}</p>
-                <p className="text-xs text-muted-foreground">{item.sub}</p>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* 7. Video Reels & Text Testimonials */}
+      {/* 8. Video Reels & Text Testimonials */}
       <TestimonialsSection
         items={resolvedTestimonials.map((t) => ({
           id: t.id,

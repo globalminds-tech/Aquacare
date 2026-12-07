@@ -158,14 +158,13 @@ export function CmsManager({
 
   // Expert Guidance section state
   const [gVideoUrl, setGVideoUrl] = React.useState(initialGuidance.videoUrl || "");
-  const [gBadge, setGBadge] = React.useState(initialGuidance.badgeText || "EXPERT GUIDANCE");
-  const [gTitle, setGTitle] = React.useState(initialGuidance.title || "Get Free Advice for the Right");
+  const [gBadge, setGBadge] = React.useState(initialGuidance.badgeText || "FREE EXPERT ADVICE");
+  const [gTitle, setGTitle] = React.useState(initialGuidance.title || "Find Your Perfect");
   const [gHighlight, setGHighlight] = React.useState(initialGuidance.highlightText || "Water Purifier");
   const [gDesc, setGDesc] = React.useState(
-    initialGuidance.description ||
-      "Not sure which purifier to choose? Our experts are here to help you pick the best RO, UV, UF or Alkaline solution for your home or office."
+    initialGuidance.description || "Expert RO, UV & Alkaline guidance tailored to your water."
   );
-  const [gCta, setGCta] = React.useState(initialGuidance.ctaText || "Get Free Advice on WhatsApp");
+  const [gCta, setGCta] = React.useState(initialGuidance.ctaText || "Chat Free on WhatsApp");
   const [gSaving, setGSaving] = React.useState(false);
   const [gStatus, setGStatus] = React.useState<{ ok: boolean; text: string } | null>(null);
 

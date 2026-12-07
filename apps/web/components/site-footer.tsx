@@ -69,9 +69,9 @@ export function SiteFooter({
       <div className="bg-primary-deep text-white pt-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
           {/* Top 5-Column Directory Row */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 pb-10">
+          <div className="grid grid-cols-2 lg:grid-cols-12 gap-x-6 gap-y-7 lg:gap-8 pb-9 sm:pb-10">
             {/* Brand & Direct Contact */}
-            <div className="lg:col-span-4 space-y-3.5 text-xs text-sky-100/90 leading-relaxed">
+            <div className="col-span-2 lg:col-span-4 pb-6 border-b border-white/15 lg:border-b-0 lg:pb-0 space-y-3.5 text-xs text-sky-100/90 leading-relaxed">
               <div className="inline-block rounded-2xl bg-white px-4 py-2 shadow-sm">
                 <img
                   src="/logo.png"
@@ -109,7 +109,7 @@ export function SiteFooter({
             </div>
 
             {/* MY ACCOUNT */}
-            <div className="lg:col-span-2 space-y-3">
+            <div className="col-span-1 lg:col-span-2 space-y-3">
               <h3 className="text-xs font-bold uppercase tracking-wider text-white">
                 My Account
               </h3>
@@ -138,7 +138,7 @@ export function SiteFooter({
             </div>
 
             {/* FOOTER MENU */}
-            <div className="lg:col-span-2 space-y-3">
+            <div className="col-span-1 lg:col-span-2 space-y-3">
               <h3 className="text-xs font-bold uppercase tracking-wider text-white">
                 Footer Menu
               </h3>
@@ -184,7 +184,7 @@ export function SiteFooter({
             </div>
 
             {/* INFORMATION */}
-            <div className="lg:col-span-2 space-y-3">
+            <div className="col-span-1 lg:col-span-2 space-y-3">
               <h3 className="text-xs font-bold uppercase tracking-wider text-white">
                 Information
               </h3>
@@ -213,7 +213,7 @@ export function SiteFooter({
             </div>
 
             {/* FOLLOW US ON */}
-            <div className="lg:col-span-2 space-y-3">
+            <div className="col-span-1 lg:col-span-2 space-y-3">
               <h3 className="text-xs font-bold uppercase tracking-wider text-white">
                 Follow Us On
               </h3>
