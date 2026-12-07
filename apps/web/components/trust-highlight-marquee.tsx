@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Award, Check, Layers, MapPin, ShieldCheck, Star, Users } from "lucide-react";
+import { Award, Check, Layers, MapPin, ShieldCheck, Star, Truck, Users } from "lucide-react";
 
 type ReviewSnippet = {
   id: string;
@@ -54,6 +54,7 @@ const HIGHLIGHT_CARDS = [
   { icon: Award, label: "20+ Years Experience" },
   { icon: Layers, label: "130+ Purifier Models" },
   { icon: ShieldCheck, label: "Genuine Products Only" },
+  { icon: Truck, label: "Free Delivery & Installation" },
 ];
 
 export function TrustHighlightMarquee({ reviews }: { reviews: ReviewSnippet[] }) {
@@ -74,7 +75,7 @@ export function TrustHighlightMarquee({ reviews }: { reviews: ReviewSnippet[] })
   const bottomHalf = React.useMemo(() => [...reviewItems, ...reviewItems], [reviewItems]);
 
   return (
-    <section className="w-full py-6 space-y-6" aria-label="Customer trust & highlights">
+    <section className="w-full mt-4 sm:mt-6 pt-4 pb-8 sm:pb-10 space-y-6" aria-label="Customer trust & highlights">
       {/* Top Auto-Scrolling Ticker */}
       <div className="w-full overflow-hidden border-y border-sky-200/80 bg-[#eaf4ff] py-2.5 aqua-marquee-container">
         <div className="aqua-marquee-track">
@@ -99,8 +100,8 @@ export function TrustHighlightMarquee({ reviews }: { reviews: ReviewSnippet[] })
       </div>
 
       {/* Center Solid Cards Row */}
-      <div className="max-w-5xl mx-auto px-4 sm:px-6">
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
           {HIGHLIGHT_CARDS.map((card) => {
             const Icon = card.icon;
             return (

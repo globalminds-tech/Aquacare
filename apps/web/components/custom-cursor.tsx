@@ -21,7 +21,7 @@ function getFinePointerServerSnapshot() {
  * Usage: render <CustomCursor /> once near the root of your app.
  * Add data-cursor-text="View" to any element to show a label while hovering.
  */
-export default function CustomCursor({
+export function CustomCursor({
   color = "#0a12a1",
   accent = "#0ea5e9",
   ease = 0.15,
@@ -141,3 +141,5 @@ export default function CustomCursor({
     </>
   );
 }
+
+export default CustomCursor;

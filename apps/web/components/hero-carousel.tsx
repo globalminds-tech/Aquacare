@@ -25,20 +25,8 @@ function isVideoMediaUrl(url: string): boolean {
   );
 }
 
-const SLOT_WIDTH = 52;
-
-const SPLASH_PARTICLES = [
-  { tx: "-16px", ty: "-10px", size: "size-1", delay: "40ms" },
-  { tx: "16px", ty: "-10px", size: "size-1", delay: "40ms" },
-  { tx: "-22px", ty: "-1px", size: "size-[3px]", delay: "70ms" },
-  { tx: "22px", ty: "-1px", size: "size-[3px]", delay: "70ms" },
-  { tx: "-9px", ty: "-16px", size: "size-[3.5px]", delay: "20ms" },
-  { tx: "9px", ty: "-16px", size: "size-[3.5px]", delay: "20ms" },
-] as const;
-
 export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
   const [idx, setIdx] = React.useState(0);
-  const [transitionCount, setTransitionCount] = React.useState(0);
   const touchStart = React.useRef<number | null>(null);
 
   const activeSlide = slides[idx];
@@ -50,7 +38,6 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
       const normalized = ((nextIndex % slides.length) + slides.length) % slides.length;
       if (normalized === idx) return;
       setIdx(normalized);
-      setTransitionCount((c) => c + 1);
     },
     [idx, slides.length]
   );
@@ -148,7 +135,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
           )}
         </div>
 
-        {/* Arrows & Inside-Banner Water Droplet Indicator */}
+        {/* Navigation Arrows */}
         {slides.length > 1 && (
           <>
             <button
@@ -167,185 +154,6 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
             >
               <ChevronRight className="size-4 sm:size-5" />
             </button>
-
-            <div
-              className="absolute bottom-0.5 sm:bottom-1 left-1/2 -translate-x-1/2 z-30 flex justify-center items-center"
-              role="tablist"
-              aria-label="Hero banner slides"
-            >
-              <div className="relative inline-flex items-center">
-                {/* Circular water ripple + splash burst on every slide selection */}
-                {transitionCount > 0 && (
-                  <div
-                    key={transitionCount}
-                    aria-hidden="true"
-                    className="pointer-events-none absolute left-0 top-0 h-11 flex items-center justify-center"
-                    style={{
-                      width: SLOT_WIDTH,
-                      transform: `translateX(${idx * SLOT_WIDTH}px)`,
-                    }}
-                  >
-                    {/* Soft blue glow surge */}
-                    <span
-                      className="absolute size-9 rounded-full bg-[#38BDF8]/40 blur-[7px] translate-y-1"
-                      style={{ animation: "aqua-glow-surge 500ms ease-out forwards" }}
-                    />
-                    {/* Expanding perspective circular water ripples */}
-                    <span
-                      className="absolute w-12 h-4 translate-y-3 rounded-full border-[1.5px] border-white/90 shadow-[0_0_8px_rgba(56,189,248,0.65)]"
-                      style={{ animation: "aqua-water-ripple 500ms cubic-bezier(0.16, 1, 0.3, 1) forwards" }}
-                    />
-                    <span
-                      className="absolute w-14 h-5 translate-y-3 rounded-full border border-[#7DD3FC]/85"
-                      style={{ animation: "aqua-water-ripple 500ms cubic-bezier(0.16, 1, 0.3, 1) 70ms forwards" }}
-                    />
-                    {/* Micro splash particles */}
-                    {SPLASH_PARTICLES.map((p, pIdx) => (
-                      <span
-                        key={pIdx}
-                        className={`absolute rounded-full bg-gradient-to-br from-white via-[#BAE6FD] to-[#0EA5E9] shadow-[0_0_5px_rgba(14,165,233,0.6)] opacity-0 ${p.size}`}
-                        style={
-                          {
-                            "--tx": p.tx,
-                            "--ty": p.ty,
-                            animation: `aqua-splash-drop 500ms cubic-bezier(0.16, 1, 0.3, 1) ${p.delay} forwards`,
-                          } as React.CSSProperties
-                        }
-                      />
-                    ))}
-                  </div>
-                )}
-
-                {/* Sliding Glossy Blue Water Droplet + Concentric Water Ripples */}
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute left-0 top-0 z-20 h-11 flex items-center justify-center"
-                  style={{
-                    width: SLOT_WIDTH,
-                    transform: `translateX(${idx * SLOT_WIDTH}px)`,
-                    transition: "transform 500ms cubic-bezier(0.22, 1, 0.36, 1)",
-                  }}
-                >
-                  {/* Soft ambient blue pool glow */}
-                  <span className="absolute w-14 h-4 translate-y-3 rounded-full bg-[#38BDF8]/45 blur-[6px]" />
-
-                  {/* Concentric glowing perspective ripple rings under droplet */}
-                  <svg
-                    width="64"
-                    height="22"
-                    viewBox="0 0 80 28"
-                    fill="none"
-                    className="absolute translate-y-3 drop-shadow-[0_1px_5px_rgba(14,165,233,0.55)]"
-                  >
-                    <defs>
-                      <radialGradient id="aquaRipplePool" cx="50%" cy="50%" r="50%">
-                        <stop offset="0%" stopColor="#38BDF8" stopOpacity="0.45" />
-                        <stop offset="65%" stopColor="#0EA5E9" stopOpacity="0.2" />
-                        <stop offset="100%" stopColor="#0EA5E9" stopOpacity="0" />
-                      </radialGradient>
-                    </defs>
-                    <ellipse cx="40" cy="14" rx="38" ry="11.5" fill="url(#aquaRipplePool)" />
-                    <ellipse
-                      cx="40"
-                      cy="14"
-                      rx="35"
-                      ry="10.2"
-                      stroke="#FFFFFF"
-                      strokeOpacity="0.88"
-                      strokeWidth="1.4"
-                    />
-                    <ellipse
-                      cx="40"
-                      cy="14"
-                      rx="24"
-                      ry="6.8"
-                      stroke="#BAE6FD"
-                      strokeOpacity="0.95"
-                      strokeWidth="1.5"
-                    />
-                    <ellipse
-                      cx="40"
-                      cy="14"
-                      rx="13"
-                      ry="3.6"
-                      stroke="#FFFFFF"
-                      strokeOpacity="0.95"
-                      strokeWidth="1.4"
-                    />
-                  </svg>
-
-                  {/* Floating Glossy 3D Blue Teardrop */}
-                  <div
-                    key={`drop-${transitionCount}`}
-                    className="relative -translate-y-1"
-                    style={
-                      transitionCount > 0
-                        ? { animation: "aqua-drop-glide 500ms cubic-bezier(0.22, 1, 0.36, 1)" }
-                        : undefined
-                    }
-                  >
-                    <svg
-                      width="24"
-                      height="30"
-                      viewBox="0 0 24 30"
-                      fill="none"
-                      className="drop-shadow-[0_3px_8px_rgba(1,18,126,0.45)]"
-                    >
-                      <defs>
-                        <radialGradient id="aquaDropletFill" cx="35%" cy="30%" r="72%">
-                          <stop offset="0%" stopColor="#E0F2FE" />
-                          <stop offset="28%" stopColor="#38BDF8" />
-                          <stop offset="68%" stopColor="#0284C7" />
-                          <stop offset="100%" stopColor="#013A8A" />
-                        </radialGradient>
-                      </defs>
-                      {/* Glossy 3D Teardrop Body */}
-                      <path
-                        d="M12 1.8C12 1.8 4 11.4 4 17.6C4 22.4 7.58 26.2 12 26.2C16.42 26.2 20 22.4 20 17.6C20 11.4 12 1.8 12 1.8Z"
-                        fill="url(#aquaDropletFill)"
-                        stroke="#E0F2FE"
-                        strokeWidth="0.9"
-                      />
-                      {/* Bright ice-white curved specular gloss */}
-                      <path
-                        d="M9.6 9.6C7.85 12.4 6.85 15.1 6.85 17.4C6.85 19.2 7.45 20.6 8.45 21.7"
-                        stroke="white"
-                        strokeOpacity="0.92"
-                        strokeWidth="1.85"
-                        strokeLinecap="round"
-                      />
-                      {/* Lower caustic glow dot */}
-                      <circle cx="14.6" cy="20.6" r="1.2" fill="#E0F2FE" fillOpacity="0.85" />
-                    </svg>
-                  </div>
-                </div>
-
-                {/* Interactive Slide Slots (clean hollow circular rings when inactive) */}
-                {slides.map((s, i) => {
-                  const isSelected = i === idx;
-                  return (
-                    <button
-                      key={s.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={isSelected}
-                      aria-label={`Slide ${i + 1}: ${s.title}`}
-                      onClick={() => goToSlide(i)}
-                      style={{ width: SLOT_WIDTH }}
-                      className="group relative z-10 h-11 flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]/50 rounded-full"
-                    >
-                      <span
-                        className={`block size-3 rounded-full border-2 transition-all duration-500 ${
-                          isSelected
-                            ? "opacity-0 scale-50 border-transparent"
-                            : "border-[#5D84AA] bg-transparent shadow-[0_0_0_1px_rgba(255,255,255,0.7),0_1px_4px_rgba(1,18,126,0.22)] group-hover:border-[#0284C7] group-hover:scale-125"
-                        }`}
-                      />
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
           </>
         )}
       </div>
