@@ -407,6 +407,48 @@
   }
 }
 
+/* DK Digital-inspired dual mix-blend-mode custom cursor */
+.dk-cursor,
+.dk-cursor-outline {
+  position: fixed;
+  top: 0;
+  left: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 9999;
+  mix-blend-mode: difference;
+  will-change: transform, opacity;
+}
+
+.dk-cursor {
+  width: 10px;
+  height: 10px;
+  background: #ffffff;
+  transition: opacity 0.2s ease;
+}
+
+.dk-cursor-outline {
+  width: 35px;
+  height: 35px;
+  border: 2px solid #ffffff;
+  opacity: 0.8;
+  background: transparent;
+  transition: background-color 0.3s ease, border-color 0.3s ease, opacity 0.2s ease;
+}
+
+.dk-cursor-outline[data-hover="true"] {
+  background: #ffffff;
+  border-color: #ffffff;
+  opacity: 0.9;
+}
+
+@media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
+  .dk-cursor,
+  .dk-cursor-outline {
+    display: none !important;
+  }
+}
+
 .liquid-glass {
   position: relative;
   isolation: isolate;
