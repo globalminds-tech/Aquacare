@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import CustomCursor from "@/components/custom-cursor";
 
 export type CartItemDto = {
   id: string;
@@ -186,7 +185,6 @@ export function StorefrontProvider({ children }: { children: React.ReactNode }) 
       }}
     >
       {children}
-      <CustomCursor />
       {/* Floating Toasts */}
       <div className="fixed bottom-20 md:bottom-5 right-4 z-50 flex flex-col gap-2 pointer-events-none">
         {toasts.map((t) => (

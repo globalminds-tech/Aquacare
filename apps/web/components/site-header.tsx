@@ -15,6 +15,11 @@ import {
 } from "lucide-react";
 import { formatINR } from "@aquacare/ui/lib/format";
 import { useStorefront } from "@/components/storefront-context";
+import {
+  DEFAULT_FACEBOOK_URL,
+  DEFAULT_INSTAGRAM_URL,
+  resolveSocialUrl,
+} from "@/lib/social";
 
 type SearchResult = {
   products: Array<{
@@ -90,7 +95,7 @@ function ActiveDesktopNav() {
 }
 
 const ANNOUNCEMENT_SLIDES = [
-  { text: "4L+ People Trust AquaCare", ctaLabel: "Shop Now", ctaHref: "/shop" },
+  { text: "4 Lakhs+ People Trusted AquaCare", ctaLabel: "Shop Now", ctaHref: "/shop" },
   { text: "Free Delivery & Installation on Water Purifiers", ctaLabel: "Explore Products", ctaHref: "/shop" },
   { text: "20+ Years Experience · 3 Branches Across Chennai", ctaLabel: "Contact Us", ctaHref: "/contact" },
   { text: "Save Big on RO, UV & Alkaline Flash Deals", ctaLabel: "View Offers", ctaHref: "/offers" },
@@ -107,12 +112,8 @@ export function SiteHeader({
 }) {
   const router = useRouter();
   const { cartCount, wishlistIds } = useStorefront();
-  const instagramUrl =
-    company?.instagramUrl?.trim() ||
-    "https://www.instagram.com/aqua_care_shop?fqnt=MXB1MXl5dWkzeDJ5bQ==";
-  const facebookUrl =
-    company?.facebookUrl?.trim() ||
-    "https://www.facebook.com/share/1TDg15V27s/?mibextid=wwXIfr";
+  const instagramUrl = resolveSocialUrl(company?.instagramUrl, DEFAULT_INSTAGRAM_URL);
+  const facebookUrl = resolveSocialUrl(company?.facebookUrl, DEFAULT_FACEBOOK_URL);
 
   const slides = React.useMemo(() => {
     const custom = announcement?.trim();

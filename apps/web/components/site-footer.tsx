@@ -1,6 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import {
+  DEFAULT_FACEBOOK_URL,
+  DEFAULT_INSTAGRAM_URL,
+  resolveSocialUrl,
+} from "@/lib/social";
 
 function FacebookIcon({ className = "size-4" }: { className?: string }) {
   return (
@@ -54,12 +59,8 @@ export function SiteFooter({
   const companyName = company?.name?.trim() || "Aqua Care Hi-Tech Systems";
   const gstin = company?.gstin?.trim();
 
-  const facebookUrl =
-    company?.facebookUrl?.trim() ||
-    "https://www.facebook.com/share/1TDg15V27s/?mibextid=wwXIfr";
-  const instagramUrl =
-    company?.instagramUrl?.trim() ||
-    "https://www.instagram.com/aqua_care_shop?fqnt=MXB1MXl5dWkzeDJ5bQ==";
+  const facebookUrl = resolveSocialUrl(company?.facebookUrl, DEFAULT_FACEBOOK_URL);
+  const instagramUrl = resolveSocialUrl(company?.instagramUrl, DEFAULT_INSTAGRAM_URL);
   const youtubeUrl =
     company?.youtubeUrl?.trim() ||
     "https://www.youtube.com/results?search_query=Aqua+Care+Hi-Tech+Systems";
