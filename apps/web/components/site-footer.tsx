@@ -141,7 +141,7 @@ export function SiteFooter({
             {/* FOOTER MENU */}
             <div className="col-span-1 lg:col-span-2 space-y-3">
               <h3 className="text-xs font-bold uppercase tracking-wider text-white">
-                Footer Menu
+                Policies
               </h3>
               <ul className="space-y-2.5 text-xs text-sky-100/90">
                 <li>
