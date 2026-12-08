@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Edit3, FileText, HelpCircle, Image as ImageIcon, Plus, Save, Trash2, Video } from "lucide-react";
+import { Edit3, FileText, Film, HelpCircle, Image as ImageIcon, Plus, Save, Trash2, Video } from "lucide-react";
 import { Button } from "@aquacare/ui/components/ui/button";
 import { Input } from "@aquacare/ui/components/ui/input";
 import { Label } from "@aquacare/ui/components/ui/label";
@@ -9,6 +9,10 @@ import { Select } from "@aquacare/ui/components/ui/select";
 import { Textarea } from "@aquacare/ui/components/ui/textarea";
 import { Badge } from "@aquacare/ui/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@aquacare/ui/components/ui/card";
+import {
+  classifyTestimonialSection,
+  stripTestimonialSectionTag,
+} from "@aquacare/ui/lib/testimonials";
 import { BannerUploader } from "@/components/admin/banner-uploader";
 import { ImageUploader } from "@/components/admin/image-uploader";
 
@@ -148,7 +152,7 @@ export function CmsManager({
   const [testimonials, setTestimonials] = React.useState(initialTestimonials);
   const [pages, setPages] = React.useState(() => initialPages.filter((p) => p.slug !== "about"));
   const [faqs, setFaqs] = React.useState(initialFaqs);
-  const [tab, setTab] = React.useState<"banners" | "testimonials" | "pages" | "faqs">("banners");
+  const [tab, setTab] = React.useState<"banners" | "testimonials" | "review_videos" | "pages" | "faqs">("banners");
 
   // Banner form
   const [editingBannerId, setEditingBannerId] = React.useState<string | null>(null);
@@ -170,10 +174,19 @@ export function CmsManager({
   const [tRole, setTRole] = React.useState("");
   const [tQuote, setTQuote] = React.useState("");
 
+  // Review Video form
+  const [rvUrl, setRvUrl] = React.useState("");
+  const [rvAuthor, setRvAuthor] = React.useState("");
+  const [rvRole, setRvRole] = React.useState("");
+  const [rvQuote, setRvQuote] = React.useState("");
+  const [rvSaving, setRvSaving] = React.useState(false);
+  const [rvError, setRvError] = React.useState<string | null>(null);
+
   // CMS Page edit
   const initialPolicyPages = initialPages.filter((p) => p.slug !== "about");
   const [selectedSlug, setSelectedSlug] = React.useState(initialPolicyPages[0]?.slug || "privacy-policy");
   const currentPage = pages.find((p) => p.slug === selectedSlug);
+  const reviewVideos = testimonials.filter((t) => classifyTestimonialSection(t) === "review_video");
   const [pTitle, setPTitle] = React.useState(currentPage?.title || "");
   const [pContent, setPContent] = React.useState(currentPage?.content || "");
 
@@ -296,6 +309,44 @@ export function CmsManager({
     await refresh();
   }
 
+  async function addReviewVideo(e: React.FormEvent) {
+    e.preventDefault();
+    setRvError(null);
+    if (!rvUrl.trim()) {
+      setRvError("Please upload a video or paste a video URL.");
+      return;
+    }
+    setRvSaving(true);
+    try {
+      const res = await fetch("/api/cms", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          section: "testimonial",
+          targetSection: "review_video",
+          embedUrl: rvUrl.trim(),
+          authorName: rvAuthor.trim() || null,
+          authorRole: rvRole.trim() || null,
+          quote: rvQuote.trim() || null,
+          thumbnailUrl: null,
+          sortOrder: testimonials.length + 1,
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        setRvError(data?.error || "Failed to publish review video");
+        return;
+      }
+      setRvUrl("");
+      setRvAuthor("");
+      setRvRole("");
+      setRvQuote("");
+      await refresh();
+    } finally {
+      setRvSaving(false);
+    }
+  }
+
   async function savePage(e: React.FormEvent) {
     e.preventDefault();
     await fetch("/api/cms", {
@@ -345,6 +396,7 @@ export function CmsManager({
         {[
           { key: "banners", label: "Hero Banners", icon: ImageIcon },
           { key: "testimonials", label: "Video Reels & Testimonials", icon: Video },
+          { key: "review_videos", label: "Review Videos", icon: Film },
           { key: "pages", label: "Static & Policy Pages", icon: FileText },
           { key: "faqs", label: "FAQs", icon: HelpCircle },
         ].map((t) => {
@@ -640,6 +692,76 @@ export function CmsManager({
                   </Button>
                 </div>
               ))}
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {tab === "review_videos" && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <Card>
+            <CardHeader><CardTitle className="text-base">Add Review Video</CardTitle></CardHeader>
+            <CardContent>
+              <form onSubmit={addReviewVideo} className="space-y-3">
+                <ImageUploader
+                  value={rvUrl}
+                  onChange={setRvUrl}
+                  folder="review-videos"
+                  mediaType="video"
+                  buttonLabel="Upload Video"
+                  placeholder="Upload MP4/WebM review video or paste YouTube URL"
+                />
+                <p className="text-[11px] text-muted-foreground">
+                  Upload an MP4/WebM customer review video or paste a YouTube video URL to display in the homepage Review Videos section.
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  <Input
+                    placeholder="Customer Name (optional)"
+                    value={rvAuthor}
+                    onChange={(e) => setRvAuthor(e.target.value)}
+                  />
+                  <Input
+                    placeholder="City / Purifier Owned"
+                    value={rvRole}
+                    onChange={(e) => setRvRole(e.target.value)}
+                  />
+                </div>
+                <Textarea
+                  placeholder="Customer quote..."
+                  value={rvQuote}
+                  onChange={(e) => setRvQuote(e.target.value)}
+                />
+                {rvError && <p className="text-xs text-destructive">{rvError}</p>}
+                <Button type="submit" disabled={rvSaving} className="gap-1">
+                  <Plus className="size-4" /> {rvSaving ? "Publishing..." : "Publish Review Video"}
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader><CardTitle className="text-base">Published Review Videos</CardTitle></CardHeader>
+            <CardContent className="space-y-2.5">
+              {reviewVideos.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No review videos published yet.</p>
+              ) : (
+                reviewVideos.map((t) => (
+                  <div key={t.id} className="flex items-center justify-between gap-3 rounded-xl border border-border p-3 text-sm">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <Badge variant="aqua">{t.platform}</Badge>
+                        <span className="font-semibold">{t.authorName}</span>
+                      </div>
+                      <p className="text-xs text-muted-foreground truncate mt-1">
+                        {stripTestimonialSectionTag(t.embedUrl) || t.quote}
+                      </p>
+                    </div>
+                    <Button variant="ghost" size="icon-xs" aria-label="Delete review video" onClick={() => del("testimonial", t.id)}>
+                      <Trash2 className="size-4 text-destructive" />
+                    </Button>
+                  </div>
+                ))
+              )}
             </CardContent>
           </Card>
         </div>
