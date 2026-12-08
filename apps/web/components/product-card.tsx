@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Check, Eye, Heart, Star } from "lucide-react";
+import { Check, Eye, Heart } from "lucide-react";
 import { formatINR, formatViewCount } from "@aquacare/ui/lib/format";
 import { Badge } from "@aquacare/ui/components/ui/badge";
 import { Button } from "@aquacare/ui/components/ui/button";
@@ -219,36 +219,6 @@ export function ProductCard({
             />
           </button>
         </div>
-
-        {/* Bottom-left Rating / Reviews Pill */}
-        <Link
-          href={`/products/${product.slug}#reviews`}
-          className="absolute bottom-2.5 left-2.5 z-10 inline-flex items-center gap-1 rounded-md bg-white/95 backdrop-blur-xs px-2 py-0.5 text-[11px] font-medium shadow-xs hover:bg-white transition-colors max-w-[calc(100%-1.25rem)]"
-          aria-label={
-            product.reviewCount > 0
-              ? `Rated ${product.avgRating.toFixed(1)} out of 5 from ${product.reviewCount} reviews`
-              : "No reviews yet"
-          }
-        >
-          {product.reviewCount > 0 ? (
-            <>
-              <span className="font-bold text-foreground">
-                {product.avgRating.toFixed(1)}
-              </span>
-              <Star className="size-3 fill-emerald-600 text-emerald-600 shrink-0" />
-              <span className="text-muted-foreground">
-                ({product.reviewCount.toLocaleString("en-IN")})
-              </span>
-            </>
-          ) : (
-            <>
-              <Star className="size-3 text-muted-foreground/60 shrink-0" />
-              <span className="text-[10px] text-muted-foreground truncate">
-                No reviews yet
-              </span>
-            </>
-          )}
-        </Link>
 
         <Link href={`/products/${product.slug}`} className="relative block h-full w-full">
           {(hasHovered ? imageList : imageList.slice(0, 1)).map((img, i) => (
