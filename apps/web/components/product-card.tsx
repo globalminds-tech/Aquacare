@@ -77,10 +77,12 @@ export function ProductCard({
   product,
   layout = "grid",
   className = "",
+  fullBleedImage = false,
 }: {
   product: EnrichedProduct;
   layout?: "grid" | "list";
   className?: string;
+  fullBleedImage?: boolean;
 }) {
   const { addToCart, toggleWishlist, wishlistIds } = useStorefront();
   const cardRef = React.useRef<HTMLElement | null>(null);
@@ -179,26 +181,24 @@ export function ProductCard({
           setIsHovering(false);
           setActiveImgIdx(0);
         }}
-        className={`relative overflow-hidden rounded-2xl shadow-xs transition-all group-hover:shadow-md ${layout === "list"
-          ? "aspect-[11/10] w-full sm:w-56 shrink-0"
-          : "aspect-[11/10] w-full"
-          }`}
+        className={`relative overflow-hidden transition-all ${
+          layout === "list"
+            ? "aspect-[11/10] w-full sm:w-56 shrink-0 rounded-2xl shadow-xs group-hover:shadow-md"
+            : fullBleedImage
+              ? "aspect-[11/10] w-full"
+              : "aspect-[11/10] w-full rounded-2xl shadow-xs group-hover:shadow-md"
+        }`}
       >
-        {/* Top-left compact badge */}
-        <div className="absolute left-2.5 top-2.5 z-10 flex flex-wrap gap-1 max-w-[calc(100%-3.5rem)]">
-          {outOfStock ? (
-            <Badge variant="destructive" className="rounded-full px-2.5 py-0.5 text-[10px] font-semibold shadow-xs">
-              Out of Stock
-            </Badge>
-          ) : product.pricing.discountPercent > 0 ? (
-            <Badge variant="success" className="rounded-full px-2.5 py-0.5 text-[10px] font-semibold shadow-xs">
-              {product.pricing.discountPercent}% OFF
-            </Badge>
-          ) : product.isPopular ? (
-            <Badge variant="success" className="rounded-full px-2.5 py-0.5 text-[10px] font-semibold shadow-xs">
-              New
-            </Badge>
-          ) : null}
+        {/* Top-left view count */}
+        <div className="absolute left-2.5 top-2.5 z-10 flex items-center max-w-[calc(100%-3.5rem)]">
+          <span
+            className="inline-flex items-center gap-1 rounded-full bg-white/95 backdrop-blur-xs px-2.5 py-0.5 text-[11px] font-semibold text-primary/80 shadow-xs"
+            title={`${product.viewCount.toLocaleString("en-IN")} views`}
+            aria-label={`${product.viewCount} views`}
+          >
+            <Eye className="size-3.5 text-primary/75 shrink-0" />
+            <span>{formatViewCount(product.viewCount)}</span>
+          </span>
         </div>
 
         {/* Top-right Wishlist Icon Button */}
@@ -220,6 +220,36 @@ export function ProductCard({
           </button>
         </div>
 
+        {/* Bottom-left Rating / Reviews Pill */}
+        <Link
+          href={`/products/${product.slug}#reviews`}
+          className="absolute bottom-2.5 left-2.5 z-10 inline-flex items-center gap-1 rounded-md bg-white/95 backdrop-blur-xs px-2 py-0.5 text-[11px] font-medium shadow-xs hover:bg-white transition-colors max-w-[calc(100%-1.25rem)]"
+          aria-label={
+            product.reviewCount > 0
+              ? `Rated ${product.avgRating.toFixed(1)} out of 5 from ${product.reviewCount} reviews`
+              : "No reviews yet"
+          }
+        >
+          {product.reviewCount > 0 ? (
+            <>
+              <span className="font-bold text-foreground">
+                {product.avgRating.toFixed(1)}
+              </span>
+              <Star className="size-3 fill-emerald-600 text-emerald-600 shrink-0" />
+              <span className="text-muted-foreground">
+                ({product.reviewCount.toLocaleString("en-IN")})
+              </span>
+            </>
+          ) : (
+            <>
+              <Star className="size-3 text-muted-foreground/60 shrink-0" />
+              <span className="text-[10px] text-muted-foreground truncate">
+                No reviews yet
+              </span>
+            </>
+          )}
+        </Link>
+
         <Link href={`/products/${product.slug}`} className="relative block h-full w-full">
           {(hasHovered ? imageList : imageList.slice(0, 1)).map((img, i) => (
             <img
@@ -235,63 +265,57 @@ export function ProductCard({
       </div>
 
       {/* Below-Card Title, Price & Add to Cart */}
-      <div className={`flex flex-col gap-1.5 ${layout === "list" ? "flex-1 py-1" : "flex-1 pt-2.5 px-0.5"}`}>
+      <div
+        className={`flex flex-col gap-1.5 ${
+          layout === "list"
+            ? "flex-1 py-1"
+            : fullBleedImage
+              ? "flex-1 p-2.5 sm:p-3"
+              : "flex-1 pt-2.5 px-0.5"
+        }`}
+      >
         <Link href={`/products/${product.slug}`} className="block">
           <h3 className="text-[13px] sm:text-sm font-medium leading-snug text-foreground line-clamp-2 group-hover:text-primary transition-colors">
             {product.name}
           </h3>
         </Link>
 
-        <Link
-          href={`/products/${product.slug}#reviews`}
-          className="inline-flex w-fit items-center gap-1 text-[11px] sm:text-xs hover:text-primary transition-colors"
-          aria-label={
-            product.reviewCount > 0
-              ? `Rated ${product.avgRating.toFixed(1)} out of 5 from ${product.reviewCount} reviews`
-              : "No reviews yet"
-          }
-        >
-          <Star
-            className={`size-3.5 shrink-0 ${
-              product.reviewCount > 0
-                ? "fill-amber-400 text-amber-400"
-                : "text-muted-foreground/50"
-            }`}
-          />
-          {product.reviewCount > 0 ? (
-            <>
-              <span className="font-bold text-foreground">
-                {product.avgRating.toFixed(1)}
-              </span>
-              <span className="text-muted-foreground">
-                ({product.reviewCount} {product.reviewCount === 1 ? "review" : "reviews"})
-              </span>
-            </>
-          ) : (
-            <span className="text-muted-foreground">No reviews yet</span>
-          )}
-        </Link>
-
-        <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
-          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-            <span className="text-sm sm:text-[15px] font-bold text-foreground">
+        <div className="flex flex-nowrap items-center justify-between gap-1 sm:gap-1.5 min-w-0">
+          <div className="flex flex-nowrap items-baseline gap-1 sm:gap-1.5 min-w-0">
+            <span className="text-xs sm:text-sm font-bold tracking-tight text-foreground whitespace-nowrap shrink-0">
               {formatINR(product.pricing.effectivePrice)}
             </span>
             {product.pricing.discountAmount > 0 && (
-              <span className="text-xs text-muted-foreground">
-                MRP <span className="line-through">{formatINR(product.pricing.mrp)}</span>
+              <span className="text-[10px] sm:text-[11px] tracking-tight text-muted-foreground whitespace-nowrap truncate">
+                <span className="hidden xl:inline">MRP </span>
+                <span className="line-through">{formatINR(product.pricing.mrp)}</span>
               </span>
             )}
           </div>
-          <span
-            className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary/80 shrink-0"
-            title={`${product.viewCount.toLocaleString("en-IN")} views`}
-            aria-label={`${product.viewCount} views`}
-          >
-            <Eye className="size-3.5 text-primary/75 shrink-0" />
-            <span>{formatViewCount(product.viewCount)}</span>
-          </span>
+          {outOfStock ? (
+            <Badge variant="destructive" className="rounded-full px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] font-semibold tracking-tight whitespace-nowrap shadow-xs shrink-0">
+              Out of Stock
+            </Badge>
+          ) : product.pricing.discountPercent > 0 ? (
+            <Badge variant="success" className="rounded-full px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] font-semibold tracking-tight whitespace-nowrap shadow-xs shrink-0">
+              {product.pricing.discountPercent}% OFF
+            </Badge>
+          ) : product.isPopular ? (
+            <Badge variant="success" className="rounded-full px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] font-semibold tracking-tight whitespace-nowrap shadow-xs shrink-0">
+              New
+            </Badge>
+          ) : null}
         </div>
+
+        {product.pricing.effectivePrice >= 8 && (
+          <p className="text-xs sm:text-[13px] font-medium text-muted-foreground whitespace-nowrap">
+            EMI{" "}
+            <span className="font-semibold text-foreground">
+              {formatINR(product.pricing.effectivePrice / 8)}
+            </span>
+            /month
+          </p>
+        )}
 
         <div className={layout === "list" ? "pt-1" : "mt-auto pt-1"}>
           <Button

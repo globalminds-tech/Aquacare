@@ -154,35 +154,37 @@ export function ProductDetailClient({
       {/* Main Two-Column Product Section */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Image Gallery */}
-        <div className="lg:col-span-6 space-y-4">
-          <div className="relative aspect-[11/10] w-full max-h-[520px] rounded-2xl overflow-hidden shadow-xs">
-            <img
-              src={images[activeImg]?.url}
-              alt={images[activeImg]?.altText || product.name}
-              className="h-full w-full object-cover"
-            />
-          </div>
-
-          {images.length > 1 && (
-            <div className="flex gap-3 overflow-x-auto py-0.5">
-              {images.map((img, i) => (
-                <button
-                  key={img.id || i}
-                  type="button"
-                  onClick={() => setActiveImg(i)}
-                  className={`h-[72px] w-20 rounded-xl overflow-hidden shrink-0 transition-all ${
-                    i === activeImg ? "ring-2 ring-primary" : "opacity-80 hover:opacity-100"
-                  }`}
-                >
-                  <img src={img.url} alt={img.altText} className="h-full w-full object-cover" />
-                </button>
-              ))}
+        <div className="lg:col-span-5">
+          <div className="w-full max-w-[380px] sm:max-w-[400px] mx-auto space-y-3">
+            <div className="relative aspect-square w-full rounded-2xl border border-border/80 bg-white overflow-hidden shadow-xs">
+              <img
+                src={images[activeImg]?.url}
+                alt={images[activeImg]?.altText || product.name}
+                className="h-full w-full object-contain"
+              />
             </div>
-          )}
+
+            {images.length > 1 && (
+              <div className="flex gap-2.5 overflow-x-auto px-1 py-1">
+                {images.map((img, i) => (
+                  <button
+                    key={img.id || i}
+                    type="button"
+                    onClick={() => setActiveImg(i)}
+                    className={`size-16 rounded-xl border border-border/70 bg-white overflow-hidden shrink-0 transition-all ${
+                      i === activeImg ? "ring-2 ring-primary border-primary" : "opacity-80 hover:opacity-100"
+                    }`}
+                  >
+                    <img src={img.url} alt={img.altText} className="h-full w-full object-contain" />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Buy Box */}
-        <div className="lg:col-span-6 space-y-5">
+        <div className="lg:col-span-7 space-y-5">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <Link href={`/brands/${product.brand.slug}`}>

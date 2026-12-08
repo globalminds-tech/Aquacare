@@ -117,7 +117,8 @@ async function HomeContent() {
                 <ProductCard
                   key={p.id}
                   product={p}
-                  className="rounded-2xl bg-white p-2.5 sm:p-3 border border-sky-100/90 shadow-xs"
+                  fullBleedImage
+                  className="overflow-hidden rounded-2xl bg-white border border-sky-100/90 shadow-xs"
                 />
               ))}
             </div>
@@ -133,15 +134,15 @@ async function HomeContent() {
 
       {/* 5. Shop by Category */}
       <section className="w-full pt-6 pb-4">
-        <div className="w-full bg-gradient-to-b from-[#eaf5ff] via-[#eef7ff] to-[#e2f1ff] border-y border-sky-200/60 py-8 sm:py-11">
+        <div className="w-full bg-gradient-to-b from-[#eaf5ff] via-[#eef7ff] to-[#e2f1ff] border-y border-sky-200/60 py-6 sm:py-11">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 w-full">
-            <div className="text-center mb-7 sm:mb-9">
+            <div className="text-center mb-5 sm:mb-9">
               <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
                 Shop by Category
               </h2>
             </div>
 
-            <div className="flex flex-wrap justify-center gap-3.5 sm:gap-4">
+            <div className="flex flex-wrap justify-center gap-3 sm:gap-4 max-w-[92%] sm:max-w-none mx-auto">
           {categories.map((cat) => {
             const imgSrc = cat.imageUrl || categoryFallbackImg.get(cat.id);
 
@@ -149,9 +150,9 @@ async function HomeContent() {
               <Link
                 key={cat.id}
                 href={`/shop?category=${cat.slug}`}
-                className="category-glass-card group w-[calc((100%-0.875rem)/2)] sm:w-[calc((100%-2rem)/3)] md:w-[calc((100%-3rem)/4)] lg:w-[calc((100%-5rem)/6)] rounded-2xl overflow-hidden flex flex-col items-center text-center transition-all duration-200 hover:-translate-y-0.5"
+                className="category-glass-card group w-[calc((100%-0.75rem)/2)] sm:w-[calc((100%-2rem)/3)] md:w-[calc((100%-3rem)/4)] lg:w-[calc((100%-5rem)/6)] rounded-xl sm:rounded-2xl overflow-hidden flex flex-col items-center text-center transition-all duration-200 hover:-translate-y-0.5"
               >
-                <div className="aspect-square w-full bg-[#F8FBFF]/80 border-b border-sky-200/45 flex items-center justify-center overflow-hidden">
+                <div className="aspect-[5/4] sm:aspect-square w-full bg-[#F8FBFF]/80 border-b border-sky-200/45 flex items-center justify-center overflow-hidden">
                   {imgSrc ? (
                     <img
                       src={imgSrc}
@@ -166,8 +167,8 @@ async function HomeContent() {
                   )}
                 </div>
 
-                <div className="px-3 py-2.5 sm:px-3.5 sm:py-3 w-full flex-1 flex items-center justify-center">
-                  <p className="text-xs sm:text-sm font-bold text-foreground leading-snug line-clamp-2 group-hover:text-primary transition-colors w-full">
+                <div className="px-2.5 py-2 sm:px-3.5 sm:py-3 w-full flex-1 flex items-center justify-center">
+                  <p className="text-[11px] sm:text-sm font-bold text-foreground leading-snug line-clamp-2 group-hover:text-primary transition-colors w-full">
                     {cat.name}
                   </p>
                 </div>
@@ -226,3 +227,4 @@ export default function HomePage() {
     </StorefrontShell>
   );
 }
+

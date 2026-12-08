@@ -2,108 +2,144 @@
 
 import * as React from "react";
 
-const INTERACTIVE_SELECTOR = 'a, button, [role="button"], input[type="submit"], input[type="button"]';
+function subscribeFinePointer(callback: () => void) {
+  const mql = window.matchMedia("(hover: hover) and (pointer: fine)");
+  mql.addEventListener("change", callback);
+  return () => mql.removeEventListener("change", callback);
+}
 
-export function CustomCursor() {
-  const dotRef = React.useRef<HTMLDivElement | null>(null);
-  const outlineRef = React.useRef<HTMLDivElement | null>(null);
+function getFinePointerSnapshot() {
+  return window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+}
+
+function getFinePointerServerSnapshot() {
+  return false;
+}
+
+/**
+ * Dot + trailing ring cursor.
+ * Usage: render <CustomCursor /> once near the root of your app.
+ * Add data-cursor-text="View" to any element to show a label while hovering.
+ */
+export function CustomCursor({
+  color = "#0a12a1",
+  accent = "#0ea5e9",
+  ease = 0.15,
+}: {
+  color?: string;
+  accent?: string;
+  ease?: number;
+}) {
+  const dotRef = React.useRef<HTMLDivElement>(null);
+  const ringRef = React.useRef<HTMLDivElement>(null);
+  const [state, setState] = React.useState({ hover: false, down: false, text: "" });
+  const enabled = React.useSyncExternalStore(
+    subscribeFinePointer,
+    getFinePointerSnapshot,
+    getFinePointerServerSnapshot
+  );
 
   React.useEffect(() => {
-    if (typeof window === "undefined") return;
-    if (
-      window.matchMedia("(hover: none), (pointer: coarse), (prefers-reduced-motion: reduce)").matches
-    ) {
-      return;
-    }
+    if (!enabled) return;
 
-    const dot = dotRef.current;
-    const outline = outlineRef.current;
-    if (!dot || !outline) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.documentElement.setAttribute("data-custom-cursor", "active");
 
-    let mouseX = -100;
-    let mouseY = -100;
-    let dotX = -100;
-    let dotY = -100;
-    let outlineX = -100;
-    let outlineY = -100;
-    let visible = false;
-    let hovering = false;
-    let dotScale = 1;
-    let outlineScale = 1;
-    let rafId = 0;
+    let mx = -100;
+    let my = -100;
+    let rx = -100;
+    let ry = -100;
+    let raf = 0;
+    const k = reduce ? 1 : ease;
 
-    function tick() {
-      dotX += (mouseX - dotX) * 0.45;
-      dotY += (mouseY - dotY) * 0.45;
-      outlineX += (mouseX - outlineX) * 0.15;
-      outlineY += (mouseY - outlineY) * 0.15;
+    const onMove = (e: MouseEvent) => {
+      mx = e.clientX;
+      my = e.clientY;
+    };
+    const onOver = (e: MouseEvent) => {
+      const target = e.target instanceof Element ? e.target : null;
+      const el = target?.closest<HTMLElement>(
+        "a, button, input, textarea, select, [data-cursor]"
+      );
+      setState((s) => ({
+        ...s,
+        hover: Boolean(el),
+        text: el?.dataset.cursorText || "",
+      }));
+    };
+    const onDown = () => setState((s) => ({ ...s, down: true }));
+    const onUp = () => setState((s) => ({ ...s, down: false }));
 
-      const targetDotScale = hovering ? 0.8 : 1;
-      const targetOutlineScale = hovering ? 2.4 : 1;
-      dotScale += (targetDotScale - dotScale) * 0.2;
-      outlineScale += (targetOutlineScale - outlineScale) * 0.2;
-
-      if (dot && outline) {
-        dot.style.transform = `translate3d(${dotX}px, ${dotY}px, 0) translate(-50%, -50%) scale(${dotScale})`;
-        outline.style.transform = `translate3d(${outlineX}px, ${outlineY}px, 0) translate(-50%, -50%) scale(${outlineScale})`;
+    const tick = () => {
+      rx += (mx - rx) * k;
+      ry += (my - ry) * k;
+      if (dotRef.current) {
+        dotRef.current.style.transform = `translate3d(${mx}px, ${my}px, 0)`;
       }
-
-      rafId = window.requestAnimationFrame(tick);
-    }
-
-    function onMouseMove(e: MouseEvent) {
-      mouseX = e.clientX;
-      mouseY = e.clientY;
-      if (!visible && dot && outline) {
-        visible = true;
-        dotX = mouseX;
-        dotY = mouseY;
-        outlineX = mouseX;
-        outlineY = mouseY;
-        dot.style.opacity = "1";
-        outline.style.opacity = "0.8";
+      if (ringRef.current) {
+        ringRef.current.style.transform = `translate3d(${rx}px, ${ry}px, 0)`;
       }
-    }
+      raf = requestAnimationFrame(tick);
+    };
+    tick();
 
-    function onMouseOver(e: MouseEvent) {
-      const target = e.target as Element | null;
-      const isInteractive = Boolean(target?.closest(INTERACTIVE_SELECTOR));
-      if (isInteractive !== hovering) {
-        hovering = isInteractive;
-        outline?.setAttribute("data-hover", hovering ? "true" : "false");
-      }
-    }
-
-    function onMouseLeaveWindow() {
-      visible = false;
-      hovering = false;
-      if (dot && outline) {
-        dot.style.opacity = "0";
-        outline.style.opacity = "0";
-        outline.setAttribute("data-hover", "false");
-      }
-    }
-
-    dot.style.opacity = "0";
-    outline.style.opacity = "0";
-    rafId = window.requestAnimationFrame(tick);
-
-    window.addEventListener("mousemove", onMouseMove, { passive: true });
-    document.addEventListener("mouseover", onMouseOver, { passive: true });
-    document.documentElement.addEventListener("mouseleave", onMouseLeaveWindow);
+    window.addEventListener("mousemove", onMove);
+    document.addEventListener("mouseover", onOver);
+    window.addEventListener("mousedown", onDown);
+    window.addEventListener("mouseup", onUp);
 
     return () => {
-      window.cancelAnimationFrame(rafId);
-      window.removeEventListener("mousemove", onMouseMove);
-      document.removeEventListener("mouseover", onMouseOver);
-      document.documentElement.removeEventListener("mouseleave", onMouseLeaveWindow);
+      cancelAnimationFrame(raf);
+      document.documentElement.removeAttribute("data-custom-cursor");
+      window.removeEventListener("mousemove", onMove);
+      document.removeEventListener("mouseover", onOver);
+      window.removeEventListener("mousedown", onDown);
+      window.removeEventListener("mouseup", onUp);
     };
-  }, []);
+  }, [enabled, ease]);
+
+  if (!enabled) return null;
+
+  const base: React.CSSProperties = {
+    position: "fixed",
+    top: 0,
+    left: 0,
+    pointerEvents: "none",
+    zIndex: 9999,
+    transform: "translate3d(-100px,-100px,0)",
+  };
+  const circle: React.CSSProperties = {
+    display: "grid",
+    placeItems: "center",
+    borderRadius: "50%",
+    transform: "translate(-50%, -50%)",
+    transition: "width .25s, height .25s, background .25s, border-color .25s",
+  };
+  const ringSize = state.hover ? 72 : state.down ? 32 : 44;
 
   return (
     <>
-      <div ref={dotRef} className="dk-cursor" aria-hidden="true" />
-      <div ref={outlineRef} className="dk-cursor-outline" aria-hidden="true" />
+      <div ref={dotRef} style={base} aria-hidden="true">
+        <span style={{ ...circle, width: 8, height: 8, background: color }} />
+      </div>
+      <div ref={ringRef} style={base} aria-hidden="true">
+        <span
+          style={{
+            ...circle,
+            width: ringSize,
+            height: ringSize,
+            border: `2px solid ${state.hover ? accent : color}`,
+            background: state.hover ? "rgba(14, 165, 233, 0.14)" : "transparent",
+            fontSize: 12,
+            fontWeight: 700,
+            color: accent,
+          }}
+        >
+          {state.text}
+        </span>
+      </div>
     </>
   );
 }
+
+export default CustomCursor;

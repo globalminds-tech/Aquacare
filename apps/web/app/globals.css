@@ -1,2 +1,7 @@
 @import "@aquacare/ui/globals.css";
 @source "../../../packages/ui/src";
+
+html[data-custom-cursor="active"],
+html[data-custom-cursor="active"] * {
+  cursor: none !important;
+}

@@ -11,7 +11,7 @@ type ReviewSnippet = {
 };
 
 const TOP_TICKER_ITEMS = [
-  "4L+ Happy Customers",
+  "4 Lakhs+ Happy Customers",
   "3 Branches Across Chennai",
   "20+ Years Experience",
   "130+ Purifier Models",
@@ -49,7 +49,7 @@ const FALLBACK_REVIEWS: ReviewSnippet[] = [
 ];
 
 const HIGHLIGHT_CARDS = [
-  { icon: Users, label: "4L+ Customers" },
+  { icon: Users, label: "4 Lakhs+ Customers" },
   { icon: MapPin, label: "3 Branches" },
   { icon: Award, label: "20+ Years Experience" },
   { icon: Layers, label: "130+ Purifier Models" },
