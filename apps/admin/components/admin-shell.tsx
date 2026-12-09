@@ -385,7 +385,7 @@ export function AdminShell({ user, userSlot, children }: AdminShellProps) {
             </button>
             <div className="hidden sm:block">
               <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-                Aqua Care Hi-Tech Systems
+                Aqua Care Hi-Tech System
               </p>
               <p className="text-xs text-muted-foreground">
                 Water Purifiers E-Commerce Operations Console

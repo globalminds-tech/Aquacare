@@ -13,7 +13,7 @@ export const metadata: Metadata = {
     default: "AquaCare Admin Portal",
     template: "%s | AquaCare Admin",
   },
-  description: "Aqua Care Hi-Tech Systems — E-Commerce, Inventory & Orders Admin Console",
+  description: "Aqua Care Hi-Tech System — E-Commerce, Inventory & Orders Admin Console",
   icons: {
     icon: "/icon.png",
   },

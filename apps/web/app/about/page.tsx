@@ -25,9 +25,9 @@ import { ContentPageSkeleton } from "@/components/page-skeletons";
 import { getSiteSettingsMap } from "@/lib/catalog";
 
 export const metadata: Metadata = {
-  title: "About Us | Aqua Care Hi-Tech Systems",
+  title: "About Us | Aqua Care Hi-Tech System",
   description:
-    "Learn about Aqua Care Hi-Tech Systems (est. 2008, Chennai) — authorized distributor and specialist store for RO, UV, Alkaline & Commercial water purifiers.",
+    "Learn about Aqua Care Hi-Tech System (est. 2008, Chennai) — authorized distributor and specialist store for RO, UV, Alkaline & Commercial water purifiers.",
 };
 
 function SectionHeading({ title }: { title: string }) {
@@ -54,7 +54,10 @@ async function AboutContent() {
   ]);
 
   const company = settings.company;
-  const companyName = company?.name || "Aqua Care Hi-Tech Systems";
+  const companyName = (company?.name || "Aqua Care Hi-Tech System").replace(
+    /\bSystems\b/gi,
+    "System"
+  );
   const phone = company?.phonePrimary || "+91 7810002366";
   const email = company?.email || "aquacarehs@gmail.com";
   const locationLabel = company?.address || "Head Office – Adambakkam, Chennai";

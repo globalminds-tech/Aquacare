@@ -28,7 +28,7 @@ export async function GET(
   const muted = rgb(0.3, 0.35, 0.47);
 
   let y = 795;
-  page.drawText("AQUA CARE HI-TECH SYSTEMS (AquaCareShop.com)", {
+  page.drawText("AQUA CARE HI-TECH SYSTEM (AquaCareShop.com)", {
     x: 42,
     y,
     size: 15,

@@ -77,7 +77,7 @@ function renderDesktopNav(pathname: string | null, categoryParam: string | null 
       <Link
         key={link.href}
         href={link.href}
-        className={`rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors ${active
+        className={`whitespace-nowrap rounded-full px-2.5 2xl:px-3.5 py-1.5 text-[13px] 2xl:text-sm font-semibold transition-colors ${active
           ? "bg-primary text-white shadow-xs"
           : "text-foreground/90 hover:bg-white/80 hover:text-primary"
           }`}
@@ -229,7 +229,7 @@ export function SiteHeader({
           </div>
 
           {/* Desktop Navigation */}
-          <nav className="hidden xl:flex items-center gap-1" aria-label="Main navigation">
+          <nav className="hidden xl:flex items-center gap-0.5 2xl:gap-1 shrink-0" aria-label="Main navigation">
             <React.Suspense fallback={<>{renderDesktopNav(null)}</>}>
               <ActiveDesktopNav />
             </React.Suspense>
@@ -258,7 +258,7 @@ export function SiteHeader({
           </nav>
 
           {/* Search Bar with Live Suggestions */}
-          <div className="relative flex-1 max-w-[220px] lg:max-w-[240px] hidden md:block">
+          <div className="relative flex-1 min-w-[96px] max-w-[130px] xl:max-w-[140px] 2xl:max-w-[160px] hidden md:block">
             <form onSubmit={onSearchSubmit} className="relative">
               <Search className="absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
               <input
@@ -271,7 +271,7 @@ export function SiteHeader({
                   setQuery(v);
                   if (v.trim().length < 2) setResults(null);
                 }}
-                placeholder="Search purifiers, filters..."
+                placeholder="Search"
                 className="h-8 w-full rounded-full border border-sky-200/90 bg-white/90 pl-8 pr-3 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:bg-white focus:outline-none focus:ring-3 focus:ring-primary/15 shadow-2xs"
               />
             </form>
@@ -341,10 +341,11 @@ export function SiteHeader({
 
             <Link
               href={customer ? "/account" : "/login"}
-              className="inline-flex items-center gap-1.5 rounded-full border border-sky-200/80 bg-white/90 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary hover:text-white transition-colors shadow-2xs"
+              title={customer ? customer.name : "Login"}
+              className="inline-flex items-center gap-1.5 rounded-full border border-sky-200/80 bg-white/90 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary hover:text-white transition-colors shadow-2xs shrink-0"
             >
-              <User className="size-4" />
-              <span className="hidden sm:inline">
+              <User className="size-4 shrink-0" />
+              <span className="hidden sm:inline-block max-w-[96px] truncate">
                 {customer ? customer.name.split(" ")[0] : "Login"}
               </span>
             </Link>

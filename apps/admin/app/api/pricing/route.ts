@@ -15,9 +15,9 @@ const bulkPriceSchema = z.object({
   mode: z.literal("bulk"),
   scope: z.enum(["ALL", "BRAND", "CATEGORY"]),
   targetId: z.string().optional(),
-  adjustmentType: z.enum(["PERCENT", "FLAT"]),
-  adjustmentValue: z.coerce.number(),
-  reason: z.string().min(2),
+  type: z.enum(["PERCENT", "FLAT"]),
+  value: z.coerce.number().refine((v) => v !== 0, "Delta cannot be 0"),
+  reason: z.string().trim().min(2).default("Bulk price revision"),
 });
 
 export async function GET() {
@@ -92,53 +92,80 @@ export async function POST(req: Request) {
     return Response.json({ product: updated });
   }
 
-  const parsed = bulkPriceSchema.safeParse(body);
-  if (!parsed.success) {
-    return Response.json({ error: parsed.error.issues[0]?.message || "Invalid bulk payload" }, { status: 400 });
-  }
-  const d = parsed.data;
-  const targets = await prisma.product.findMany({
-    where:
-      d.scope === "BRAND" && d.targetId
-        ? { brandId: d.targetId }
-        : d.scope === "CATEGORY" && d.targetId
-        ? { categoryId: d.targetId }
-        : {},
-  });
-
-  await prisma.$transaction(async (tx) => {
-    for (const prod of targets) {
-      const oldSelling = Number(prod.sellingPrice);
-      const nextSelling =
-        d.adjustmentType === "PERCENT"
-          ? Math.max(1, Math.round(oldSelling * (1 + d.adjustmentValue / 100)))
-          : Math.max(1, Math.round(oldSelling + d.adjustmentValue));
-      const nextMrp = Math.max(Number(prod.mrp), nextSelling);
-
-      await tx.priceHistory.create({
-        data: {
-          productId: prod.id,
-          oldMrp: prod.mrp,
-          newMrp: nextMrp,
-          oldSellingPrice: prod.sellingPrice,
-          newSellingPrice: nextSelling,
-          reason: d.reason,
-          changedById: user.id,
-        },
-      });
-      await tx.product.update({
-        where: { id: prod.id },
-        data: { sellingPrice: nextSelling, mrp: nextMrp },
-      });
+  if (body?.mode === "bulk") {
+    const parsed = bulkPriceSchema.safeParse(body);
+    if (!parsed.success) {
+      return Response.json({ error: parsed.error.issues[0]?.message || "Invalid data" }, { status: 400 });
     }
-  });
+    const d = parsed.data;
+    if (d.scope !== "ALL" && !d.targetId) {
+      return Response.json({ error: "Please select a brand or category" }, { status: 400 });
+    }
 
-  await logAdminAudit({
-    userId: user.id,
-    action: "BULK_UPDATE_PRICES",
-    entityType: "Product",
-    details: { count: targets.length, scope: d.scope, value: d.adjustmentValue },
-  });
+    const where =
+      d.scope === "BRAND"
+        ? { brandId: d.targetId }
+        : d.scope === "CATEGORY"
+          ? { categoryId: d.targetId }
+          : {};
 
-  return Response.json({ updatedCount: targets.length });
+    const targets = await prisma.product.findMany({
+      where,
+      select: { id: true, mrp: true, sellingPrice: true },
+    });
+
+    if (targets.length === 0) {
+      return Response.json({ error: "No matching products found for this scope" }, { status: 404 });
+    }
+
+    await prisma.$transaction(async (tx) => {
+      for (const p of targets) {
+        const oldMrp = Number(p.mrp);
+        const oldSelling = Number(p.sellingPrice);
+        const nextSelling =
+          d.type === "PERCENT"
+            ? Math.max(1, Math.round(oldSelling * (1 + d.value / 100)))
+            : Math.max(1, Math.round((oldSelling + d.value) * 100) / 100);
+        const nextMrp = Math.max(oldMrp, nextSelling);
+
+        await tx.priceHistory.create({
+          data: {
+            productId: p.id,
+            oldMrp,
+            newMrp: nextMrp,
+            oldSellingPrice: oldSelling,
+            newSellingPrice: nextSelling,
+            reason: d.reason,
+            changedById: user.id,
+          },
+        });
+
+        await tx.product.update({
+          where: { id: p.id },
+          data: {
+            sellingPrice: nextSelling,
+            ...(nextMrp !== oldMrp ? { mrp: nextMrp } : {}),
+          },
+        });
+      }
+    });
+
+    await logAdminAudit({
+      userId: user.id,
+      action: "BULK_UPDATE_PRICE",
+      entityType: "Product",
+      entityId: d.targetId || "ALL",
+      details: {
+        scope: d.scope,
+        type: d.type,
+        value: d.value,
+        updatedCount: targets.length,
+        reason: d.reason,
+      },
+    });
+
+    return Response.json({ updatedCount: targets.length });
+  }
+
+  return Response.json({ error: "Invalid pricing mode" }, { status: 400 });
 }

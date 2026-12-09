@@ -14,7 +14,13 @@ function createPrismaClient() {
     connectionString: process.env.DATABASE_URL,
   });
 
-  return new PrismaClient({ adapter });
+  return new PrismaClient({
+    adapter,
+    transactionOptions: {
+      maxWait: 15000,
+      timeout: 30000,
+    },
+  });
 }
 
 const isStaleDevClient =

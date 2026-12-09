@@ -880,7 +880,7 @@ async function main() {
     {
       slug: "about",
       title: "About Aqua Care Hi-Tech Systems",
-      content: `Established in 2008 in Chennai, Aqua Care Hi-Tech Systems (AquaCareShop.com) is an authorized distributor and specialist e-commerce destination dedicated exclusively to residential and commercial water purifiers, RO membranes, and genuine filtration spares.\n\nWe partner directly with leading brands including Aquaguard, KENT, Pureit, A.O. Smith, Livpure, Atomberg, Blue Star, and Purosis so every household and workplace receives 100% authentic, warranty-backed water purification systems with transparent TDS guidance and certified installation.`,
+      content: `Established in 2008 in Chennai, Aqua Care Hi-Tech System (AquaCareShop.com) is an authorized distributor and specialist e-commerce destination dedicated exclusively to residential and commercial water purifiers, RO membranes, and genuine filtration spares.\n\nWe partner directly with leading brands including Aquaguard, KENT, Pureit, A.O. Smith, Livpure, Atomberg, Blue Star, and Purosis so every household and workplace receives 100% authentic, warranty-backed water purification systems with transparent TDS guidance and certified installation.`,
     },
     {
       slug: "shipping-policy",
@@ -900,7 +900,7 @@ async function main() {
     {
       slug: "privacy-policy",
       title: "Privacy Policy",
-      content: `Aqua Care Hi-Tech Systems respects your privacy. Customer contact details, shipping addresses, and order records are used solely to fulfill orders, schedule installations, issue GST invoices, and provide warranty support. Payment credentials are processed securely over encrypted Razorpay gateways and never stored on our servers.`,
+      content: `Aqua Care Hi-Tech System respects your privacy. Customer contact details, shipping addresses, and order records are used solely to fulfill orders, schedule installations, issue GST invoices, and provide warranty support. Payment credentials are processed securely over encrypted Razorpay gateways and never stored on our servers.`,
     },
     {
       slug: "terms",

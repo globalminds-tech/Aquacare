@@ -72,153 +72,99 @@ export async function PATCH(
 
   const { images, attributes, faqs, ...fields } = parsed.data;
 
-  const updated = await prisma.$transaction(async (tx) => {
-    const existing = await tx.product.findUniqueOrThrow({ where: { id } });
+  try {
+    const updated = await prisma.$transaction(async (tx) => {
+      const existing = await tx.product.findUniqueOrThrow({ where: { id } });
 
-    if (
-      (fields.mrp !== undefined && Number(existing.mrp) !== fields.mrp) ||
-      (fields.sellingPrice !== undefined &&
-        Number(existing.sellingPrice) !== fields.sellingPrice)
-    ) {
-      await tx.priceHistory.create({
-        data: {
-          productId: id,
-          oldMrp: existing.mrp,
-          newMrp: fields.mrp ?? existing.mrp,
-          oldSellingPrice: existing.sellingPrice,
-          newSellingPrice: fields.sellingPrice ?? existing.sellingPrice,
-          reason: "Product editor update",
-          changedById: user.id,
-        },
-      });
-    }
-
-    if (images) {
-      await tx.productImage.deleteMany({ where: { productId: id } });
-      await tx.productImage.createMany({
-        data: images.map((img, i) => ({
-          productId: id,
-          url: img.url,
-          storageKey: img.storageKey ?? null,
-          altText: img.altText || `${fields.name || existing.name} image ${i + 1}`,
-          sortOrder: img.sortOrder ?? i,
-        })),
-      });
-    }
-
-    if (attributes) {
-      await tx.productAttributeValue.deleteMany({ where: { productId: id } });
-      const validAttrs = attributes.filter((a) => a.value.trim().length > 0);
-      if (validAttrs.length > 0) {
-        await tx.productAttributeValue.createMany({
-          data: validAttrs.map((a) => ({
+      if (
+        (fields.mrp !== undefined && Number(existing.mrp) !== fields.mrp) ||
+        (fields.sellingPrice !== undefined &&
+          Number(existing.sellingPrice) !== fields.sellingPrice)
+      ) {
+        await tx.priceHistory.create({
+          data: {
             productId: id,
-            attributeId: a.attributeId,
-            value: a.value.trim(),
+            oldMrp: existing.mrp,
+            newMrp: fields.mrp ?? existing.mrp,
+            oldSellingPrice: existing.sellingPrice,
+            newSellingPrice: fields.sellingPrice ?? existing.sellingPrice,
+            reason: "Product editor update",
+            changedById: user.id,
+          },
+        });
+      }
+
+      if (images) {
+        await tx.productImage.deleteMany({ where: { productId: id } });
+        await tx.productImage.createMany({
+          data: images.map((img, i) => ({
+            productId: id,
+            url: img.url,
+            storageKey: img.storageKey ?? null,
+            altText: img.altText || `${fields.name || existing.name} image ${i + 1}`,
+            sortOrder: img.sortOrder ?? i,
           })),
         });
       }
-    }
 
-    if (faqs) {
-      await tx.productFaq.deleteMany({ where: { productId: id } });
-      if (faqs.length > 0) {
-        await tx.productFaq.createMany({
-          data: faqs.map((f, i) => ({
-            productId: id,
-            question: f.question,
-            answer: f.answer,
-            sortOrder: i,
-          })),
-        });
+      if (attributes) {
+        await tx.productAttributeValue.deleteMany({ where: { productId: id } });
+        const validAttrs = attributes.filter((a) => a.value.trim().length > 0);
+        if (validAttrs.length > 0) {
+          await tx.productAttributeValue.createMany({
+            data: validAttrs.map((a) => ({
+              productId: id,
+              attributeId: a.attributeId,
+              value: a.value.trim(),
+            })),
+          });
+        }
       }
+
+      if (faqs) {
+        await tx.productFaq.deleteMany({ where: { productId: id } });
+        if (faqs.length > 0) {
+          await tx.productFaq.createMany({
+            data: faqs.map((f, i) => ({
+              productId: id,
+              question: f.question,
+              answer: f.answer,
+              sortOrder: i,
+            })),
+          });
+        }
+      }
+
+      return tx.product.update({ where: { id }, data: fields });
+    });
+
+    await logAdminAudit({
+      userId: user.id,
+      action: "UPDATE_PRODUCT",
+      entityType: "Product",
+      entityId: id,
+      details: { name: updated.name, sku: updated.sku },
+    });
+
+    return Response.json({ product: updated });
+  } catch (err) {
+    const code = (err as { code?: string } | null)?.code;
+    if (code === "P2002") {
+      return Response.json(
+        { error: "A product with this SKU or slug already exists." },
+        { status: 409 }
+      );
     }
-
-    return tx.product.update({ where: { id }, data: fields });
-  });
-
-  await logAdminAudit({
-    userId: user.id,
-    action: "UPDATE_PRODUCT",
-    entityType: "Product",
-    entityId: id,
-    details: { name: updated.name, sku: updated.sku },
-  });
-
-  return Response.json({ product: updated });
+    if (code === "P2025") {
+      return Response.json({ error: "Product not found." }, { status: 404 });
+    }
+    const message = err instanceof Error ? err.message : "Failed to update product";
+    return Response.json({ error: message }, { status: 500 });
+  }
 }
 
-export async function POST(
-  _req: Request,
-  context: { params: Promise<{ id: string }> }
-) {
-  // Duplicate product action
-  const user = await requireApiStaffOrAdmin();
-  if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
-
-  const { id } = await context.params;
-  const src = await prisma.product.findUnique({
-    where: { id },
-    include: { images: true, attributeValues: true, faqs: true },
-  });
-  if (!src) return Response.json({ error: "Product not found" }, { status: 404 });
-
-  const suffix = Date.now().toString(36).slice(-4).toUpperCase();
-  const copy = await prisma.product.create({
-    data: {
-      name: `${src.name} (Copy)`,
-      slug: `${src.slug}-copy-${suffix.toLowerCase()}`,
-      sku: `${src.sku}-${suffix}`,
-      brandId: src.brandId,
-      categoryId: src.categoryId,
-      description: src.description,
-      shortDescription: src.shortDescription,
-      features: src.features as object,
-      whatsInBox: src.whatsInBox as object,
-      warrantyText: src.warrantyText,
-      installationInfo: src.installationInfo,
-      mrp: src.mrp,
-      sellingPrice: src.sellingPrice,
-      taxPercent: src.taxPercent,
-      costPrice: src.costPrice,
-      weightGrams: src.weightGrams,
-      status: ProductStatus.DRAFT,
-      images: {
-        create: src.images.map((i) => ({
-          url: i.url,
-          storageKey: i.storageKey,
-          altText: i.altText,
-          sortOrder: i.sortOrder,
-        })),
-      },
-      attributeValues: {
-        create: src.attributeValues.map((a) => ({
-          attributeId: a.attributeId,
-          value: a.value,
-        })),
-      },
-      faqs: {
-        create: src.faqs.map((f) => ({
-          question: f.question,
-          answer: f.answer,
-          sortOrder: f.sortOrder,
-        })),
-      },
-      inventoryItems: {
-        create: { openingStock: 0, currentStock: 0, reservedStock: 0, reorderLevel: 5 },
-      },
-    },
-  });
-
-  await logAdminAudit({
-    userId: user.id,
-    action: "DUPLICATE_PRODUCT",
-    entityType: "Product",
-    entityId: copy.id,
-    details: { sourceId: id },
-  });
-
-  return Response.json({ product: copy }, { status: 201 });
+export async function POST() {
+  return Response.json({ error: "Product duplication has been disabled" }, { status: 410 });
 }
 
 export async function DELETE(

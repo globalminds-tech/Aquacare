@@ -1,6 +1,6 @@
 # AquaCareShop.com — Water Purifiers E-Commerce Platform
 
-Production-grade pnpm monorepo for **Aqua Care Hi-Tech Systems**, an e-commerce platform dedicated exclusively to residential & commercial water purifiers (RO, UV, UF, Alkaline, Copper, Under-Sink, Commercial RO plants) plus genuine replacement filters, membranes, booster pumps & spares.
+Production-grade pnpm monorepo for **Aqua Care Hi-Tech System**, an e-commerce platform dedicated exclusively to residential & commercial water purifiers (RO, UV, UF, Alkaline, Copper, Under-Sink, Commercial RO plants) plus genuine replacement filters, membranes, booster pumps & spares.
 
 ## Monorepo Structure
 

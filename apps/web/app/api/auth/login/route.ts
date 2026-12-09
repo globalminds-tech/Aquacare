@@ -4,7 +4,6 @@ import {
   createUserSession,
   GUEST_CART_COOKIE_NAME,
   prisma,
-  sendLoginSuccessEmail,
   verifyPassword,
   WEB_COOKIE_NAME,
 } from "@aquacare/db";
@@ -93,13 +92,6 @@ export async function POST(req: Request) {
     secure: process.env.NODE_ENV === "production",
     path: "/",
     expires: expiresAt,
-  });
-
-  await sendLoginSuccessEmail({
-    to: user.email,
-    name: user.name,
-    portal: "Storefront",
-    ipAddress,
   });
 
   return Response.json({

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import { Download, Edit3, Plus, Trash2 } from "lucide-react";
 import { Button } from "@aquacare/ui/components/ui/button";
 import { Input } from "@aquacare/ui/components/ui/input";
@@ -17,6 +18,7 @@ type AttrItem = {
   key: string;
   inputType: "SELECT" | "MULTISELECT" | "BOOLEAN" | "TEXT" | "NUMBER";
   options: string[];
+  optionsText: string;
   isFilterable: boolean;
   displayOrder: number;
 };
@@ -43,10 +45,12 @@ type CategoryItem = {
 };
 
 export function CategoriesManager({ initialCategories }: { initialCategories: CategoryItem[] }) {
+  const router = useRouter();
   const [categories, setCategories] = React.useState(initialCategories);
   const [formOpen, setFormOpen] = React.useState(false);
   const [editingId, setEditingId] = React.useState<string | null>(null);
   const [saving, setSaving] = React.useState(false);
+  const [saveError, setSaveError] = React.useState("");
 
   const [name, setName] = React.useState("");
   const [slug, setSlug] = React.useState("");
@@ -57,6 +61,7 @@ export function CategoriesManager({ initialCategories }: { initialCategories: Ca
 
   function openNew() {
     setEditingId(null);
+    setSaveError("");
     setName("");
     setSlug("");
     setParentId("");
@@ -68,6 +73,7 @@ export function CategoriesManager({ initialCategories }: { initialCategories: Ca
         key: "technology",
         inputType: "SELECT",
         options: ["RO + UV + UF", "Alkaline / Copper RO", "UV + UF"],
+        optionsText: "RO + UV + UF, Alkaline / Copper RO, UV + UF",
         isFilterable: true,
         displayOrder: 0,
       },
@@ -77,50 +83,99 @@ export function CategoriesManager({ initialCategories }: { initialCategories: Ca
 
   function openEdit(c: CategoryItem) {
     setEditingId(c.id);
+    setSaveError("");
     setName(c.name);
     setSlug(c.slug);
     setParentId(c.parentId || "");
     setImageUrl(c.imageUrl || "");
     setDisplayOrder(String(c.displayOrder));
     setAttributes(
-      c.attributes.map((a) => ({
-        id: a.id,
-        name: a.name,
-        key: a.key,
-        inputType: a.inputType,
-        options: Array.isArray(a.options) ? (a.options as string[]) : [],
-        isFilterable: a.isFilterable,
-        displayOrder: a.displayOrder,
-      }))
+      c.attributes.map((a) => {
+        const opts = Array.isArray(a.options) ? (a.options as string[]) : [];
+        return {
+          id: a.id,
+          name: a.name,
+          key: a.key,
+          inputType: a.inputType,
+          options: opts,
+          optionsText: opts.join(", "),
+          isFilterable: a.isFilterable,
+          displayOrder: a.displayOrder,
+        };
+      })
     );
     setFormOpen(true);
   }
 
   async function saveCategory(e: React.FormEvent) {
     e.preventDefault();
+    setSaveError("");
+
+    const nonEmptyAttrs = attributes.filter(
+      (a) => a.name.trim() !== "" || a.key.trim() !== "" || a.optionsText.trim() !== ""
+    );
+
+    const normalizedAttributes = [];
+    for (let i = 0; i < nonEmptyAttrs.length; i++) {
+      const a = nonEmptyAttrs[i]!;
+      const trimmedName = a.name.trim();
+      const trimmedKey = a.key.trim().toLowerCase();
+      if (!trimmedName || !trimmedKey) {
+        setSaveError("Each specification must have both a Specification Name and a Field ID.");
+        return;
+      }
+      if (!/^[a-z0-9_]+$/.test(trimmedKey)) {
+        setSaveError(
+          `Field ID "${trimmedKey}" can only contain lowercase letters, numbers, and underscores.`
+        );
+        return;
+      }
+      normalizedAttributes.push({
+        ...(a.id ? { id: a.id } : {}),
+        name: trimmedName,
+        key: trimmedKey,
+        inputType: a.inputType,
+        options: a.optionsText
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean),
+        isFilterable: a.isFilterable,
+        displayOrder: i,
+      });
+    }
+
     setSaving(true);
     try {
       const res = await fetch(editingId ? `/api/categories/${editingId}` : "/api/categories", {
         method: editingId ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name,
-          slug: slug || name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, ""),
+          name: name.trim(),
+          slug:
+            slug.trim() ||
+            name
+              .trim()
+              .toLowerCase()
+              .replace(/[^a-z0-9]+/g, "-")
+              .replace(/(^-|-$)/g, ""),
           parentId: parentId || null,
           imageUrl: imageUrl || null,
           displayOrder: Number(displayOrder) || 0,
-          attributes,
+          attributes: normalizedAttributes,
         }),
       });
       if (res.ok) {
         setFormOpen(false);
         const listRes = await fetch("/api/categories");
-        const listData = await listRes.json();
-        if (listData.categories) setCategories(listData.categories);
+        const listData = await listRes.json().catch(() => null);
+        if (listData?.categories) setCategories(listData.categories);
+        router.refresh();
       } else {
-        const d = await res.json();
-        alert(d.error || "Failed to save category");
+        const d = await res.json().catch(() => null);
+        setSaveError(d?.error || "Failed to save category");
       }
+    } catch {
+      setSaveError("Network error while saving category");
     } finally {
       setSaving(false);
     }
@@ -227,8 +282,13 @@ export function CategoriesManager({ initialCategories }: { initialCategories: Ca
               </div>
 
               <div className="space-y-3 rounded-xl border border-border p-4 bg-secondary/30">
-                <div className="flex items-center justify-between">
-                  <p className="text-sm font-bold">Filterable Category Attributes</p>
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <p className="text-sm font-bold">Product Specifications &amp; Store Filters</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      Specs added here appear in the Add Product form, on product detail pages, and (when checked) as customer filters on the Shop page.
+                    </p>
+                  </div>
                   <Button
                     type="button"
                     size="sm"
@@ -241,86 +301,125 @@ export function CategoriesManager({ initialCategories }: { initialCategories: Ca
                           key: "",
                           inputType: "SELECT",
                           options: [],
+                          optionsText: "",
                           isFilterable: true,
                           displayOrder: prev.length,
                         },
                       ])
                     }
                   >
-                    + Add Filter Attribute
+                    + Add Specification
                   </Button>
                 </div>
-                {attributes.map((attr, idx) => (
-                  <div
-                    key={idx}
-                    className="grid grid-cols-1 md:grid-cols-4 gap-2 bg-card p-3 rounded-xl border border-border"
-                  >
-                    <Input
-                      placeholder="Label (e.g. Storage Capacity)"
-                      value={attr.name}
-                      onChange={(e) =>
-                        setAttributes((prev) =>
-                          prev.map((a, i) => (i === idx ? { ...a, name: e.target.value } : a))
-                        )
-                      }
-                    />
-                    <Input
-                      placeholder="Key (e.g. capacity)"
-                      value={attr.key}
-                      onChange={(e) =>
-                        setAttributes((prev) =>
-                          prev.map((a, i) => (i === idx ? { ...a, key: e.target.value } : a))
-                        )
-                      }
-                    />
-                    <Input
-                      placeholder="Comma options (6L, 8L, 10L)"
-                      value={attr.options.join(", ")}
-                      onChange={(e) =>
-                        setAttributes((prev) =>
-                          prev.map((a, i) =>
-                            i === idx
-                              ? {
-                                  ...a,
-                                  options: e.target.value
-                                    .split(",")
-                                    .map((s) => s.trim())
-                                    .filter(Boolean),
-                                }
-                              : a
-                          )
-                        )
-                      }
-                    />
-                    <div className="flex items-center justify-between gap-2">
-                      <label className="text-xs flex items-center gap-1.5">
-                        <input
-                          type="checkbox"
-                          checked={attr.isFilterable}
+
+                {attributes.length === 0 ? (
+                  <p className="rounded-xl border border-dashed border-border bg-card p-4 text-center text-xs text-muted-foreground">
+                    No specifications added yet. Click <strong>+ Add Specification</strong> to define specs like Capacity or Purification Technology.
+                  </p>
+                ) : (
+                  attributes.map((attr, idx) => (
+                    <div
+                      key={idx}
+                      className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end bg-card p-3.5 rounded-xl border border-border"
+                    >
+                      <div className="space-y-1 md:col-span-3">
+                        <Label className="text-[11px] text-muted-foreground">
+                          Specification Name
+                        </Label>
+                        <Input
+                          placeholder="e.g. Storage Capacity"
+                          value={attr.name}
+                          onChange={(e) => {
+                            const nextName = e.target.value;
+                            const autoKey = nextName
+                              .toLowerCase()
+                              .replace(/[^a-z0-9]+/g, "_")
+                              .replace(/^_|_$/g, "");
+                            const prevAutoKey = attr.name
+                              .toLowerCase()
+                              .replace(/[^a-z0-9]+/g, "_")
+                              .replace(/^_|_$/g, "");
+                            setAttributes((prev) =>
+                              prev.map((a, i) =>
+                                i === idx
+                                  ? {
+                                      ...a,
+                                      name: nextName,
+                                      key: !a.key || a.key === prevAutoKey ? autoKey : a.key,
+                                    }
+                                  : a
+                              )
+                            );
+                          }}
+                        />
+                      </div>
+                      <div className="space-y-1 md:col-span-3">
+                        <Label className="text-[11px] text-muted-foreground">
+                          Filter Key (URL / DB ID)
+                        </Label>
+                        <Input
+                          placeholder="e.g. capacity"
+                          value={attr.key}
+                          onChange={(e) =>
+                            setAttributes((prev) =>
+                              prev.map((a, i) => (i === idx ? { ...a, key: e.target.value } : a))
+                            )
+                          }
+                        />
+                      </div>
+                      <div className="space-y-1 md:col-span-4">
+                        <Label className="text-[11px] text-muted-foreground">
+                          Dropdown Choices (comma-separated)
+                        </Label>
+                        <Input
+                          placeholder="e.g. 6L, 8L, 10L (leave blank for text)"
+                          value={attr.optionsText}
                           onChange={(e) =>
                             setAttributes((prev) =>
                               prev.map((a, i) =>
-                                i === idx ? { ...a, isFilterable: e.target.checked } : a
+                                i === idx ? { ...a, optionsText: e.target.value } : a
                               )
                             )
                           }
                         />
-                        Filterable
-                      </label>
-                      <Button
-                        type="button"
-                        size="icon-xs"
-                        variant="ghost"
-                        onClick={() =>
-                          setAttributes((prev) => prev.filter((_, i) => i !== idx))
-                        }
-                      >
-                        <Trash2 className="size-3.5 text-destructive" />
-                      </Button>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 md:col-span-2 pb-2">
+                        <label className="text-xs font-medium flex items-center gap-1.5 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={attr.isFilterable}
+                            onChange={(e) =>
+                              setAttributes((prev) =>
+                                prev.map((a, i) =>
+                                  i === idx ? { ...a, isFilterable: e.target.checked } : a
+                                )
+                              )
+                            }
+                          />
+                          Shop Filter
+                        </label>
+                        <Button
+                          type="button"
+                          size="icon-xs"
+                          variant="ghost"
+                          title="Remove specification"
+                          onClick={() =>
+                            setAttributes((prev) => prev.filter((_, i) => i !== idx))
+                          }
+                        >
+                          <Trash2 className="size-3.5 text-destructive" />
+                        </Button>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  ))
+                )}
               </div>
+
+              {saveError ? (
+                <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+                  {saveError}
+                </div>
+              ) : null}
 
               <div className="flex justify-end gap-2">
                 <Button type="button" variant="outline" onClick={() => setFormOpen(false)}>

@@ -4,24 +4,23 @@ import * as React from "react";
 import {
   ArrowDown,
   ArrowUp,
-  Copy,
   Download,
   Edit3,
   Eye,
   Plus,
   Search,
   Trash2,
-  Upload,
+  X,
 } from "lucide-react";
 import { formatINR, formatViewCount } from "@aquacare/ui/lib/format";
 import { Button } from "@aquacare/ui/components/ui/button";
 import { Input } from "@aquacare/ui/components/ui/input";
 import { Label } from "@aquacare/ui/components/ui/label";
-import { Select } from "@aquacare/ui/components/ui/select";
 import { Textarea } from "@aquacare/ui/components/ui/textarea";
 import { Badge } from "@aquacare/ui/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@aquacare/ui/components/ui/card";
 import { ImageUploader } from "@/components/image-uploader";
+import { SearchableSelect } from "@/components/searchable-select";
 import { downloadCsvFile, toCsv } from "@/lib/csv";
 
 type BrandOpt = { id: string; name: string; slug: string };
@@ -81,11 +80,9 @@ export function ProductsManager({
   const [selectedIds, setSelectedIds] = React.useState<string[]>([]);
 
   const [editorOpen, setEditorOpen] = React.useState(false);
-  const [importOpen, setImportOpen] = React.useState(false);
-  const [csvText, setCsvText] = React.useState(
-    "sku,name,slug,brandSlug,categorySlug,mrp,sellingPrice,costPrice,stock\nAQC-NEW-99,Aqua Care Demo RO+UV 10L,aquacare-demo-ro-uv-10l,aqua-care,ro-uv-uf-purifiers,19999,13499,9500,15"
-  );
+  const [viewingProduct, setViewingProduct] = React.useState<AdminProduct | null>(null);
   const [editingId, setEditingId] = React.useState<string | null>(null);
+  const [formError, setFormError] = React.useState<string | null>(null);
   const [saving, setSaving] = React.useState(false);
 
   // Form states
@@ -221,15 +218,47 @@ export function ProductsManager({
 
   async function saveProduct(e: React.FormEvent) {
     e.preventDefault();
+    setFormError(null);
+
+    const validImages = images.filter((i) => i.url.trim().length > 0);
+    if (!name.trim() || name.trim().length < 2) {
+      setFormError("Product Name must be at least 2 characters.");
+      return;
+    }
+    if (!sku.trim() || sku.trim().length < 2 || sku.trim().length > 50) {
+      setFormError("SKU must be between 2 and 50 characters.");
+      return;
+    }
+    if (!brandId) {
+      setFormError("Please select a Brand.");
+      return;
+    }
+    if (!categoryId) {
+      setFormError("Please select a Category.");
+      return;
+    }
+    if (!mrp || !sellingPrice || !costPrice || !taxPercent || (!editingId && initialStock === "")) {
+      setFormError("Please fill all required Pricing & Stock fields.");
+      return;
+    }
+    if (!description.trim() || description.trim().length < 10) {
+      setFormError("Product Description must be at least 10 characters.");
+      return;
+    }
+    if (validImages.length === 0) {
+      setFormError("Please add at least 1 product image.");
+      return;
+    }
+
     setSaving(true);
     try {
       const payload = {
-        name,
+        name: name.trim(),
         slug: slug || name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, ""),
-        sku,
+        sku: sku.trim(),
         brandId,
         categoryId,
-        description,
+        description: description.trim(),
         shortDescription: shortDescription || null,
         features: featuresText.split("\n").map((s) => s.trim()).filter(Boolean),
         whatsInBox: boxText.split("\n").map((s) => s.trim()).filter(Boolean),
@@ -243,9 +272,11 @@ export function ProductsManager({
         status,
         isFeatured,
         isPopular,
-        images: images
-          .filter((i) => i.url.trim().length > 0)
-          .map((i, idx) => ({ url: i.url.trim(), altText: i.altText || name, sortOrder: idx })),
+        images: validImages.map((i, idx) => ({
+          url: i.url.trim(),
+          altText: i.altText || name.trim(),
+          sortOrder: idx,
+        })),
         attributes: Object.entries(attrValues).map(([attributeId, value]) => ({
           attributeId,
           value,
@@ -258,8 +289,8 @@ export function ProductsManager({
         body: JSON.stringify(payload),
       });
       if (!res.ok) {
-        const d = await res.json();
-        alert(d.error || "Failed to save product");
+        const d = (await res.json().catch(() => null)) as { error?: string } | null;
+        setFormError(d?.error || `Failed to save product (HTTP ${res.status})`);
         return;
       }
       setEditorOpen(false);
@@ -267,11 +298,6 @@ export function ProductsManager({
     } finally {
       setSaving(false);
     }
-  }
-
-  async function duplicateProduct(id: string) {
-    const res = await fetch(`/api/products/${id}`, { method: "POST" });
-    if (res.ok) await refreshList();
   }
 
   async function deleteOrArchive(p: AdminProduct) {
@@ -292,29 +318,6 @@ export function ProductsManager({
     await refreshList();
   }
 
-  async function runCsvImport() {
-    const lines = csvText.trim().split(/\r?\n/);
-    if (lines.length < 2) return;
-    const headers = lines[0]!.split(",").map((h) => h.trim());
-    const rows = lines.slice(1).map((line) => {
-      const cols = line.split(",");
-      const obj: Record<string, string> = {};
-      headers.forEach((h, i) => {
-        obj[h] = (cols[i] || "").trim();
-      });
-      return obj;
-    });
-    const res = await fetch("/api/products/import", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ rows }),
-    });
-    const d = await res.json();
-    alert(`Imported: ${d.imported}. Errors: ${(d.errors || []).length}`);
-    setImportOpen(false);
-    await refreshList();
-  }
-
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -324,11 +327,7 @@ export function ProductsManager({
             Water purifiers, RO systems, membranes & spares with dynamic category specs.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={() => setImportOpen(!importOpen)} className="gap-1.5">
-            <Upload className="size-4" />
-            CSV Import
-          </Button>
+        <div className="flex items-center gap-2 shrink-0 whitespace-nowrap">
           <Button
             variant="outline"
             className="gap-1.5"
@@ -362,21 +361,6 @@ export function ProductsManager({
         </div>
       </div>
 
-      {importOpen && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Bulk Import Products via CSV</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <Textarea rows={5} value={csvText} onChange={(e) => setCsvText(e.target.value)} className="font-mono text-xs" />
-            <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setImportOpen(false)}>Cancel</Button>
-              <Button onClick={runCsvImport}>Run Import</Button>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
       {editorOpen && (
         <Card className="border-primary/40">
           <CardHeader>
@@ -384,11 +368,20 @@ export function ProductsManager({
           </CardHeader>
           <CardContent>
             <form onSubmit={saveProduct} className="space-y-6">
+              {formError && (
+                <div className="rounded-xl bg-destructive/10 p-3 text-xs font-semibold text-destructive">
+                  {formError}
+                </div>
+              )}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="space-y-1.5 md:col-span-3">
-                  <Label>Product Name (Brand + Model + Technology + Capacity)</Label>
+                  <Label>
+                    Product Name (Brand + Model + Technology + Capacity) <span className="text-destructive">*</span>
+                  </Label>
                   <Input
                     required
+                    minLength={2}
+                    maxLength={200}
                     value={name}
                     onChange={(e) => {
                       setName(e.target.value);
@@ -404,24 +397,36 @@ export function ProductsManager({
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>SKU (Max 50 chars)</Label>
-                  <Input required value={sku} onChange={(e) => setSku(e.target.value)} />
+                  <Label>
+                    SKU (Max 50 chars) <span className="text-destructive">*</span>
+                  </Label>
+                  <Input required minLength={2} maxLength={50} value={sku} onChange={(e) => setSku(e.target.value)} />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>Brand</Label>
-                  <Select value={brandId} onChange={(e) => setBrandId(e.target.value)}>
-                    {brands.map((b) => (
-                      <option key={b.id} value={b.id}>{b.name}</option>
-                    ))}
-                  </Select>
+                  <Label>
+                    Brand <span className="text-destructive">*</span>
+                  </Label>
+                  <SearchableSelect
+                    options={brands.map((b) => ({ value: b.id, label: b.name }))}
+                    value={brandId}
+                    onChange={setBrandId}
+                    placeholder="Select brand"
+                    searchPlaceholder="Search brand..."
+                    emptyLabel="No matching brands"
+                  />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>Category</Label>
-                  <Select value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
-                    {categories.map((c) => (
-                      <option key={c.id} value={c.id}>{c.name}</option>
-                    ))}
-                  </Select>
+                  <Label>
+                    Category <span className="text-destructive">*</span>
+                  </Label>
+                  <SearchableSelect
+                    options={categories.map((c) => ({ value: c.id, label: c.name }))}
+                    value={categoryId}
+                    onChange={setCategoryId}
+                    placeholder="Select category"
+                    searchPlaceholder="Search category..."
+                    emptyLabel="No matching categories"
+                  />
                 </div>
               </div>
 
@@ -436,17 +441,16 @@ export function ProductsManager({
                         <div key={attr.id} className="space-y-1">
                           <Label className="text-xs">{attr.name}</Label>
                           {opts.length > 0 ? (
-                            <Select
+                            <SearchableSelect
+                              options={opts.map((o) => ({ value: o, label: o }))}
                               value={attrValues[attr.id] || ""}
-                              onChange={(e) =>
-                                setAttrValues((prev) => ({ ...prev, [attr.id]: e.target.value }))
+                              onChange={(val) =>
+                                setAttrValues((prev) => ({ ...prev, [attr.id]: val }))
                               }
-                            >
-                              <option value="">Select {attr.name}</option>
-                              {opts.map((o) => (
-                                <option key={o} value={o}>{o}</option>
-                              ))}
-                            </Select>
+                              allLabel={`Select ${attr.name}`}
+                              placeholder={`Select ${attr.name}`}
+                              searchPlaceholder={`Search ${attr.name.toLowerCase()}...`}
+                            />
                           ) : (
                             <Input
                               value={attrValues[attr.id] || ""}
@@ -465,25 +469,35 @@ export function ProductsManager({
               {/* Pricing & Stock */}
               <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
                 <div className="space-y-1">
-                  <Label>MRP (₹)</Label>
-                  <Input type="number" required value={mrp} onChange={(e) => setMrp(e.target.value)} />
+                  <Label>
+                    MRP (₹) <span className="text-destructive">*</span>
+                  </Label>
+                  <Input type="number" min={0} required value={mrp} onChange={(e) => setMrp(e.target.value)} />
                 </div>
                 <div className="space-y-1">
-                  <Label>Selling Price (₹)</Label>
-                  <Input type="number" required value={sellingPrice} onChange={(e) => setSellingPrice(e.target.value)} />
+                  <Label>
+                    Selling Price (₹) <span className="text-destructive">*</span>
+                  </Label>
+                  <Input type="number" min={0} required value={sellingPrice} onChange={(e) => setSellingPrice(e.target.value)} />
                 </div>
                 <div className="space-y-1">
-                  <Label>Cost Price (₹)</Label>
-                  <Input type="number" value={costPrice} onChange={(e) => setCostPrice(e.target.value)} />
+                  <Label>
+                    Cost Price (₹) <span className="text-destructive">*</span>
+                  </Label>
+                  <Input type="number" min={0} required value={costPrice} onChange={(e) => setCostPrice(e.target.value)} />
                 </div>
                 <div className="space-y-1">
-                  <Label>GST %</Label>
-                  <Input type="number" value={taxPercent} onChange={(e) => setTaxPercent(e.target.value)} />
+                  <Label>
+                    GST % <span className="text-destructive">*</span>
+                  </Label>
+                  <Input type="number" min={0} max={28} required value={taxPercent} onChange={(e) => setTaxPercent(e.target.value)} />
                 </div>
                 {!editingId && (
                   <div className="space-y-1">
-                    <Label>Opening Stock</Label>
-                    <Input type="number" value={initialStock} onChange={(e) => setInitialStock(e.target.value)} />
+                    <Label>
+                      Opening Stock <span className="text-destructive">*</span>
+                    </Label>
+                    <Input type="number" min={0} required value={initialStock} onChange={(e) => setInitialStock(e.target.value)} />
                   </div>
                 )}
               </div>
@@ -492,7 +506,9 @@ export function ProductsManager({
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-1.5 md:col-span-2">
                   <div className="flex items-center justify-between">
-                    <Label>Product Description</Label>
+                    <Label>
+                      Product Description <span className="text-destructive">*</span>
+                    </Label>
                     <div className="flex gap-1">
                       <Button
                         type="button"
@@ -504,7 +520,7 @@ export function ProductsManager({
                       </Button>
                     </div>
                   </div>
-                  <Textarea rows={4} required value={description} onChange={(e) => setDescription(e.target.value)} />
+                  <Textarea rows={4} required minLength={10} value={description} onChange={(e) => setDescription(e.target.value)} />
                 </div>
                 <div className="space-y-1.5">
                   <Label>Key Features (one per line)</Label>
@@ -529,7 +545,7 @@ export function ProductsManager({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <Label className="font-bold">
-                      Product Images ({images.length}/{MAX_PRODUCT_IMAGES})
+                      Product Images ({images.length}/{MAX_PRODUCT_IMAGES}) <span className="text-destructive">*</span>
                     </Label>
                     <p className="text-xs text-muted-foreground">
                       First image is the main display photo on product cards &amp; gallery (max {MAX_PRODUCT_IMAGES} images).
@@ -603,14 +619,19 @@ export function ProductsManager({
               {/* Status & Flags */}
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="flex flex-wrap items-center gap-5">
-                  <Select
-                    value={status}
-                    onChange={(e) => setStatus(e.target.value as "DRAFT" | "PUBLISHED" | "ARCHIVED")}
-                  >
-                    <option value="PUBLISHED">Published</option>
-                    <option value="DRAFT">Draft</option>
-                    <option value="ARCHIVED">Archived</option>
-                  </Select>
+                  <div className="w-40">
+                    <SearchableSelect
+                      options={[
+                        { value: "PUBLISHED", label: "Published" },
+                        { value: "DRAFT", label: "Draft" },
+                        { value: "ARCHIVED", label: "Archived" },
+                      ]}
+                      value={status}
+                      onChange={(val) => setStatus(val as "DRAFT" | "PUBLISHED" | "ARCHIVED")}
+                      placeholder="Select status"
+                      searchPlaceholder="Search status..."
+                    />
+                  </div>
                   <label className="flex items-center gap-2 text-sm font-medium">
                     <input type="checkbox" checked={isPopular} onChange={(e) => setIsPopular(e.target.checked)} />
                     Popular / Best Seller
@@ -643,21 +664,42 @@ export function ProductsManager({
                 className="pl-9"
               />
             </div>
-            <Select value={brandFilter} onChange={(e) => { setBrandFilter(e.target.value); setPage(1); }}>
-              <option value="">All Brands</option>
-              {brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-            </Select>
-            <Select value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}>
-              <option value="">All Statuses</option>
-              <option value="PUBLISHED">Published</option>
-              <option value="DRAFT">Draft</option>
-              <option value="ARCHIVED">Archived</option>
-            </Select>
-            <Select value={sortBy} onChange={(e) => setSortBy(e.target.value as "newest" | "price" | "views")}>
-              <option value="newest">Sort: Newest</option>
-              <option value="price">Sort: Price Low → High</option>
-              <option value="views">Sort: Most Viewed</option>
-            </Select>
+            <SearchableSelect
+              options={brands.map((b) => ({ value: b.id, label: b.name }))}
+              value={brandFilter}
+              onChange={(val) => {
+                setBrandFilter(val);
+                setPage(1);
+              }}
+              allLabel="All Brands"
+              searchPlaceholder="Search brand..."
+              emptyLabel="No matching brands"
+            />
+            <SearchableSelect
+              options={[
+                { value: "PUBLISHED", label: "Published" },
+                { value: "DRAFT", label: "Draft" },
+                { value: "ARCHIVED", label: "Archived" },
+              ]}
+              value={statusFilter}
+              onChange={(val) => {
+                setStatusFilter(val);
+                setPage(1);
+              }}
+              allLabel="All Statuses"
+              searchable={false}
+            />
+            <SearchableSelect
+              options={[
+                { value: "newest", label: "Sort: Newest" },
+                { value: "price", label: "Sort: Price Low → High" },
+                { value: "views", label: "Sort: Most Viewed" },
+              ]}
+              value={sortBy}
+              onChange={(val) => setSortBy(val as "newest" | "price" | "views")}
+              placeholder="Sort: Newest"
+              searchable={false}
+            />
           </div>
 
           {selectedIds.length > 0 && (
@@ -756,8 +798,8 @@ export function ProductsManager({
                           <Button variant="ghost" size="icon-sm" onClick={() => openEdit(p)} title="Edit">
                             <Edit3 className="size-4" />
                           </Button>
-                          <Button variant="ghost" size="icon-sm" onClick={() => duplicateProduct(p.id)} title="Duplicate">
-                            <Copy className="size-4" />
+                          <Button variant="ghost" size="icon-sm" onClick={() => setViewingProduct(p)} title="View Details">
+                            <Eye className="size-4" />
                           </Button>
                           <Button variant="ghost" size="icon-sm" onClick={() => deleteOrArchive(p)} title="Archive/Delete">
                             <Trash2 className="size-4 text-destructive" />
@@ -786,6 +828,190 @@ export function ProductsManager({
           </div>
         </CardContent>
       </Card>
+
+      {viewingProduct && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          onClick={() => setViewingProduct(null)}
+        >
+          <div
+            className="w-full max-w-2xl max-h-[88vh] overflow-y-auto rounded-2xl border border-border bg-white p-6 shadow-2xl space-y-5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2 mb-1">
+                  <Badge variant={viewingProduct.status === "PUBLISHED" ? "aqua" : "outline"}>
+                    {viewingProduct.status}
+                  </Badge>
+                  {viewingProduct.isPopular && <Badge variant="success">Popular</Badge>}
+                  {viewingProduct.isFeatured && <Badge variant="secondary">Featured</Badge>}
+                </div>
+                <h2 className="text-xl font-bold leading-snug">{viewingProduct.name}</h2>
+                <p className="text-xs font-mono text-muted-foreground mt-0.5">
+                  SKU: {viewingProduct.sku} · {viewingProduct.brand.name} · {viewingProduct.category.name}
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                onClick={() => setViewingProduct(null)}
+                aria-label="Close product details"
+              >
+                <X className="size-4" />
+              </Button>
+            </div>
+
+            {viewingProduct.images.length > 0 && (
+              <div className="flex gap-2.5 overflow-x-auto pb-1">
+                {viewingProduct.images.map((img) => (
+                  <img
+                    key={img.id}
+                    src={img.url}
+                    alt={img.altText || viewingProduct.name}
+                    className="size-20 rounded-xl border border-border bg-white object-contain p-1 shrink-0"
+                  />
+                ))}
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+              <div className="rounded-xl border border-border p-3">
+                <p className="text-muted-foreground">Selling Price</p>
+                <p className="text-base font-bold text-primary mt-0.5">
+                  {formatINR(viewingProduct.sellingPrice)}
+                </p>
+                <p className="text-[11px] line-through text-muted-foreground">
+                  {formatINR(viewingProduct.mrp)}
+                </p>
+              </div>
+              <div className="rounded-xl border border-border p-3">
+                <p className="text-muted-foreground">Cost / GST</p>
+                <p className="text-base font-bold mt-0.5">{formatINR(viewingProduct.costPrice)}</p>
+                <p className="text-[11px] text-muted-foreground">{viewingProduct.taxPercent}% GST</p>
+              </div>
+              <div className="rounded-xl border border-border p-3">
+                <p className="text-muted-foreground">Available Stock</p>
+                <p className="text-base font-bold mt-0.5">
+                  {viewingProduct.inventoryItems.reduce(
+                    (s, i) => s + (i.currentStock - i.reservedStock),
+                    0
+                  )}
+                </p>
+                <p className="text-[11px] text-muted-foreground">
+                  Reorder ≤ {viewingProduct.inventoryItems[0]?.reorderLevel ?? 5}
+                </p>
+              </div>
+              <div className="rounded-xl border border-border p-3">
+                <p className="text-muted-foreground">Product Views</p>
+                <p className="text-base font-bold text-primary mt-0.5">
+                  {formatViewCount(viewingProduct.viewCount)}
+                </p>
+                <p className="text-[11px] text-muted-foreground truncate">/{viewingProduct.slug}</p>
+              </div>
+            </div>
+
+            {viewingProduct.description && (
+              <div className="space-y-1">
+                <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                  Description
+                </p>
+                <p className="text-sm text-foreground/90 whitespace-pre-line">
+                  {viewingProduct.description}
+                </p>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+              {Array.isArray(viewingProduct.features) && viewingProduct.features.length > 0 && (
+                <div className="rounded-xl border border-border p-3 space-y-1.5">
+                  <p className="font-bold uppercase tracking-wider text-muted-foreground">
+                    Key Features
+                  </p>
+                  <ul className="list-disc pl-4 space-y-1 text-foreground/90">
+                    {(viewingProduct.features as string[]).map((f, idx) => (
+                      <li key={idx}>{f}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {Array.isArray(viewingProduct.whatsInBox) && viewingProduct.whatsInBox.length > 0 && (
+                <div className="rounded-xl border border-border p-3 space-y-1.5">
+                  <p className="font-bold uppercase tracking-wider text-muted-foreground">
+                    What&apos;s in the Box
+                  </p>
+                  <ul className="list-disc pl-4 space-y-1 text-foreground/90">
+                    {(viewingProduct.whatsInBox as string[]).map((b, idx) => (
+                      <li key={idx}>{b}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+
+            {(viewingProduct.warrantyText || viewingProduct.installationInfo) && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                {viewingProduct.warrantyText && (
+                  <div className="rounded-xl bg-secondary/40 p-3">
+                    <p className="font-bold text-muted-foreground">Warranty</p>
+                    <p className="mt-0.5 text-foreground">{viewingProduct.warrantyText}</p>
+                  </div>
+                )}
+                {viewingProduct.installationInfo && (
+                  <div className="rounded-xl bg-secondary/40 p-3">
+                    <p className="font-bold text-muted-foreground">Installation</p>
+                    <p className="mt-0.5 text-foreground">{viewingProduct.installationInfo}</p>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {viewingProduct.attributeValues.length > 0 && (() => {
+              const cat = categories.find((c) => c.id === viewingProduct.categoryId);
+              if (!cat) return null;
+              const rows = viewingProduct.attributeValues
+                .map((av) => ({
+                  name: cat.attributes.find((a) => a.id === av.attributeId)?.name,
+                  value: av.value,
+                }))
+                .filter((r) => r.name && r.value);
+              if (rows.length === 0) return null;
+              return (
+                <div className="rounded-xl border border-border p-3 space-y-2 text-xs">
+                  <p className="font-bold uppercase tracking-wider text-muted-foreground">
+                    Specifications
+                  </p>
+                  <div className="grid grid-cols-2 gap-2">
+                    {rows.map((r, i) => (
+                      <div key={i}>
+                        <span className="text-muted-foreground">{r.name}: </span>
+                        <span className="font-semibold">{r.value}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })()}
+
+            <div className="flex justify-end gap-2 pt-2 border-t border-border">
+              <Button type="button" variant="outline" onClick={() => setViewingProduct(null)}>
+                Close
+              </Button>
+              <Button
+                type="button"
+                onClick={() => {
+                  const target = viewingProduct;
+                  setViewingProduct(null);
+                  openEdit(target);
+                }}
+              >
+                Edit Product
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
