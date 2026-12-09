@@ -1,13 +1,13 @@
 "use client";
 
 import * as React from "react";
-import { BadgePercent, Edit3, Plus, Save, Ticket, Trash2 } from "lucide-react";
+import { BadgePercent, Edit3, Eye, Plus, Save, Ticket, Trash2, X } from "lucide-react";
 import { Button } from "@aquacare/ui/components/ui/button";
 import { Input } from "@aquacare/ui/components/ui/input";
 import { Label } from "@aquacare/ui/components/ui/label";
-import { Select } from "@aquacare/ui/components/ui/select";
 import { Badge } from "@aquacare/ui/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@aquacare/ui/components/ui/card";
+import { SearchableSelect } from "@/components/admin/searchable-select";
 
 type OfferRow = {
   id: string;
@@ -65,6 +65,7 @@ export function OffersManager({
   const [offers, setOffers] = React.useState(initialOffers);
   const [coupons, setCoupons] = React.useState(initialCoupons);
 
+  const [editingOfferId, setEditingOfferId] = React.useState<string | null>(null);
   const [title, setTitle] = React.useState("");
   const [scope, setScope] = React.useState<"PRODUCT" | "BRAND" | "CATEGORY" | "ALL">("PRODUCT");
   const [targetId, setTargetId] = React.useState(products[0]?.id || "");
@@ -72,6 +73,8 @@ export function OffersManager({
   const [discountValue, setDiscountValue] = React.useState("10");
   const [endsDays, setEndsDays] = React.useState("7");
   const [isFlashSale, setIsFlashSale] = React.useState(true);
+  const [offerIsActive, setOfferIsActive] = React.useState(true);
+  const [offerError, setOfferError] = React.useState<string | null>(null);
 
   const [editingCouponId, setEditingCouponId] = React.useState<string | null>(null);
   const [code, setCode] = React.useState("");
@@ -88,6 +91,22 @@ export function OffersManager({
   );
   const [cIsActive, setCIsActive] = React.useState(true);
   const [cError, setCError] = React.useState<string | null>(null);
+  const [viewingOffer, setViewingOffer] = React.useState<OfferRow | null>(null);
+  const [viewingCoupon, setViewingCoupon] = React.useState<CouponRow | null>(null);
+
+  function getOfferTargetLabel(o: OfferRow): string {
+    if (o.scope === "ALL") return "All Products (Sitewide)";
+    if (o.scope === "PRODUCT") {
+      const p = products.find((item) => item.id === o.targetId);
+      return p ? `${p.sku} — ${p.name}` : o.targetId || "Unknown Product";
+    }
+    if (o.scope === "BRAND") {
+      const b = brands.find((item) => item.id === o.targetId);
+      return b ? b.name : o.targetId || "Unknown Brand";
+    }
+    const c = categories.find((item) => item.id === o.targetId);
+    return c ? c.name : o.targetId || "Unknown Category";
+  }
 
   async function refresh() {
     const res = await fetch("/api/offers");
@@ -108,14 +127,57 @@ export function OffersManager({
     }
   }
 
-  async function createOffer(e: React.FormEvent) {
+  function resetOfferForm() {
+    setEditingOfferId(null);
+    setTitle("");
+    setScope("PRODUCT");
+    setTargetId(products[0]?.id || "");
+    setDiscountType("PERCENT");
+    setDiscountValue("10");
+    setEndsDays("7");
+    setIsFlashSale(true);
+    setOfferIsActive(true);
+    setOfferError(null);
+  }
+
+  function startEditOffer(o: OfferRow) {
+    setEditingOfferId(o.id);
+    setTitle(o.title);
+    setScope(o.scope);
+    if (o.scope === "ALL") {
+      setTargetId("");
+    } else {
+      setTargetId(
+        o.targetId ||
+          (o.scope === "PRODUCT"
+            ? products[0]?.id || ""
+            : o.scope === "BRAND"
+              ? brands[0]?.id || ""
+              : categories[0]?.id || "")
+      );
+    }
+    setDiscountType(o.discountType);
+    setDiscountValue(String(o.discountValue));
+    const remainingDays = Math.max(
+      1,
+      Math.ceil((new Date(o.endsAt).getTime() - new Date().getTime()) / 86400000)
+    );
+    setEndsDays(String(remainingDays));
+    setIsFlashSale(o.isFlashSale);
+    setOfferIsActive(o.isActive);
+    setOfferError(null);
+  }
+
+  async function saveOffer(e: React.FormEvent) {
     e.preventDefault();
+    setOfferError(null);
     const now = new Date();
     const end = new Date(now.getTime() + Number(endsDays || 7) * 86400000);
     const res = await fetch("/api/offers", {
-      method: "POST",
+      method: editingOfferId ? "PATCH" : "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        ...(editingOfferId ? { id: editingOfferId } : {}),
         title,
         scope,
         targetId: scope === "ALL" ? null : targetId,
@@ -124,12 +186,16 @@ export function OffersManager({
         startsAt: now.toISOString(),
         endsAt: end.toISOString(),
         isFlashSale,
+        isActive: offerIsActive,
       }),
     });
-    if (res.ok) {
-      setTitle("");
-      await refresh();
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      setOfferError(err.error || "Failed to save offer");
+      return;
     }
+    resetOfferForm();
+    await refresh();
   }
 
   function resetCouponForm() {
@@ -210,6 +276,9 @@ export function OffersManager({
 
   async function remove(kind: "offer" | "coupon", id: string) {
     await fetch(`/api/offers?kind=${kind}&id=${id}`, { method: "DELETE" });
+    if (kind === "offer" && editingOfferId === id) {
+      resetOfferForm();
+    }
     if (kind === "coupon" && editingCouponId === id) {
       resetCouponForm();
     }
@@ -230,41 +299,76 @@ export function OffersManager({
           <CardHeader>
             <CardTitle className="text-base flex items-center gap-2">
               <BadgePercent className="size-4 text-primary" />
-              New Offer / Flash Sale
+              {editingOfferId ? "Edit Offer / Flash Sale" : "New Offer / Flash Sale"}
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <form onSubmit={createOffer} className="space-y-3">
+            <form onSubmit={saveOffer} className="space-y-3">
+              {offerError && (
+                <div className="rounded-xl bg-destructive/10 p-2.5 text-xs font-medium text-destructive">
+                  {offerError}
+                </div>
+              )}
               <Input required placeholder="Offer title (e.g. Monsoon Pure Water Sale)" value={title} onChange={(e) => setTitle(e.target.value)} />
               <div className="grid grid-cols-2 gap-3">
-                <Select
+                <SearchableSelect
+                  options={[
+                    { value: "PRODUCT", label: "Product-Level" },
+                    { value: "BRAND", label: "Brand-Level" },
+                    { value: "CATEGORY", label: "Category-Level" },
+                    { value: "ALL", label: "Sitewide" },
+                  ]}
                   value={scope}
-                  onChange={(e) => {
-                    const s = e.target.value as "PRODUCT" | "BRAND" | "CATEGORY" | "ALL";
+                  onChange={(val) => {
+                    const s = val as "PRODUCT" | "BRAND" | "CATEGORY" | "ALL";
                     setScope(s);
                     if (s === "PRODUCT") setTargetId(products[0]?.id || "");
                     if (s === "BRAND") setTargetId(brands[0]?.id || "");
                     if (s === "CATEGORY") setTargetId(categories[0]?.id || "");
                   }}
-                >
-                  <option value="PRODUCT">Product-Level</option>
-                  <option value="BRAND">Brand-Level</option>
-                  <option value="CATEGORY">Category-Level</option>
-                  <option value="ALL">Sitewide</option>
-                </Select>
+                  placeholder="Select scope"
+                  searchable={false}
+                />
                 {scope !== "ALL" && (
-                  <Select value={targetId} onChange={(e) => setTargetId(e.target.value)}>
-                    {scope === "PRODUCT" && products.map((p) => <option key={p.id} value={p.id}>{p.sku} — {p.name}</option>)}
-                    {scope === "BRAND" && brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-                    {scope === "CATEGORY" && categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                  </Select>
+                  <SearchableSelect
+                    options={
+                      scope === "PRODUCT"
+                        ? products.map((p) => ({ value: p.id, label: `${p.sku} — ${p.name}` }))
+                        : scope === "BRAND"
+                          ? brands.map((b) => ({ value: b.id, label: b.name }))
+                          : categories.map((c) => ({ value: c.id, label: c.name }))
+                    }
+                    value={targetId}
+                    onChange={setTargetId}
+                    placeholder={
+                      scope === "PRODUCT"
+                        ? "Select product"
+                        : scope === "BRAND"
+                          ? "Select brand"
+                          : "Select category"
+                    }
+                    searchPlaceholder={
+                      scope === "PRODUCT"
+                        ? "Search SKU or product..."
+                        : scope === "BRAND"
+                          ? "Search brand..."
+                          : "Search category..."
+                    }
+                    emptyLabel="No matching items"
+                  />
                 )}
               </div>
               <div className="grid grid-cols-3 gap-3">
-                <Select value={discountType} onChange={(e) => setDiscountType(e.target.value as "PERCENT" | "FLAT")}>
-                  <option value="PERCENT">Percent (%)</option>
-                  <option value="FLAT">Flat (₹)</option>
-                </Select>
+                <SearchableSelect
+                  options={[
+                    { value: "PERCENT", label: "Percent (%)" },
+                    { value: "FLAT", label: "Flat (₹)" },
+                  ]}
+                  value={discountType}
+                  onChange={(val) => setDiscountType(val as "PERCENT" | "FLAT")}
+                  placeholder="Discount type"
+                  searchable={false}
+                />
                 <Input type="number" required value={discountValue} onChange={(e) => setDiscountValue(e.target.value)} placeholder="Value" />
                 <Input type="number" required value={endsDays} onChange={(e) => setEndsDays(e.target.value)} placeholder="Days valid" />
               </div>
@@ -273,9 +377,17 @@ export function OffersManager({
                   <input type="checkbox" checked={isFlashSale} onChange={(e) => setIsFlashSale(e.target.checked)} />
                   Flash Sale (Show countdown timer)
                 </label>
-                <Button type="submit" size="sm" className="gap-1">
-                  <Plus className="size-4" /> Create Offer
-                </Button>
+                <div className="flex gap-2">
+                  {editingOfferId && (
+                    <Button type="button" size="sm" variant="outline" onClick={resetOfferForm}>
+                      Cancel
+                    </Button>
+                  )}
+                  <Button type="submit" size="sm" className="gap-1">
+                    {editingOfferId ? <Save className="size-4" /> : <Plus className="size-4" />}
+                    {editingOfferId ? "Update Offer" : "Create Offer"}
+                  </Button>
+                </div>
               </div>
             </form>
           </CardContent>
@@ -295,7 +407,7 @@ export function OffersManager({
                   {cError}
                 </div>
               )}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3">
                 <Input
                   required
                   placeholder="COUPON CODE (e.g. WATER20)"
@@ -312,10 +424,16 @@ export function OffersManager({
               <div className="grid grid-cols-3 gap-3">
                 <div>
                   <Label className="text-[11px]">Type</Label>
-                  <Select value={cType} onChange={(e) => setCType(e.target.value as "PERCENT" | "FLAT")}>
-                    <option value="PERCENT">Percent (%)</option>
-                    <option value="FLAT">Flat (₹)</option>
-                  </Select>
+                  <SearchableSelect
+                    options={[
+                      { value: "PERCENT", label: "Percent (%)" },
+                      { value: "FLAT", label: "Flat (₹)" },
+                    ]}
+                    value={cType}
+                    onChange={(val) => setCType(val as "PERCENT" | "FLAT")}
+                    placeholder="Type"
+                    searchable={false}
+                  />
                 </div>
                 <div>
                   <Label className="text-[11px]">Discount</Label>
@@ -399,14 +517,39 @@ export function OffersManager({
           <CardHeader><CardTitle className="text-base">Active & Scheduled Offers</CardTitle></CardHeader>
           <CardContent className="space-y-2.5">
             {offers.map((o) => (
-              <div key={o.id} className="flex items-center justify-between rounded-xl border border-border p-3 text-sm">
+              <div
+                key={o.id}
+                className={`flex items-center justify-between gap-3 rounded-xl border p-3 text-sm ${
+                  editingOfferId === o.id ? "border-primary bg-secondary/40" : "border-border"
+                }`}
+              >
                 <div>
                   <p className="font-semibold">{o.title}</p>
                   <p className="text-xs text-muted-foreground">
                     {o.scope} · {o.discountType === "PERCENT" ? `${o.discountValue}%` : `₹${o.discountValue}`} off · Ends {new Date(o.endsAt).toLocaleDateString("en-IN")}
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    title="View offer details"
+                    aria-label="View offer"
+                    onClick={() => setViewingOffer(o)}
+                  >
+                    <Eye className="size-3.5 text-primary" />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    title="Edit offer"
+                    aria-label="Edit offer"
+                    onClick={() => startEditOffer(o)}
+                  >
+                    <Edit3 className="size-3.5 text-primary" />
+                  </Button>
                   <button type="button" onClick={() => toggle("offer", o.id, o.isActive)}>
                     <Badge variant={o.isActive ? "success" : "outline"}>{o.isActive ? "Active" : "Paused"}</Badge>
                   </button>
@@ -451,6 +594,16 @@ export function OffersManager({
                       type="button"
                       variant="ghost"
                       size="icon-xs"
+                      title="View coupon details"
+                      aria-label="View coupon"
+                      onClick={() => setViewingCoupon(c)}
+                    >
+                      <Eye className="size-3.5 text-primary" />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-xs"
                       aria-label="Edit coupon"
                       onClick={() => startEditCoupon(c)}
                     >
@@ -469,6 +622,182 @@ export function OffersManager({
           </CardContent>
         </Card>
       </div>
+
+      {viewingOffer && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          onClick={() => setViewingOffer(null)}
+        >
+          <Card
+            className="w-full max-w-lg shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <CardHeader className="flex flex-row items-center justify-between gap-2 pb-3">
+              <div className="flex items-center gap-2 min-w-0">
+                <BadgePercent className="size-4 text-primary shrink-0" />
+                <CardTitle className="text-base truncate">{viewingOffer.title}</CardTitle>
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                aria-label="Close"
+                onClick={() => setViewingOffer(null)}
+              >
+                <X className="size-4" />
+              </Button>
+            </CardHeader>
+            <CardContent className="space-y-4 text-sm">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant={viewingOffer.isActive ? "success" : "outline"}>
+                  {viewingOffer.isActive ? "Active" : "Paused"}
+                </Badge>
+                {viewingOffer.isFlashSale && (
+                  <Badge variant="secondary">Flash Sale</Badge>
+                )}
+                {new Date(viewingOffer.endsAt).getTime() < currentNowMs && (
+                  <Badge variant="destructive">Expired</Badge>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 rounded-xl border border-border bg-secondary/20 p-3.5">
+                <div>
+                  <p className="text-[11px] font-medium uppercase text-muted-foreground">Scope</p>
+                  <p className="font-semibold mt-0.5">{viewingOffer.scope}</p>
+                </div>
+                <div>
+                  <p className="text-[11px] font-medium uppercase text-muted-foreground">Discount</p>
+                  <p className="font-semibold mt-0.5 text-primary">
+                    {viewingOffer.discountType === "PERCENT"
+                      ? `${viewingOffer.discountValue}% off`
+                      : `₹${viewingOffer.discountValue} off`}
+                  </p>
+                </div>
+                <div className="col-span-2">
+                  <p className="text-[11px] font-medium uppercase text-muted-foreground">Applied To</p>
+                  <p className="font-medium mt-0.5">{getOfferTargetLabel(viewingOffer)}</p>
+                </div>
+                <div>
+                  <p className="text-[11px] font-medium uppercase text-muted-foreground">Starts On</p>
+                  <p className="mt-0.5">{new Date(viewingOffer.startsAt).toLocaleString("en-IN")}</p>
+                </div>
+                <div>
+                  <p className="text-[11px] font-medium uppercase text-muted-foreground">Ends On</p>
+                  <p className="mt-0.5">{new Date(viewingOffer.endsAt).toLocaleString("en-IN")}</p>
+                </div>
+              </div>
+
+              {viewingOffer.description && (
+                <div>
+                  <p className="text-[11px] font-medium uppercase text-muted-foreground">Description</p>
+                  <p className="mt-0.5 text-muted-foreground">{viewingOffer.description}</p>
+                </div>
+              )}
+
+              <div className="flex justify-end">
+                <Button type="button" variant="outline" size="sm" onClick={() => setViewingOffer(null)}>
+                  Close
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {viewingCoupon && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          onClick={() => setViewingCoupon(null)}
+        >
+          <Card
+            className="w-full max-w-lg shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <CardHeader className="flex flex-row items-center justify-between gap-2 pb-3">
+              <div className="flex items-center gap-2 min-w-0">
+                <Ticket className="size-4 text-success shrink-0" />
+                <CardTitle className="text-base font-mono text-primary truncate">
+                  {viewingCoupon.code}
+                </CardTitle>
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                aria-label="Close"
+                onClick={() => setViewingCoupon(null)}
+              >
+                <X className="size-4" />
+              </Button>
+            </CardHeader>
+            <CardContent className="space-y-4 text-sm">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant={viewingCoupon.isActive ? "success" : "outline"}>
+                  {viewingCoupon.isActive ? "Active" : "Paused"}
+                </Badge>
+                {new Date(viewingCoupon.endsAt).getTime() < currentNowMs && (
+                  <Badge variant="destructive">Expired</Badge>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 rounded-xl border border-border bg-secondary/20 p-3.5">
+                <div>
+                  <p className="text-[11px] font-medium uppercase text-muted-foreground">Discount</p>
+                  <p className="font-semibold mt-0.5 text-primary">
+                    {viewingCoupon.discountType === "PERCENT"
+                      ? `${viewingCoupon.discountValue}% off`
+                      : `₹${viewingCoupon.discountValue} off`}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[11px] font-medium uppercase text-muted-foreground">Max Discount</p>
+                  <p className="font-semibold mt-0.5">
+                    {viewingCoupon.maxDiscount !== null ? `₹${viewingCoupon.maxDiscount}` : "No cap"}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[11px] font-medium uppercase text-muted-foreground">Min Cart Value</p>
+                  <p className="font-medium mt-0.5">₹{viewingCoupon.minCartValue ?? 0}</p>
+                </div>
+                <div>
+                  <p className="text-[11px] font-medium uppercase text-muted-foreground">Usage</p>
+                  <p className="font-medium mt-0.5">
+                    {viewingCoupon.usedCount}
+                    {viewingCoupon.usageLimit !== null ? ` / ${viewingCoupon.usageLimit}` : " (Unlimited)"}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[11px] font-medium uppercase text-muted-foreground">Per-User Limit</p>
+                  <p className="mt-0.5">
+                    {viewingCoupon.perUserLimit !== null ? `${viewingCoupon.perUserLimit} per user` : "Unlimited"}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[11px] font-medium uppercase text-muted-foreground">Valid From</p>
+                  <p className="mt-0.5">{new Date(viewingCoupon.startsAt).toLocaleDateString("en-IN")}</p>
+                </div>
+                <div className="col-span-2">
+                  <p className="text-[11px] font-medium uppercase text-muted-foreground">Valid Until</p>
+                  <p className="mt-0.5">{new Date(viewingCoupon.endsAt).toLocaleDateString("en-IN")}</p>
+                </div>
+              </div>
+
+              {viewingCoupon.description && (
+                <div>
+                  <p className="text-[11px] font-medium uppercase text-muted-foreground">Description</p>
+                  <p className="mt-0.5 text-muted-foreground">{viewingCoupon.description}</p>
+                </div>
+              )}
+
+              <div className="flex justify-end">
+                <Button type="button" variant="outline" size="sm" onClick={() => setViewingCoupon(null)}>
+                  Close
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
     </div>
   );
 }

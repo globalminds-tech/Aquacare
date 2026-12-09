@@ -6,9 +6,9 @@ import { formatINR } from "@aquacare/ui/lib/format";
 import { Button } from "@aquacare/ui/components/ui/button";
 import { Input } from "@aquacare/ui/components/ui/input";
 import { Label } from "@aquacare/ui/components/ui/label";
-import { Select } from "@aquacare/ui/components/ui/select";
 import { Badge } from "@aquacare/ui/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@aquacare/ui/components/ui/card";
+import { SearchableSelect } from "@/components/admin/searchable-select";
 import { downloadCsvFile, toCsv } from "@/lib/csv";
 
 type InvItem = {
@@ -209,22 +209,32 @@ export function InventoryManager({
           <form onSubmit={submitMovement} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
             <div className="space-y-1 lg:col-span-2">
               <Label>Product SKU</Label>
-              <Select value={selectedId} onChange={(e) => setSelectedId(e.target.value)}>
-                {items.map((i) => (
-                  <option key={i.id} value={i.id}>
-                    {i.product.sku} — {i.product.name} (Avail: {i.currentStock - i.reservedStock})
-                  </option>
-                ))}
-              </Select>
+              <SearchableSelect
+                options={items.map((i) => ({
+                  value: i.id,
+                  label: `${i.product.sku} — ${i.product.name} (Avail: ${i.currentStock - i.reservedStock})`,
+                }))}
+                value={selectedId}
+                onChange={setSelectedId}
+                placeholder="Select product SKU"
+                searchPlaceholder="Search SKU or product..."
+                emptyLabel="No matching SKUs"
+              />
             </div>
             <div className="space-y-1">
               <Label>Movement Type</Label>
-              <Select value={moveType} onChange={(e) => setMoveType(e.target.value)}>
-                <option value="INWARD">Purchase / Inward (+)</option>
-                <option value="ADJUSTMENT">Manual Adjustment (+/-)</option>
-                <option value="DAMAGE">Damage / Write-off (-)</option>
-                <option value="RETURN">Customer Return (+)</option>
-              </Select>
+              <SearchableSelect
+                options={[
+                  { value: "INWARD", label: "Purchase / Inward (+)" },
+                  { value: "ADJUSTMENT", label: "Manual Adjustment (+/-)" },
+                  { value: "DAMAGE", label: "Damage / Write-off (-)" },
+                  { value: "RETURN", label: "Customer Return (+)" },
+                ]}
+                value={moveType}
+                onChange={setMoveType}
+                placeholder="Select movement type"
+                searchable={false}
+              />
             </div>
             <div className="space-y-1">
               <Label>Quantity</Label>

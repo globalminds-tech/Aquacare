@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import { Download, Edit3, Plus, Trash2 } from "lucide-react";
 import { Button } from "@aquacare/ui/components/ui/button";
 import { Input } from "@aquacare/ui/components/ui/input";
@@ -17,6 +18,7 @@ type AttrItem = {
   key: string;
   inputType: "SELECT" | "MULTISELECT" | "BOOLEAN" | "TEXT" | "NUMBER";
   options: string[];
+  optionsText: string;
   isFilterable: boolean;
   displayOrder: number;
 };
@@ -43,10 +45,12 @@ type CategoryItem = {
 };
 
 export function CategoriesManager({ initialCategories }: { initialCategories: CategoryItem[] }) {
+  const router = useRouter();
   const [categories, setCategories] = React.useState(initialCategories);
   const [formOpen, setFormOpen] = React.useState(false);
   const [editingId, setEditingId] = React.useState<string | null>(null);
   const [saving, setSaving] = React.useState(false);
+  const [saveError, setSaveError] = React.useState("");
 
   const [name, setName] = React.useState("");
   const [slug, setSlug] = React.useState("");
@@ -57,6 +61,7 @@ export function CategoriesManager({ initialCategories }: { initialCategories: Ca
 
   function openNew() {
     setEditingId(null);
+    setSaveError("");
     setName("");
     setSlug("");
     setParentId("");
@@ -68,6 +73,7 @@ export function CategoriesManager({ initialCategories }: { initialCategories: Ca
         key: "technology",
         inputType: "SELECT",
         options: ["RO + UV + UF", "Alkaline / Copper RO", "UV + UF"],
+        optionsText: "RO + UV + UF, Alkaline / Copper RO, UV + UF",
         isFilterable: true,
         displayOrder: 0,
       },
@@ -77,50 +83,99 @@ export function CategoriesManager({ initialCategories }: { initialCategories: Ca
 
   function openEdit(c: CategoryItem) {
     setEditingId(c.id);
+    setSaveError("");
     setName(c.name);
     setSlug(c.slug);
     setParentId(c.parentId || "");
     setImageUrl(c.imageUrl || "");
     setDisplayOrder(String(c.displayOrder));
     setAttributes(
-      c.attributes.map((a) => ({
-        id: a.id,
-        name: a.name,
-        key: a.key,
-        inputType: a.inputType,
-        options: Array.isArray(a.options) ? (a.options as string[]) : [],
-        isFilterable: a.isFilterable,
-        displayOrder: a.displayOrder,
-      }))
+      c.attributes.map((a) => {
+        const opts = Array.isArray(a.options) ? (a.options as string[]) : [];
+        return {
+          id: a.id,
+          name: a.name,
+          key: a.key,
+          inputType: a.inputType,
+          options: opts,
+          optionsText: opts.join(", "),
+          isFilterable: a.isFilterable,
+          displayOrder: a.displayOrder,
+        };
+      })
     );
     setFormOpen(true);
   }
 
   async function saveCategory(e: React.FormEvent) {
     e.preventDefault();
+    setSaveError("");
+
+    const nonEmptyAttrs = attributes.filter(
+      (a) => a.name.trim() !== "" || a.key.trim() !== "" || a.optionsText.trim() !== ""
+    );
+
+    const normalizedAttributes = [];
+    for (let i = 0; i < nonEmptyAttrs.length; i++) {
+      const a = nonEmptyAttrs[i]!;
+      const trimmedName = a.name.trim();
+      const trimmedKey = a.key.trim().toLowerCase();
+      if (!trimmedName || !trimmedKey) {
+        setSaveError("Each attribute must have both a Label and a Key.");
+        return;
+      }
+      if (!/^[a-z0-9_]+$/.test(trimmedKey)) {
+        setSaveError(
+          `Key "${trimmedKey}" can only contain lowercase letters, numbers, and underscores.`
+        );
+        return;
+      }
+      normalizedAttributes.push({
+        ...(a.id ? { id: a.id } : {}),
+        name: trimmedName,
+        key: trimmedKey,
+        inputType: a.inputType,
+        options: a.optionsText
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean),
+        isFilterable: a.isFilterable,
+        displayOrder: i,
+      });
+    }
+
     setSaving(true);
     try {
       const res = await fetch(editingId ? `/api/categories/${editingId}` : "/api/categories", {
         method: editingId ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name,
-          slug: slug || name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, ""),
+          name: name.trim(),
+          slug:
+            slug.trim() ||
+            name
+              .trim()
+              .toLowerCase()
+              .replace(/[^a-z0-9]+/g, "-")
+              .replace(/(^-|-$)/g, ""),
           parentId: parentId || null,
           imageUrl: imageUrl || null,
           displayOrder: Number(displayOrder) || 0,
-          attributes,
+          attributes: normalizedAttributes,
         }),
       });
       if (res.ok) {
         setFormOpen(false);
         const listRes = await fetch("/api/categories");
-        const listData = await listRes.json();
-        if (listData.categories) setCategories(listData.categories);
+        const listData = await listRes.json().catch(() => null);
+        if (listData?.categories) setCategories(listData.categories);
+        router.refresh();
       } else {
-        const d = await res.json();
-        alert(d.error || "Failed to save category");
+        const d = await res.json().catch(() => null);
+        setSaveError(d?.error || "Failed to save category");
       }
+    } catch {
+      setSaveError("Network error while saving category");
     } finally {
       setSaving(false);
     }
@@ -241,6 +296,7 @@ export function CategoriesManager({ initialCategories }: { initialCategories: Ca
                           key: "",
                           inputType: "SELECT",
                           options: [],
+                          optionsText: "",
                           isFilterable: true,
                           displayOrder: prev.length,
                         },
@@ -275,19 +331,11 @@ export function CategoriesManager({ initialCategories }: { initialCategories: Ca
                     />
                     <Input
                       placeholder="Comma options (6L, 8L, 10L)"
-                      value={attr.options.join(", ")}
+                      value={attr.optionsText}
                       onChange={(e) =>
                         setAttributes((prev) =>
                           prev.map((a, i) =>
-                            i === idx
-                              ? {
-                                  ...a,
-                                  options: e.target.value
-                                    .split(",")
-                                    .map((s) => s.trim())
-                                    .filter(Boolean),
-                                }
-                              : a
+                            i === idx ? { ...a, optionsText: e.target.value } : a
                           )
                         )
                       }
@@ -321,6 +369,12 @@ export function CategoriesManager({ initialCategories }: { initialCategories: Ca
                   </div>
                 ))}
               </div>
+
+              {saveError ? (
+                <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+                  {saveError}
+                </div>
+              ) : null}
 
               <div className="flex justify-end gap-2">
                 <Button type="button" variant="outline" onClick={() => setFormOpen(false)}>

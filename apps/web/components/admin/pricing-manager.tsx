@@ -6,9 +6,9 @@ import { formatINR } from "@aquacare/ui/lib/format";
 import { Button } from "@aquacare/ui/components/ui/button";
 import { Input } from "@aquacare/ui/components/ui/input";
 import { Label } from "@aquacare/ui/components/ui/label";
-import { Select } from "@aquacare/ui/components/ui/select";
 import { Badge } from "@aquacare/ui/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@aquacare/ui/components/ui/card";
+import { SearchableSelect } from "@/components/admin/searchable-select";
 import { downloadCsvFile, toCsv } from "@/lib/csv";
 
 type PriceProduct = {
@@ -58,6 +58,7 @@ export function PricingManager({
   const [bulkType, setBulkType] = React.useState<"PERCENT" | "FLAT">("PERCENT");
   const [bulkValue, setBulkValue] = React.useState("-5");
   const [bulkReason, setBulkReason] = React.useState("Seasonal pricing revision");
+  const [bulkMessage, setBulkMessage] = React.useState<{ type: "ok" | "err"; text: string } | null>(null);
   const [busy, setBusy] = React.useState(false);
 
   const filtered = products.filter(
@@ -118,6 +119,7 @@ export function PricingManager({
 
   async function applyBulk(e: React.FormEvent) {
     e.preventDefault();
+    setBulkMessage(null);
     setBusy(true);
     try {
       const res = await fetch("/api/pricing", {
@@ -132,10 +134,19 @@ export function PricingManager({
           reason: bulkReason,
         }),
       });
-      if (res.ok) {
-        setEdits({});
-        await refresh();
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        setBulkMessage({ type: "err", text: data?.error || "Failed to apply bulk update" });
+        return;
       }
+      setEdits({});
+      await refresh();
+      setBulkMessage({
+        type: "ok",
+        text: `Updated pricing for ${data?.updatedCount ?? 0} product(s).`,
+      });
+    } catch {
+      setBulkMessage({ type: "err", text: "Network error while applying bulk update" });
     } finally {
       setBusy(false);
     }
@@ -181,45 +192,56 @@ export function PricingManager({
             Bulk Price Update
           </CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-3">
           <form onSubmit={applyBulk} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
             <div className="space-y-1">
               <Label>Scope</Label>
-              <Select
+              <SearchableSelect
+                options={[
+                  { value: "BRAND", label: "By Brand" },
+                  { value: "CATEGORY", label: "By Category" },
+                  { value: "ALL", label: "All Products" },
+                ]}
                 value={bulkScope}
-                onChange={(e) => {
-                  const s = e.target.value as "ALL" | "BRAND" | "CATEGORY";
+                onChange={(val) => {
+                  const s = val as "ALL" | "BRAND" | "CATEGORY";
                   setBulkScope(s);
                   if (s === "BRAND") setBulkTarget(brands[0]?.id || "");
                   if (s === "CATEGORY") setBulkTarget(categories[0]?.id || "");
                 }}
-              >
-                <option value="BRAND">By Brand</option>
-                <option value="CATEGORY">By Category</option>
-                <option value="ALL">All Products</option>
-              </Select>
+                placeholder="Select scope"
+                searchable={false}
+              />
             </div>
             {bulkScope !== "ALL" && (
               <div className="space-y-1">
                 <Label>{bulkScope === "BRAND" ? "Brand" : "Category"}</Label>
-                <Select value={bulkTarget} onChange={(e) => setBulkTarget(e.target.value)}>
-                  {(bulkScope === "BRAND" ? brands : categories).map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name}
-                    </option>
-                  ))}
-                </Select>
+                <SearchableSelect
+                  options={(bulkScope === "BRAND" ? brands : categories).map((t) => ({
+                    value: t.id,
+                    label: t.name,
+                  }))}
+                  value={bulkTarget}
+                  onChange={setBulkTarget}
+                  placeholder={bulkScope === "BRAND" ? "Select brand" : "Select category"}
+                  searchPlaceholder="Search brand..."
+                  emptyLabel="No matching brands"
+                  searchable={bulkScope === "BRAND"}
+                />
               </div>
             )}
             <div className="space-y-1">
               <Label>Adjustment</Label>
-              <Select
+              <SearchableSelect
+                options={[
+                  { value: "PERCENT", label: "Percent (%)" },
+                  { value: "FLAT", label: "Flat (₹)" },
+                ]}
                 value={bulkType}
-                onChange={(e) => setBulkType(e.target.value as "PERCENT" | "FLAT")}
-              >
-                <option value="PERCENT">Percent (%)</option>
-                <option value="FLAT">Flat (₹)</option>
-              </Select>
+                onChange={(val) => setBulkType(val as "PERCENT" | "FLAT")}
+                placeholder="Select adjustment"
+                searchable={false}
+              />
             </div>
             <div className="space-y-1">
               <Label>Delta (+/-)</Label>
@@ -231,12 +253,21 @@ export function PricingManager({
             </div>
             <div className="space-y-1">
               <Label>Reason</Label>
-              <Input value={bulkReason} onChange={(e) => setBulkReason(e.target.value)} />
+              <Input required value={bulkReason} onChange={(e) => setBulkReason(e.target.value)} />
             </div>
             <Button type="submit" disabled={busy}>
-              Apply Bulk Update
+              {busy ? "Applying..." : "Apply Bulk Update"}
             </Button>
           </form>
+          {bulkMessage && (
+            <p
+              className={`text-xs ${
+                bulkMessage.type === "err" ? "text-destructive" : "text-emerald-600"
+              }`}
+            >
+              {bulkMessage.text}
+            </p>
+          )}
         </CardContent>
       </Card>
 
