@@ -23,6 +23,9 @@ async function DashboardBody() {
   const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
   const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+  const thirtyDaysStartKey = new Date(now.getTime() - 29 * 24 * 60 * 60 * 1000)
+    .toISOString()
+    .slice(0, 10);
   const in3Days = new Date(now.getTime() + 3 * 24 * 60 * 60 * 1000);
 
   const [
@@ -31,8 +34,9 @@ async function DashboardBody() {
     products,
     inventoryItems,
     unreadMessagesCount,
-    expiringOffers,
+    expiringOffersCount,
     recentLogs,
+    dailyViewsRaw,
   ] = await Promise.all([
     prisma.order.findMany({
       include: {
@@ -69,18 +73,29 @@ async function DashboardBody() {
       include: { product: { select: { id: true, name: true, sku: true } } },
     }),
     prisma.contactMessage.count({ where: { status: "NEW" } }),
-    prisma.offer.findMany({
+    prisma.offer.count({
       where: { isActive: true, endsAt: { gte: now, lte: in3Days } },
-      take: 5,
     }),
     prisma.auditLog.findMany({
       include: { user: { select: { name: true, email: true } } },
       orderBy: { createdAt: "desc" },
       take: 8,
     }),
+    prisma.productView.groupBy({
+      by: ["viewDate"],
+      where: { viewDate: { gte: thirtyDaysStartKey } },
+      _count: { _all: true },
+    }),
   ]);
 
-  const validOrders = orders.filter((o) => o.status !== "CANCELLED" && o.status !== "RETURNED");
+  const validOrders = orders.filter(
+    (o) =>
+      o.status !== "CANCELLED" &&
+      o.status !== "RETURNED" &&
+      o.status !== "REFUNDED" &&
+      o.paymentStatus !== "FAILED" &&
+      o.paymentStatus !== "REFUNDED"
+  );
   const revenueToday = validOrders
     .filter((o) => o.createdAt >= startOfDay)
     .reduce((sum, o) => sum + Number(o.grandTotal), 0);
@@ -114,25 +129,32 @@ async function DashboardBody() {
     (i) => i.currentStock - i.reservedStock <= 0
   );
 
-  // Build chart series
-  const dailyMap = new Map<string, { revenue: number; orders: number; views: number }>();
-  for (let d = 14; d >= 0; d--) {
+  // Build live 30-day chart series from Order & ProductView tables
+  const viewsByDate = new Map(dailyViewsRaw.map((v) => [v.viewDate, v._count._all]));
+  const dailyMap = new Map<
+    string,
+    { date: string; revenue: number; orders: number; views: number }
+  >();
+  for (let d = 29; d >= 0; d--) {
     const dt = new Date(now.getTime() - d * 24 * 60 * 60 * 1000);
-    const key = dt.toLocaleDateString("en-IN", { day: "2-digit", month: "short" });
-    dailyMap.set(key, { revenue: 0, orders: 0, views: Math.round(totalViews / 30) });
+    const isoKey = dt.toISOString().slice(0, 10);
+    const label = dt.toLocaleDateString("en-IN", { day: "2-digit", month: "short" });
+    dailyMap.set(isoKey, {
+      date: label,
+      revenue: 0,
+      orders: 0,
+      views: viewsByDate.get(isoKey) ?? 0,
+    });
   }
   for (const o of validOrders) {
-    const key = o.createdAt.toLocaleDateString("en-IN", { day: "2-digit", month: "short" });
-    const entry = dailyMap.get(key);
+    const isoKey = o.createdAt.toISOString().slice(0, 10);
+    const entry = dailyMap.get(isoKey);
     if (entry) {
       entry.revenue += Number(o.grandTotal);
       entry.orders += 1;
     }
   }
-  const salesSeries = Array.from(dailyMap.entries()).map(([date, val]) => ({
-    date,
-    ...val,
-  }));
+  const salesSeries = Array.from(dailyMap.values());
 
   const statusCounts = new Map<string, number>();
   for (const o of orders) {
@@ -293,7 +315,7 @@ async function DashboardBody() {
                 <span>Expiring Offers (3d)</span>
                 <TrendingUp className="size-4 text-success" />
               </div>
-              <p className="mt-1 text-xl font-bold">{expiringOffers.length}</p>
+              <p className="mt-1 text-xl font-bold">{expiringOffersCount}</p>
             </Link>
           </CardContent>
         </Card>
@@ -313,18 +335,22 @@ async function DashboardBody() {
               <CardTitle>Top-Selling Purifiers & Kits</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
-              {topSelling.map((p) => (
-                <div key={p.id} className="flex items-center justify-between gap-3 rounded-xl border border-border p-3">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold">{p.name}</p>
-                    <p className="text-xs text-muted-foreground">{p.brand.name} · SKU {p.sku}</p>
+              {topSelling.length === 0 ? (
+                <p className="text-xs text-muted-foreground">No product sales recorded yet.</p>
+              ) : (
+                topSelling.map((p) => (
+                  <div key={p.id} className="flex items-center justify-between gap-3 rounded-xl border border-border p-3">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold">{p.name}</p>
+                      <p className="text-xs text-muted-foreground">{p.brand.name} · SKU {p.sku}</p>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <Badge variant="success">{p.unitsSoldCount} sold</Badge>
+                      <p className="mt-1 text-xs font-medium text-muted-foreground">{formatINR(p.sellingPrice)}</p>
+                    </div>
                   </div>
-                  <div className="text-right shrink-0">
-                    <Badge variant="success">{p.unitsSoldCount} sold</Badge>
-                    <p className="mt-1 text-xs font-medium text-muted-foreground">{formatINR(p.sellingPrice)}</p>
-                  </div>
-                </div>
-              ))}
+                ))
+              )}
             </CardContent>
           </Card>
 
@@ -333,18 +359,22 @@ async function DashboardBody() {
               <CardTitle>Most-Viewed Products</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
-              {mostViewed.map((p) => (
-                <div key={p.id} className="flex items-center justify-between gap-3 rounded-xl border border-border p-3">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold">{p.name}</p>
-                    <p className="text-xs text-muted-foreground">{p.brand.name} · SKU {p.sku}</p>
+              {mostViewed.length === 0 ? (
+                <p className="text-xs text-muted-foreground">No product views recorded yet.</p>
+              ) : (
+                mostViewed.map((p) => (
+                  <div key={p.id} className="flex items-center justify-between gap-3 rounded-xl border border-border p-3">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold">{p.name}</p>
+                      <p className="text-xs text-muted-foreground">{p.brand.name} · SKU {p.sku}</p>
+                    </div>
+                    <div className="flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-primary shrink-0">
+                      <Eye className="size-3.5" />
+                      {formatViewCount(p.viewCount)}
+                    </div>
                   </div>
-                  <div className="flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-primary shrink-0">
-                    <Eye className="size-3.5" />
-                    {formatViewCount(p.viewCount)}
-                  </div>
-                </div>
-              ))}
+                ))
+              )}
             </CardContent>
           </Card>
 
@@ -356,26 +386,44 @@ async function DashboardBody() {
               </Link>
             </CardHeader>
             <CardContent className="space-y-2.5">
-              {orders.slice(0, 6).map((o) => (
-                <Link
-                  key={o.id}
-                  href={`/orders/${o.id}`}
-                  className="flex items-center justify-between rounded-xl border border-border p-3 hover:bg-secondary/50 transition-colors"
-                >
-                  <div>
-                    <p className="text-sm font-semibold font-mono">{o.orderNumber}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {o.user?.name || o.guestEmail || "Guest"} · {o.paymentMethod}
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-sm font-bold">{formatINR(o.grandTotal)}</p>
-                    <Badge variant={o.status === "DELIVERED" ? "success" : o.status === "CANCELLED" ? "destructive" : "aqua"}>
-                      {o.status}
-                    </Badge>
-                  </div>
-                </Link>
-              ))}
+              {orders.length === 0 ? (
+                <p className="text-xs text-muted-foreground">No orders placed yet.</p>
+              ) : (
+                orders.slice(0, 6).map((o) => {
+                  const addr = (o.shippingAddress || {}) as Record<string, string>;
+                  const customerLabel = o.user?.name || addr.fullName || o.guestEmail || "Guest";
+                  return (
+                    <Link
+                      key={o.id}
+                      href={`/orders/${o.id}`}
+                      className="flex items-center justify-between rounded-xl border border-border p-3 hover:bg-secondary/50 transition-colors"
+                    >
+                      <div>
+                        <p className="text-sm font-semibold font-mono">{o.orderNumber}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {customerLabel} · {o.paymentMethod}
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-sm font-bold">{formatINR(o.grandTotal)}</p>
+                        <Badge
+                          variant={
+                            o.status === "DELIVERED"
+                              ? "success"
+                              : o.status === "CANCELLED" || o.status === "REFUNDED"
+                              ? "destructive"
+                              : o.status === "RETURNED"
+                              ? "warning"
+                              : "aqua"
+                          }
+                        >
+                          {o.status}
+                        </Badge>
+                      </div>
+                    </Link>
+                  );
+                })
+              )}
             </CardContent>
           </Card>
 
@@ -384,19 +432,23 @@ async function DashboardBody() {
               <CardTitle>Recent Admin Activity</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2.5">
-              {recentLogs.map((log) => (
-                <div key={log.id} className="flex items-center justify-between gap-3 rounded-xl border border-border p-3 text-xs">
-                  <div className="min-w-0">
-                    <p className="font-semibold text-foreground">{log.action}</p>
-                    <p className="truncate text-muted-foreground">
-                      {log.entityType} {log.entityId ? `#${log.entityId.slice(0, 8)}` : ""} · {log.user?.name || "System"}
-                    </p>
+              {recentLogs.length === 0 ? (
+                <p className="text-xs text-muted-foreground">No admin activity recorded yet.</p>
+              ) : (
+                recentLogs.map((log) => (
+                  <div key={log.id} className="flex items-center justify-between gap-3 rounded-xl border border-border p-3 text-xs">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-foreground">{log.action}</p>
+                      <p className="truncate text-muted-foreground">
+                        {log.entityType} {log.entityId ? `#${log.entityId.slice(0, 8)}` : ""} · {log.user?.name || "System"}
+                      </p>
+                    </div>
+                    <span className="shrink-0 text-muted-foreground">
+                      {log.createdAt.toLocaleDateString("en-IN", { day: "2-digit", month: "short" })}
+                    </span>
                   </div>
-                  <span className="shrink-0 text-muted-foreground">
-                    {log.createdAt.toLocaleDateString("en-IN", { day: "2-digit", month: "short" })}
-                  </span>
-                </div>
-              ))}
+                ))
+              )}
             </CardContent>
           </Card>
         </div>
