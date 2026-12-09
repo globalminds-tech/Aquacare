@@ -39,54 +39,99 @@ export async function PATCH(
   }
 
   const { attributes, parentId, ...rest } = parsed.data;
-  const updated = await prisma.$transaction(async (tx) => {
-    const cat = await tx.category.update({
-      where: { id },
-      data: {
-        ...rest,
-        ...(parentId !== undefined ? { parentId: parentId || null } : {}),
-      },
-    });
+  if (parentId && parentId === id) {
+    return Response.json({ error: "A category cannot be its own parent" }, { status: 400 });
+  }
 
-    if (attributes) {
-      for (let i = 0; i < attributes.length; i++) {
-        const a = attributes[i]!;
-        await tx.categoryAttribute.upsert({
-          where: { categoryId_key: { categoryId: id, key: a.key } },
-          update: {
-            name: a.name,
-            inputType: a.inputType,
-            options: a.options,
-            unit: a.unit ?? null,
-            isFilterable: a.isFilterable,
-            displayOrder: a.displayOrder ?? i,
-          },
-          create: {
+  try {
+    const updated = await prisma.$transaction(async (tx) => {
+      const cat = await tx.category.update({
+        where: { id },
+        data: {
+          ...rest,
+          ...(parentId !== undefined ? { parentId: parentId || null } : {}),
+        },
+      });
+
+      if (attributes) {
+        const keptIds = attributes
+          .map((a) => a.id)
+          .filter((v): v is string => Boolean(v));
+
+        await tx.categoryAttribute.deleteMany({
+          where: {
             categoryId: id,
-            name: a.name,
-            key: a.key,
-            inputType: a.inputType,
-            options: a.options,
-            unit: a.unit ?? null,
-            isFilterable: a.isFilterable,
-            displayOrder: a.displayOrder ?? i,
+            ...(keptIds.length > 0 ? { id: { notIn: keptIds } } : {}),
           },
         });
+
+        for (let i = 0; i < attributes.length; i++) {
+          const a = attributes[i]!;
+          if (a.id) {
+            await tx.categoryAttribute.update({
+              where: { id: a.id, categoryId: id },
+              data: {
+                name: a.name,
+                key: a.key,
+                inputType: a.inputType,
+                options: a.options,
+                unit: a.unit ?? null,
+                isFilterable: a.isFilterable,
+                displayOrder: a.displayOrder ?? i,
+              },
+            });
+          } else {
+            await tx.categoryAttribute.upsert({
+              where: { categoryId_key: { categoryId: id, key: a.key } },
+              update: {
+                name: a.name,
+                inputType: a.inputType,
+                options: a.options,
+                unit: a.unit ?? null,
+                isFilterable: a.isFilterable,
+                displayOrder: a.displayOrder ?? i,
+              },
+              create: {
+                categoryId: id,
+                name: a.name,
+                key: a.key,
+                inputType: a.inputType,
+                options: a.options,
+                unit: a.unit ?? null,
+                isFilterable: a.isFilterable,
+                displayOrder: a.displayOrder ?? i,
+              },
+            });
+          }
+        }
       }
+
+      return cat;
+    });
+
+    await logAdminAudit({
+      userId: user.id,
+      action: "UPDATE_CATEGORY",
+      entityType: "Category",
+      entityId: id,
+      details: { name: updated.name },
+    });
+
+    return Response.json({ category: updated });
+  } catch (err: unknown) {
+    const code = (err as { code?: string })?.code;
+    if (code === "P2002") {
+      return Response.json(
+        { error: "A category with this slug or specification key already exists." },
+        { status: 409 }
+      );
     }
-
-    return cat;
-  });
-
-  await logAdminAudit({
-    userId: user.id,
-    action: "UPDATE_CATEGORY",
-    entityType: "Category",
-    entityId: id,
-    details: { name: updated.name },
-  });
-
-  return Response.json({ category: updated });
+    if (code === "P2025") {
+      return Response.json({ error: "Category or specification not found." }, { status: 404 });
+    }
+    const message = err instanceof Error ? err.message : "Failed to update category";
+    return Response.json({ error: message }, { status: 500 });
+  }
 }
 
 export async function DELETE(

@@ -1,7 +1,6 @@
-import { prisma, formatINR } from "@aquacare/db";
-import { Badge } from "@aquacare/ui/components/ui/badge";
-import { Card, CardContent } from "@aquacare/ui/components/ui/card";
+import { prisma } from "@aquacare/db";
 import { AdminPageShell, AdminTableSkeleton } from "@/components/admin/admin-page-shell";
+import { CustomersManager, type CustomerItem } from "@/components/admin/customers-manager";
 import { requireStaffOrAdmin } from "@/lib/admin-auth";
 
 async function CustomersContent() {
@@ -9,63 +8,58 @@ async function CustomersContent() {
   const customers = await prisma.user.findMany({
     where: { role: "CUSTOMER" },
     include: {
-      orders: { select: { grandTotal: true, status: true } },
-      addresses: { select: { city: true, state: true }, take: 1 },
+      orders: {
+        select: {
+          id: true,
+          orderNumber: true,
+          grandTotal: true,
+          status: true,
+          paymentMethod: true,
+          paymentStatus: true,
+          createdAt: true,
+        },
+        orderBy: { createdAt: "desc" },
+      },
+      addresses: {
+        select: {
+          id: true,
+          label: true,
+          fullName: true,
+          phone: true,
+          line1: true,
+          line2: true,
+          city: true,
+          state: true,
+          pincode: true,
+          isDefault: true,
+        },
+        orderBy: [{ isDefault: "desc" }, { createdAt: "desc" }],
+      },
     },
     orderBy: { createdAt: "desc" },
   });
 
-  return (
-    <div className="space-y-6">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Customers ({customers.length})</h1>
-          <p className="text-sm text-muted-foreground">Registered shoppers, locations, order counts & lifetime spend.</p>
-        </div>
+  const serialized: CustomerItem[] = customers.map((c) => ({
+    id: c.id,
+    name: c.name,
+    email: c.email,
+    phone: c.phone,
+    isActive: c.isActive,
+    emailVerifiedAt: c.emailVerifiedAt ? c.emailVerifiedAt.toISOString() : null,
+    createdAt: c.createdAt.toISOString(),
+    orders: c.orders.map((o) => ({
+      id: o.id,
+      orderNumber: o.orderNumber,
+      grandTotal: Number(o.grandTotal),
+      status: o.status,
+      paymentMethod: o.paymentMethod,
+      paymentStatus: o.paymentStatus,
+      createdAt: o.createdAt.toISOString(),
+    })),
+    addresses: c.addresses,
+  }));
 
-        <Card>
-          <CardContent className="p-4 overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-border text-left text-xs uppercase text-muted-foreground">
-                  <th className="py-3 px-2">Customer</th>
-                  <th className="py-3 px-2">Phone</th>
-                  <th className="py-3 px-2">Location</th>
-                  <th className="py-3 px-2">Orders</th>
-                  <th className="py-3 px-2">Lifetime Value</th>
-                  <th className="py-3 px-2">Joined</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {customers.map((c) => {
-                  const spend = c.orders
-                    .filter((o) => o.status !== "CANCELLED")
-                    .reduce((s, o) => s + Number(o.grandTotal), 0);
-                  return (
-                    <tr key={c.id}>
-                      <td className="py-3 px-2">
-                        <p className="font-semibold">{c.name}</p>
-                        <p className="text-xs text-muted-foreground">{c.email}</p>
-                      </td>
-                      <td className="py-3 px-2 text-xs">{c.phone || "—"}</td>
-                      <td className="py-3 px-2 text-xs">
-                        {c.addresses[0] ? `${c.addresses[0].city}, ${c.addresses[0].state}` : "—"}
-                      </td>
-                      <td className="py-3 px-2">
-                        <Badge variant="secondary">{c.orders.length}</Badge>
-                      </td>
-                      <td className="py-3 px-2 font-bold text-primary">{formatINR(spend)}</td>
-                      <td className="py-3 px-2 text-xs text-muted-foreground">
-                        {c.createdAt.toLocaleDateString("en-IN")}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </CardContent>
-        </Card>
-      </div>
-  );
+  return <CustomersManager customers={serialized} />;
 }
 
 export default function CustomersPage() {
