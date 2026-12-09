@@ -150,6 +150,32 @@ export async function PATCH(req: Request) {
     return Response.json({ coupon });
   }
   if (body?.id) {
+    if (body.title !== undefined) {
+      const parsed = offerSchema.safeParse(body);
+      if (!parsed.success) {
+        return Response.json(
+          { error: parsed.error.issues[0]?.message || "Invalid offer" },
+          { status: 400 }
+        );
+      }
+      const offer = await prisma.offer.update({
+        where: { id: body.id },
+        data: {
+          ...parsed.data,
+          targetId: parsed.data.targetId || null,
+          startsAt: new Date(parsed.data.startsAt),
+          endsAt: new Date(parsed.data.endsAt),
+        },
+      });
+      await logAdminAudit({
+        userId: user.id,
+        action: "UPDATE_OFFER",
+        entityType: "Offer",
+        entityId: offer.id,
+        details: { title: offer.title },
+      });
+      return Response.json({ offer });
+    }
     const offer = await prisma.offer.update({
       where: { id: body.id },
       data: { isActive: Boolean(body.isActive) },

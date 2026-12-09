@@ -127,7 +127,7 @@ export async function sendLoginSuccessEmail(params: {
   const text = [
     `Hi ${params.name || "Customer"},`,
     "",
-    `Your login to Aqua Care Hi-Tech Systems (${params.portal}) was successful.`,
+    `Your login to Aqua Care Hi-Tech System (${params.portal}) was successful.`,
     "",
     `Account: ${params.to}`,
     `Portal: ${params.portal}`,
@@ -136,7 +136,7 @@ export async function sendLoginSuccessEmail(params: {
     `IP Address: ${params.ipAddress || "Not recorded"}`,
     "",
     "If this wasn't you, please change your password or contact support immediately.",
-    "— Aqua Care Hi-Tech Systems (AquaCareShop.com)",
+    "— Aqua Care Hi-Tech System (AquaCareShop.com)",
   ].join("\n");
 
   const html = `
@@ -271,7 +271,7 @@ export async function sendOrderSummaryEmail(params: {
     "",
     `Shipping Address: ${addressLine}`,
     "",
-    "— Aqua Care Hi-Tech Systems (AquaCareShop.com)",
+    "— Aqua Care Hi-Tech System (AquaCareShop.com)",
   ].join("\n");
 
   const html = `
@@ -519,7 +519,7 @@ export async function sendOrderStatusEmail(
     ...(addressLine ? [`Delivery Address: ${addressLine}`] : []),
     "",
     `For returns, refunds, or any order assistance, please contact AquaCare at ${supportPhone}.`,
-    "— Aqua Care Hi-Tech Systems (AquaCareShop.com)",
+    "— Aqua Care Hi-Tech System (AquaCareShop.com)",
   ].join("\n");
 
   const html = `
@@ -578,7 +578,7 @@ export async function sendPasswordResetEmail(params: {
     params.resetUrl,
     "",
     "If you didn't request a password reset, you can safely ignore this email.",
-    "— Aqua Care Hi-Tech Systems (AquaCareShop.com)",
+    "— Aqua Care Hi-Tech System (AquaCareShop.com)",
   ].join("\n");
 
   const html = `
