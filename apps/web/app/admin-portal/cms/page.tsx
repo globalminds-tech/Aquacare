@@ -5,7 +5,7 @@ import { requireStaffOrAdmin } from "@/lib/admin-auth";
 
 async function CmsContent() {
   await requireStaffOrAdmin();
-  const [banners, testimonials, pages, faqs, brands, categories, products] = await Promise.all([
+  const [banners, testimonials, pages, faqs, brands, categories, products, guidanceSetting] = await Promise.all([
     prisma.banner.findMany({ orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] }),
     prisma.testimonial.findMany({ orderBy: { sortOrder: "asc" } }),
     prisma.cmsPage.findMany({ where: { slug: { not: "about" } }, orderBy: { slug: "asc" } }),
@@ -25,6 +25,7 @@ async function CmsContent() {
       orderBy: { name: "asc" },
       select: { id: true, name: true, slug: true, brand: { select: { name: true } } },
     }),
+    prisma.siteSetting.findUnique({ where: { key: "expert_guidance" } }),
   ]);
 
   return (
@@ -33,6 +34,7 @@ async function CmsContent() {
       initialTestimonials={testimonials}
       initialPages={pages}
       initialFaqs={faqs}
+      initialGuidance={(guidanceSetting?.value as Record<string, string> | undefined) || {}}
       brands={brands}
       categories={categories}
       products={products}

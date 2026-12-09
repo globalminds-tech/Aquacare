@@ -100,8 +100,8 @@ export async function POST(req: Request) {
     if ((targetSection === "review_video" || targetSection === "reel") && !rawUrl) {
       return Response.json({ error: "Please upload a video or enter a video URL." }, { status: 400 });
     }
-    if (!targetSection && (!rest.authorName || rest.authorName.length < 2)) {
-      return Response.json({ error: "Customer Name must be at least 2 characters" }, { status: 400 });
+    if (targetSection === "text" && !rest.quote) {
+      return Response.json({ error: "Please enter a customer review quote." }, { status: 400 });
     }
 
     let resolvedUrl =
@@ -165,7 +165,7 @@ export async function POST(req: Request) {
     return Response.json({ faq }, { status: 201 });
   }
 
-  if (section === "setting" && user.role === "ADMIN") {
+  if (section === "setting" && (user.role === "ADMIN" || body?.key === "expert_guidance")) {
     const key = String(body?.key || "");
     if (!key) return Response.json({ error: "Missing setting key" }, { status: 400 });
     if (key === "company" && body?.value && typeof body.value === "object") {
@@ -214,6 +214,33 @@ export async function PATCH(req: Request) {
   if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
 
   const body = await req.json().catch(() => null);
+  if (body?.section === "testimonial") {
+    const schema = z.object({
+      id: z.string().min(1),
+      targetSection: z.enum(["reel", "review_video"]),
+    });
+    const parsed = schema.safeParse(body);
+    if (!parsed.success) {
+      return Response.json({ error: parsed.error.issues[0]?.message || "Invalid payload" }, { status: 400 });
+    }
+    const existing = await prisma.testimonial.findUnique({ where: { id: parsed.data.id } });
+    if (!existing) {
+      return Response.json({ error: "Testimonial not found" }, { status: 404 });
+    }
+    const cleanUrl = existing.embedUrl ? existing.embedUrl.replace(/#(review|reel)$/i, "").trim() : null;
+    if (!cleanUrl) {
+      return Response.json({ error: "Video URL missing" }, { status: 400 });
+    }
+    const nextUrl =
+      parsed.data.targetSection === "review_video" ? `${cleanUrl}#review` : `${cleanUrl}#reel`;
+    const testimonial = await prisma.testimonial.update({
+      where: { id: existing.id },
+      data: { embedUrl: nextUrl },
+    });
+    await logAdminAudit({ userId: user.id, action: "UPDATE_TESTIMONIAL", entityType: "Testimonial", entityId: testimonial.id });
+    return Response.json({ testimonial });
+  }
+
   if (body?.section !== "banner") {
     return Response.json({ error: "Unsupported CMS action" }, { status: 400 });
   }

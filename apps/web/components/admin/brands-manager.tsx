@@ -1,8 +1,9 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Download, Plus, Search, Trash2, Edit3 } from "lucide-react";
+import { Download, Edit3, Eye, Plus, Search, Trash2 } from "lucide-react";
 import { Button } from "@aquacare/ui/components/ui/button";
 import { Input } from "@aquacare/ui/components/ui/input";
 import { Label } from "@aquacare/ui/components/ui/label";
@@ -314,10 +315,15 @@ export function BrandsManager({ initialBrands }: { initialBrands: BrandItem[] })
                     </td>
                     <td className="py-3 px-2 text-right">
                       <div className="inline-flex gap-1">
-                        <Button variant="ghost" size="icon-sm" onClick={() => openEdit(b)}>
+                        <Link href={`/brands/${b.id}`} title="View Products">
+                          <Button variant="ghost" size="icon-sm" type="button">
+                            <Eye className="size-4" />
+                          </Button>
+                        </Link>
+                        <Button variant="ghost" size="icon-sm" onClick={() => openEdit(b)} title="Edit">
                           <Edit3 className="size-4" />
                         </Button>
-                        <Button variant="ghost" size="icon-sm" onClick={() => removeBrand(b)}>
+                        <Button variant="ghost" size="icon-sm" onClick={() => removeBrand(b)} title="Delete">
                           <Trash2 className="size-4 text-destructive" />
                         </Button>
                       </div>

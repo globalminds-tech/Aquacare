@@ -121,12 +121,12 @@ export function CategoriesManager({ initialCategories }: { initialCategories: Ca
       const trimmedName = a.name.trim();
       const trimmedKey = a.key.trim().toLowerCase();
       if (!trimmedName || !trimmedKey) {
-        setSaveError("Each attribute must have both a Label and a Key.");
+        setSaveError("Each specification must have both a Specification Name and a Field ID.");
         return;
       }
       if (!/^[a-z0-9_]+$/.test(trimmedKey)) {
         setSaveError(
-          `Key "${trimmedKey}" can only contain lowercase letters, numbers, and underscores.`
+          `Field ID "${trimmedKey}" can only contain lowercase letters, numbers, and underscores.`
         );
         return;
       }
@@ -282,8 +282,13 @@ export function CategoriesManager({ initialCategories }: { initialCategories: Ca
               </div>
 
               <div className="space-y-3 rounded-xl border border-border p-4 bg-secondary/30">
-                <div className="flex items-center justify-between">
-                  <p className="text-sm font-bold">Filterable Category Attributes</p>
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <p className="text-sm font-bold">Product Specifications &amp; Store Filters</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      Specs added here appear in the Add Product form, on product detail pages, and (when checked) as customer filters on the Shop page.
+                    </p>
+                  </div>
                   <Button
                     type="button"
                     size="sm"
@@ -303,71 +308,111 @@ export function CategoriesManager({ initialCategories }: { initialCategories: Ca
                       ])
                     }
                   >
-                    + Add Filter Attribute
+                    + Add Specification
                   </Button>
                 </div>
-                {attributes.map((attr, idx) => (
-                  <div
-                    key={idx}
-                    className="grid grid-cols-1 md:grid-cols-4 gap-2 bg-card p-3 rounded-xl border border-border"
-                  >
-                    <Input
-                      placeholder="Label (e.g. Storage Capacity)"
-                      value={attr.name}
-                      onChange={(e) =>
-                        setAttributes((prev) =>
-                          prev.map((a, i) => (i === idx ? { ...a, name: e.target.value } : a))
-                        )
-                      }
-                    />
-                    <Input
-                      placeholder="Key (e.g. capacity)"
-                      value={attr.key}
-                      onChange={(e) =>
-                        setAttributes((prev) =>
-                          prev.map((a, i) => (i === idx ? { ...a, key: e.target.value } : a))
-                        )
-                      }
-                    />
-                    <Input
-                      placeholder="Comma options (6L, 8L, 10L)"
-                      value={attr.optionsText}
-                      onChange={(e) =>
-                        setAttributes((prev) =>
-                          prev.map((a, i) =>
-                            i === idx ? { ...a, optionsText: e.target.value } : a
-                          )
-                        )
-                      }
-                    />
-                    <div className="flex items-center justify-between gap-2">
-                      <label className="text-xs flex items-center gap-1.5">
-                        <input
-                          type="checkbox"
-                          checked={attr.isFilterable}
+
+                {attributes.length === 0 ? (
+                  <p className="rounded-xl border border-dashed border-border bg-card p-4 text-center text-xs text-muted-foreground">
+                    No specifications added yet. Click <strong>+ Add Specification</strong> to define specs like Capacity or Purification Technology.
+                  </p>
+                ) : (
+                  attributes.map((attr, idx) => (
+                    <div
+                      key={idx}
+                      className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end bg-card p-3.5 rounded-xl border border-border"
+                    >
+                      <div className="space-y-1 md:col-span-3">
+                        <Label className="text-[11px] text-muted-foreground">
+                          Specification Name
+                        </Label>
+                        <Input
+                          placeholder="e.g. Storage Capacity"
+                          value={attr.name}
+                          onChange={(e) => {
+                            const nextName = e.target.value;
+                            const autoKey = nextName
+                              .toLowerCase()
+                              .replace(/[^a-z0-9]+/g, "_")
+                              .replace(/^_|_$/g, "");
+                            const prevAutoKey = attr.name
+                              .toLowerCase()
+                              .replace(/[^a-z0-9]+/g, "_")
+                              .replace(/^_|_$/g, "");
+                            setAttributes((prev) =>
+                              prev.map((a, i) =>
+                                i === idx
+                                  ? {
+                                      ...a,
+                                      name: nextName,
+                                      key: !a.key || a.key === prevAutoKey ? autoKey : a.key,
+                                    }
+                                  : a
+                              )
+                            );
+                          }}
+                        />
+                      </div>
+                      <div className="space-y-1 md:col-span-3">
+                        <Label className="text-[11px] text-muted-foreground">
+                          Filter Key (URL / DB ID)
+                        </Label>
+                        <Input
+                          placeholder="e.g. capacity"
+                          value={attr.key}
+                          onChange={(e) =>
+                            setAttributes((prev) =>
+                              prev.map((a, i) => (i === idx ? { ...a, key: e.target.value } : a))
+                            )
+                          }
+                        />
+                      </div>
+                      <div className="space-y-1 md:col-span-4">
+                        <Label className="text-[11px] text-muted-foreground">
+                          Dropdown Choices (comma-separated)
+                        </Label>
+                        <Input
+                          placeholder="e.g. 6L, 8L, 10L (leave blank for text)"
+                          value={attr.optionsText}
                           onChange={(e) =>
                             setAttributes((prev) =>
                               prev.map((a, i) =>
-                                i === idx ? { ...a, isFilterable: e.target.checked } : a
+                                i === idx ? { ...a, optionsText: e.target.value } : a
                               )
                             )
                           }
                         />
-                        Filterable
-                      </label>
-                      <Button
-                        type="button"
-                        size="icon-xs"
-                        variant="ghost"
-                        onClick={() =>
-                          setAttributes((prev) => prev.filter((_, i) => i !== idx))
-                        }
-                      >
-                        <Trash2 className="size-3.5 text-destructive" />
-                      </Button>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 md:col-span-2 pb-2">
+                        <label className="text-xs font-medium flex items-center gap-1.5 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={attr.isFilterable}
+                            onChange={(e) =>
+                              setAttributes((prev) =>
+                                prev.map((a, i) =>
+                                  i === idx ? { ...a, isFilterable: e.target.checked } : a
+                                )
+                              )
+                            }
+                          />
+                          Shop Filter
+                        </label>
+                        <Button
+                          type="button"
+                          size="icon-xs"
+                          variant="ghost"
+                          title="Remove specification"
+                          onClick={() =>
+                            setAttributes((prev) => prev.filter((_, i) => i !== idx))
+                          }
+                        >
+                          <Trash2 className="size-3.5 text-destructive" />
+                        </Button>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  ))
+                )}
               </div>
 
               {saveError ? (
