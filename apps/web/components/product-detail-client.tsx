@@ -71,7 +71,7 @@ export function ProductDetailClient({
       .then((d) => {
         if (typeof d?.viewCount === "number") setViewCount(d.viewCount);
       })
-      .catch(() => {});
+      .catch(() => { });
 
     try {
       const key = "aquacare_recent_views";
@@ -93,7 +93,7 @@ export function ProductDetailClient({
         ...prev.filter((x) => x.slug !== product.slug),
       ].slice(0, 6);
       localStorage.setItem(key, JSON.stringify(updated));
-    } catch {}
+    } catch { }
   }, [product.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function handleAddToCart() {
@@ -156,11 +156,11 @@ export function ProductDetailClient({
         {/* Image Gallery */}
         <div className="lg:col-span-5">
           <div className="w-full max-w-[380px] sm:max-w-[400px] mx-auto space-y-3">
-            <div className="relative aspect-square w-full rounded-2xl border border-border/80 bg-white overflow-hidden shadow-xs">
+            <div className="relative w-full rounded-2xl border border-border/80 bg-white overflow-hidden shadow-xs">
               <img
                 src={images[activeImg]?.url}
                 alt={images[activeImg]?.altText || product.name}
-                className="h-full w-full object-contain"
+                className="w-full h-auto block"
               />
             </div>
 
@@ -171,9 +171,8 @@ export function ProductDetailClient({
                     key={img.id || i}
                     type="button"
                     onClick={() => setActiveImg(i)}
-                    className={`size-16 rounded-xl border border-border/70 bg-white overflow-hidden shrink-0 transition-all ${
-                      i === activeImg ? "ring-2 ring-primary border-primary" : "opacity-80 hover:opacity-100"
-                    }`}
+                    className={`size-16 rounded-xl border border-border/70 bg-white overflow-hidden shrink-0 transition-all ${i === activeImg ? "ring-2 ring-primary border-primary" : "opacity-80 hover:opacity-100"
+                      }`}
                   >
                     <img src={img.url} alt={img.altText} className="h-full w-full object-contain" />
                   </button>
@@ -203,11 +202,10 @@ export function ProductDetailClient({
             <div className="flex flex-wrap items-center gap-3 text-sm">
               <span className="inline-flex items-center gap-1 font-bold text-foreground">
                 <Star
-                  className={`size-4 ${
-                    product.reviewCount > 0
-                      ? "fill-amber-400 text-amber-400"
-                      : "text-muted-foreground/50"
-                  }`}
+                  className={`size-4 ${product.reviewCount > 0
+                    ? "fill-amber-400 text-amber-400"
+                    : "text-muted-foreground/50"
+                    }`}
                 />
                 {product.avgRating > 0 ? product.avgRating.toFixed(1) : "0.0"}
               </span>
