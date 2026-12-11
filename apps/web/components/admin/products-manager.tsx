@@ -52,6 +52,8 @@ type AdminProduct = {
   isFeatured: boolean;
   isPopular: boolean;
   viewCount: number;
+  avgRating: number;
+  reviewCount: number;
   brand: { id: string; name: string; slug: string };
   category: { id: string; name: string; slug: string };
   images: Array<{ id: string; url: string; altText: string; sortOrder: number }>;
@@ -104,11 +106,14 @@ export function ProductsManager({
   const [costPrice, setCostPrice] = React.useState("10500");
   const [taxPercent, setTaxPercent] = React.useState("18");
   const [initialStock, setInitialStock] = React.useState("15");
+  const [viewCount, setViewCount] = React.useState("0");
+  const [avgRating, setAvgRating] = React.useState("0");
+  const [reviewCount, setReviewCount] = React.useState("0");
   const [status, setStatus] = React.useState<"DRAFT" | "PUBLISHED" | "ARCHIVED">("PUBLISHED");
   const [isFeatured, setIsFeatured] = React.useState(false);
   const [isPopular, setIsPopular] = React.useState(false);
   const [images, setImages] = React.useState<Array<{ url: string; altText: string }>>([
-    { url: "/demo/products/ro-royal.svg", altText: "Water purifier front view" },
+    { url: "", altText: "" },
   ]);
   const [attrValues, setAttrValues] = React.useState<Record<string, string>>({});
 
@@ -144,6 +149,7 @@ export function ProductsManager({
           sellingPrice: Number(p.sellingPrice),
           costPrice: Number(p.costPrice),
           taxPercent: Number(p.taxPercent),
+          avgRating: Number(p.avgRating ?? 0),
         }))
       );
     }
@@ -167,10 +173,13 @@ export function ProductsManager({
     setCostPrice("10500");
     setTaxPercent("18");
     setInitialStock("15");
+    setViewCount("0");
+    setAvgRating("0");
+    setReviewCount("0");
     setStatus("PUBLISHED");
     setIsFeatured(false);
     setIsPopular(false);
-    setImages([{ url: "/demo/products/ro-royal.svg", altText: "Water purifier" }]);
+    setImages([{ url: "", altText: "" }]);
     setAttrValues({});
     setEditorOpen(true);
   }
@@ -192,6 +201,9 @@ export function ProductsManager({
     setSellingPrice(String(p.sellingPrice));
     setCostPrice(String(p.costPrice));
     setTaxPercent(String(p.taxPercent));
+    setViewCount(String(p.viewCount));
+    setAvgRating(String(p.avgRating ?? 0));
+    setReviewCount(String(p.reviewCount ?? 0));
     setStatus(p.status);
     setIsFeatured(p.isFeatured);
     setIsPopular(p.isPopular);
@@ -269,6 +281,9 @@ export function ProductsManager({
         costPrice: Number(costPrice),
         taxPercent: Number(taxPercent),
         initialStock: Number(initialStock) || 0,
+        viewCount: Math.max(0, Math.floor(Number(viewCount) || 0)),
+        avgRating: Math.min(5, Math.max(0, Number(avgRating) || 0)),
+        reviewCount: Math.max(0, Math.floor(Number(reviewCount) || 0)),
         status,
         isFeatured,
         isPopular,
@@ -568,33 +583,35 @@ export function ProductsManager({
                   </Button>
                 </div>
                 {images.map((img, idx) => (
-                  <div key={idx} className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center bg-secondary/30 p-2.5 rounded-xl">
-                    <div className="md:col-span-6 space-y-1">
-                      {idx === 0 && (
-                        <Badge variant="aqua" className="text-[10px]">
-                          Main Display Image
-                        </Badge>
-                      )}
-                      <ImageUploader
-                        value={img.url}
-                        folder="products"
-                        onChange={(url) =>
-                          setImages((prev) => prev.map((it, i) => (i === idx ? { ...it, url } : it)))
-                        }
-                      />
-                    </div>
-                    <div className="md:col-span-4">
-                      <Input
-                        placeholder="Descriptive Alt Text"
-                        value={img.altText}
-                        onChange={(e) =>
-                          setImages((prev) =>
-                            prev.map((it, i) => (i === idx ? { ...it, altText: e.target.value } : it))
-                          )
-                        }
-                      />
-                    </div>
-                    <div className="md:col-span-2 flex justify-end gap-1">
+                  <div key={idx} className="space-y-1.5 bg-secondary/30 p-2.5 rounded-xl">
+                    {idx === 0 && (
+                      <Badge variant="aqua" className="text-[10px]">
+                        Main Display Image
+                      </Badge>
+                    )}
+                    <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
+                      <div className="md:col-span-6">
+                        <ImageUploader
+                          value={img.url}
+                          folder="products"
+                          placeholder=""
+                          onChange={(url) =>
+                            setImages((prev) => prev.map((it, i) => (i === idx ? { ...it, url } : it)))
+                          }
+                        />
+                      </div>
+                      <div className="md:col-span-4">
+                        <Input
+                          placeholder="Descriptive Alt Text"
+                          value={img.altText}
+                          onChange={(e) =>
+                            setImages((prev) =>
+                              prev.map((it, i) => (i === idx ? { ...it, altText: e.target.value } : it))
+                            )
+                          }
+                        />
+                      </div>
+                      <div className="md:col-span-2 flex items-center justify-end gap-1">
                       <Button type="button" size="icon-xs" variant="outline" onClick={() => moveImage(idx, -1)}>
                         <ArrowUp className="size-3.5" />
                       </Button>
@@ -611,6 +628,7 @@ export function ProductsManager({
                           <Trash2 className="size-3.5 text-destructive" />
                         </Button>
                       )}
+                    </div>
                     </div>
                   </div>
                 ))}
@@ -640,6 +658,57 @@ export function ProductsManager({
                     <input type="checkbox" checked={isFeatured} onChange={(e) => setIsFeatured(e.target.checked)} />
                     Featured
                   </label>
+                  <div className="flex items-center gap-2">
+                    <Label className="text-xs font-medium text-muted-foreground whitespace-nowrap">
+                      View Count
+                    </Label>
+                    <Input
+                      type="number"
+                      min={0}
+                      step={1}
+                      value={viewCount}
+                      onChange={(e) => setViewCount(e.target.value)}
+                      className="w-24"
+                    />
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Label className="text-xs font-medium text-muted-foreground whitespace-nowrap">
+                      Star Rating
+                    </Label>
+                    <Input
+                      type="number"
+                      min={0}
+                      max={5}
+                      step="0.1"
+                      value={avgRating}
+                      onChange={(e) => {
+                        const raw = e.target.value;
+                        if (raw === "") {
+                          setAvgRating("");
+                          return;
+                        }
+                        const num = Number(raw);
+                        if (Number.isNaN(num)) return;
+                        if (num > 5) setAvgRating("5");
+                        else if (num < 0) setAvgRating("0");
+                        else setAvgRating(raw);
+                      }}
+                      className="w-20"
+                    />
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Label className="text-xs font-medium text-muted-foreground whitespace-nowrap">
+                      Reviews
+                    </Label>
+                    <Input
+                      type="number"
+                      min={0}
+                      step={1}
+                      value={reviewCount}
+                      onChange={(e) => setReviewCount(e.target.value)}
+                      className="w-24"
+                    />
+                  </div>
                 </div>
                 <div className="flex gap-2">
                   <Button type="button" variant="outline" onClick={() => setEditorOpen(false)}>Cancel</Button>

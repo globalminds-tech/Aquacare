@@ -24,6 +24,9 @@ const productSchema = z.object({
   status: z.nativeEnum(ProductStatus).default(ProductStatus.DRAFT),
   isFeatured: z.boolean().default(false),
   isPopular: z.boolean().default(false),
+  viewCount: z.coerce.number().int().min(0).default(0),
+  avgRating: z.coerce.number().min(0).max(5).default(0),
+  reviewCount: z.coerce.number().int().min(0).default(0),
   initialStock: z.coerce.number().int().min(0).default(10),
   reorderLevel: z.coerce.number().int().min(0).default(5),
   images: z

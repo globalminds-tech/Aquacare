@@ -24,6 +24,9 @@ const productSchema = z.object({
   status: z.nativeEnum(ProductStatus).default(ProductStatus.DRAFT),
   isFeatured: z.boolean().default(false),
   isPopular: z.boolean().default(false),
+  viewCount: z.coerce.number().int().min(0).default(0),
+  avgRating: z.coerce.number().min(0).max(5).default(0),
+  reviewCount: z.coerce.number().int().min(0).default(0),
   initialStock: z.coerce.number().int().min(0).default(10),
   reorderLevel: z.coerce.number().int().min(0).default(5),
   images: z
@@ -35,8 +38,8 @@ const productSchema = z.object({
         sortOrder: z.number().int().default(0),
       })
     )
-    .min(1, "At least 1 product image is required")
-    .max(5, "Maximum 5 images allowed per product"),
+    .max(5, "Maximum 5 images allowed per product")
+    .default([]),
   attributes: z
     .array(
       z.object({
@@ -81,11 +84,11 @@ export async function GET(req: Request) {
     where: {
       ...(q
         ? {
-            OR: [
-              { name: { contains: q, mode: "insensitive" } },
-              { sku: { contains: q, mode: "insensitive" } },
-            ],
-          }
+          OR: [
+            { name: { contains: q, mode: "insensitive" } },
+            { sku: { contains: q, mode: "insensitive" } },
+          ],
+        }
         : {}),
       ...(status ? { status: status as ProductStatus } : {}),
       ...(brandId ? { brandId } : {}),
@@ -129,92 +132,80 @@ export async function POST(req: Request) {
     ...fields
   } = parsed.data;
 
-  try {
-    const created = await prisma.$transaction(async (tx) => {
-      const prod = await tx.product.create({
-        data: {
-          ...fields,
-          images: {
-            create: images.map((img, i) => ({
-              url: img.url,
-              storageKey: img.storageKey ?? null,
-              altText: img.altText || `${fields.name} image ${i + 1}`,
-              sortOrder: img.sortOrder ?? i,
-            })),
-          },
-          attributeValues: {
-            create: attributes
-              .filter((a) => a.value.trim().length > 0)
-              .map((a) => ({
-                attributeId: a.attributeId,
-                value: a.value.trim(),
-              })),
-          },
-          variants: {
-            create: variants.map((v) => ({
-              sku: v.sku,
-              name: v.name,
-              color: v.color ?? null,
-              capacity: v.capacity ?? null,
-              mrp: v.mrp,
-              sellingPrice: v.sellingPrice,
-            })),
-          },
-          faqs: {
-            create: faqs.map((f, i) => ({
-              question: f.question,
-              answer: f.answer,
-              sortOrder: i,
-            })),
-          },
+  const created = await prisma.$transaction(async (tx) => {
+    const prod = await tx.product.create({
+      data: {
+        ...fields,
+        images: {
+          create: images.map((img, i) => ({
+            url: img.url,
+            storageKey: img.storageKey ?? null,
+            altText: img.altText || `${fields.name} image ${i + 1}`,
+            sortOrder: img.sortOrder ?? i,
+          })),
         },
-      });
-
-      const inv = await tx.inventoryItem.create({
-        data: {
-          productId: prod.id,
-          openingStock: initialStock,
-          currentStock: initialStock,
-          reservedStock: 0,
-          reorderLevel,
+        attributeValues: {
+          create: attributes
+            .filter((a) => a.value.trim().length > 0)
+            .map((a) => ({
+              attributeId: a.attributeId,
+              value: a.value.trim(),
+            })),
         },
-      });
-
-      if (initialStock > 0) {
-        await tx.stockMovement.create({
-          data: {
-            inventoryItemId: inv.id,
-            type: StockMovementType.INWARD,
-            quantity: initialStock,
-            previousStock: 0,
-            newStock: initialStock,
-            reason: "Initial stock on product creation",
-            createdById: user.id,
-          },
-        });
-      }
-
-      return prod;
+        variants: {
+          create: variants.map((v) => ({
+            sku: v.sku,
+            name: v.name,
+            color: v.color ?? null,
+            capacity: v.capacity ?? null,
+            mrp: v.mrp,
+            sellingPrice: v.sellingPrice,
+          })),
+        },
+        faqs: {
+          create: faqs.map((f, i) => ({
+            question: f.question,
+            answer: f.answer,
+            sortOrder: i,
+          })),
+        },
+      },
     });
 
-    await logAdminAudit({
-      userId: user.id,
-      action: "CREATE_PRODUCT",
-      entityType: "Product",
-      entityId: created.id,
-      details: { name: created.name, sku: created.sku },
+    const inv = await tx.inventoryItem.create({
+      data: {
+        productId: prod.id,
+        openingStock: initialStock,
+        currentStock: initialStock,
+        reservedStock: 0,
+        reorderLevel,
+      },
     });
 
-    return Response.json({ product: created }, { status: 201 });
-  } catch (err) {
-    const code = (err as { code?: string } | null)?.code;
-    if (code === "P2002") {
-      return Response.json(
-        { error: "A product with this SKU or slug already exists." },
-        { status: 409 }
-      );
+    if (initialStock > 0) {
+      await tx.stockMovement.create({
+        data: {
+          inventoryItemId: inv.id,
+          type: StockMovementType.INWARD,
+          quantity: initialStock,
+          previousStock: 0,
+          newStock: initialStock,
+          reason: "Initial stock on product creation",
+          createdById: user.id,
+        },
+      });
     }
-    const message = err instanceof Error ? err.message : "Failed to create product";
-    return Response.json({ error: message }, { status: 500 });
-  }
+
+    return prod;
+  });
+
+  await logAdminAudit({
+    userId: user.id,
+    action: "CREATE_PRODUCT",
+    entityType: "Product",
+    entityId: created.id,
+    details: { name: created.name, sku: created.sku },
+  });
+
+  return Response.json({ product: created }, { status: 201 });
 }

@@ -24,6 +24,9 @@ const updateSchema = z.object({
   status: z.nativeEnum(ProductStatus).optional(),
   isFeatured: z.boolean().optional(),
   isPopular: z.boolean().optional(),
+  viewCount: z.coerce.number().int().min(0).optional(),
+  avgRating: z.coerce.number().min(0).max(5).optional(),
+  reviewCount: z.coerce.number().int().min(0).optional(),
   images: z
     .array(
       z.object({
