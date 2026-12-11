@@ -10,6 +10,7 @@ import {
   type EffectivePricingResult,
   type StockSummary,
 } from "@aquacare/db";
+import type { ExpertGuidanceSettings } from "@/components/expert-guidance-section";
 
 export type EnrichedProduct = {
   id: string;
@@ -285,6 +286,7 @@ export async function getSiteSettingsMap() {
   return {
     company: (map.get("company") || {}) as Record<string, string>,
     commerce: (map.get("commerce") || {}) as Record<string, number | string>,
+    expertGuidance: (map.get("expert_guidance") || {}) as ExpertGuidanceSettings,
   };
 }
 
