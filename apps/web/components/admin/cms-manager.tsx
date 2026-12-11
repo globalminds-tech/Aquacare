@@ -714,7 +714,7 @@ export function CmsManager({
                       placeholder={
                         tSection === "review_video"
                           ? "Upload MP4/WebM review video or paste YouTube video URL"
-                          : "Upload MP4/WebM reel (max 50MB) or paste YouTube Shorts / Instagram Reel URL"
+                          : "Upload MP4/WebM reel (max 20MB) or paste YouTube Shorts / Instagram Reel URL"
                       }
                     />
                     <p className="text-[11px] text-muted-foreground">
@@ -839,7 +839,7 @@ export function CmsManager({
                     folder="guidance"
                     mediaType="video"
                     buttonLabel="Upload Video"
-                    placeholder="Upload MP4/WebM video (max 50MB) or paste YouTube URL"
+                    placeholder="Upload MP4/WebM video (max 20MB) or paste YouTube URL"
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-2">

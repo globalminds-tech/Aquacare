@@ -4,11 +4,13 @@ import * as React from "react";
 import { Crop, UploadCloud, X } from "lucide-react";
 import { Input } from "@aquacare/ui/components/ui/input";
 import { Button } from "@aquacare/ui/components/ui/button";
+import { compressImageForUpload } from "@aquacare/ui/lib/image-compress";
 
 const TARGET_WIDTH = 1903;
 const TARGET_HEIGHT = 595;
 const TARGET_RATIO = TARGET_WIDTH / TARGET_HEIGHT;
-const MAX_BANNER_BYTES = 10 * 1024 * 1024;
+const MAX_BANNER_BYTES = 5 * 1024 * 1024;
+const MAX_VIDEO_BYTES = 20 * 1024 * 1024;
 
 type CropState = {
   file: File;
@@ -76,8 +78,10 @@ export function BannerUploader({
 
   async function uploadFileToR2(file: File) {
     setError(null);
-    if (file.size > MAX_BANNER_BYTES) {
-      setError("Banner file exceeds 10MB limit");
+    const isVideo = file.type.startsWith("video/");
+    const limit = isVideo ? MAX_VIDEO_BYTES : MAX_BANNER_BYTES;
+    if (file.size > limit) {
+      setError(isVideo ? "Video exceeds 20MB limit" : "Banner file exceeds 5MB limit");
       return false;
     }
     setUploading(true);
@@ -172,13 +176,13 @@ export function BannerUploader({
         TARGET_HEIGHT
       );
 
-      let mime = "image/png";
-      let ext = "png";
-      let blob = await canvasToBlob(canvas, mime);
-      if (blob && blob.size > 9.5 * 1024 * 1024) {
-        mime = "image/webp";
-        ext = "webp";
-        blob = await canvasToBlob(canvas, mime, 0.94);
+      let mime = "image/webp";
+      let ext = "webp";
+      let blob = await canvasToBlob(canvas, mime, 0.9);
+      if (!blob || blob.type !== "image/webp") {
+        mime = "image/png";
+        ext = "png";
+        blob = await canvasToBlob(canvas, mime);
       }
       if (!blob) {
         setError("Failed to export cropped banner.");
@@ -204,7 +208,9 @@ export function BannerUploader({
 
   async function handleUploadOriginal() {
     if (!crop) return;
-    const ok = await uploadFileToR2(crop.file);
+    setUploading(true);
+    const compressed = await compressImageForUpload(crop.file, "banners");
+    const ok = await uploadFileToR2(compressed);
     if (ok) setCrop(null);
   }
 

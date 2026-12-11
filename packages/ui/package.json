@@ -11,6 +11,7 @@
     "./lib/format": "./src/lib/format.ts",
     "./lib/validation": "./src/lib/validation.ts",
     "./lib/testimonials": "./src/lib/testimonials.ts",
+    "./lib/image-compress": "./src/lib/image-compress.ts",
     "./components/*": "./src/components/*.tsx"
   },
   "scripts": {
