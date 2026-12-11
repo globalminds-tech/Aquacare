@@ -26,8 +26,8 @@ const ALLOWED_VIDEO_TYPES = new Set([
 ]);
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
-const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
-const MAX_BANNER_BYTES = 10 * 1024 * 1024;
+const MAX_VIDEO_BYTES = 20 * 1024 * 1024;
+const MAX_BANNER_BYTES = 5 * 1024 * 1024;
 
 export async function POST(req: Request) {
   const cookieStore = await cookies();
@@ -66,7 +66,7 @@ export async function POST(req: Request) {
       );
     }
     if (file.size > MAX_VIDEO_BYTES) {
-      return Response.json({ error: "Video exceeds 50MB limit" }, { status: 400 });
+      return Response.json({ error: "Video exceeds 20MB limit" }, { status: 400 });
     }
   } else if (mediaType === "any") {
     if (!isImage && !isVideo) {
@@ -76,14 +76,14 @@ export async function POST(req: Request) {
       );
     }
     const isBanner = folder === "banners";
-    const maxBytes = isBanner ? MAX_BANNER_BYTES : isVideo ? MAX_VIDEO_BYTES : MAX_IMAGE_BYTES;
+    const maxBytes = isVideo ? MAX_VIDEO_BYTES : isBanner ? MAX_BANNER_BYTES : MAX_IMAGE_BYTES;
     if (file.size > maxBytes) {
       return Response.json(
         {
-          error: isBanner
-            ? "Banner file exceeds 10MB limit"
-            : isVideo
-              ? "Video exceeds 50MB limit"
+          error: isVideo
+            ? "Video exceeds 20MB limit"
+            : isBanner
+              ? "Banner file exceeds 5MB limit"
               : "Image exceeds 5MB limit",
         },
         { status: 400 }

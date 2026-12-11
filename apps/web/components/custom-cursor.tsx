@@ -16,15 +16,22 @@ function getFinePointerServerSnapshot() {
   return false;
 }
 
+const BASE_CURSOR_STYLE: React.CSSProperties = {
+  position: "fixed",
+  top: 0,
+  left: 0,
+  pointerEvents: "none",
+  zIndex: 9999,
+  willChange: "transform",
+};
+
 /**
- * Dot + trailing ring cursor.
- * Usage: render <CustomCursor /> once near the root of your app.
- * Add data-cursor-text="View" to any element to show a label while hovering.
+ * Zero-rerender dot + trailing ring cursor driven purely by refs.
  */
 export function CustomCursor({
   color = "#0a12a1",
   accent = "#0ea5e9",
-  ease = 0.15,
+  ease = 0.6,
 }: {
   color?: string;
   accent?: string;
@@ -32,7 +39,8 @@ export function CustomCursor({
 }) {
   const dotRef = React.useRef<HTMLDivElement>(null);
   const ringRef = React.useRef<HTMLDivElement>(null);
-  const [state, setState] = React.useState({ hover: false, down: false, text: "" });
+  const ringInnerRef = React.useRef<HTMLSpanElement>(null);
+
   const enabled = React.useSyncExternalStore(
     subscribeFinePointer,
     getFinePointerSnapshot,
@@ -50,93 +58,139 @@ export function CustomCursor({
     let rx = -100;
     let ry = -100;
     let raf = 0;
+    let isHover = false;
+    let isDown = false;
+    let hoverText = "";
     const k = reduce ? 1 : ease;
+
+    if (dotRef.current) {
+      dotRef.current.style.transform = "translate3d(-100px,-100px,0)";
+    }
+    if (ringRef.current) {
+      ringRef.current.style.transform = "translate3d(-100px,-100px,0)";
+    }
+
+    const syncRingAppearance = () => {
+      const inner = ringInnerRef.current;
+      if (!inner) return;
+      const scale = isHover ? 72 / 44 : isDown ? 32 / 44 : 1;
+      inner.style.transform = `translate(-50%, -50%) scale(${scale})`;
+      inner.style.borderColor = isHover ? accent : color;
+      inner.style.background = isHover ? "rgba(14, 165, 233, 0.14)" : "transparent";
+      if (inner.textContent !== hoverText) {
+        inner.textContent = hoverText;
+      }
+    };
+
+    const tick = () => {
+      const dx = mx - rx;
+      const dy = my - ry;
+      rx += dx * k;
+      ry += dy * k;
+
+      if (Math.abs(dx) < 0.25 && Math.abs(dy) < 0.25) {
+        rx = mx;
+        ry = my;
+      }
+
+      if (ringRef.current) {
+        ringRef.current.style.transform = `translate3d(${rx}px, ${ry}px, 0)`;
+      }
+
+      if (rx !== mx || ry !== my) {
+        raf = requestAnimationFrame(tick);
+      } else {
+        raf = 0;
+      }
+    };
+
+    const ensureLoop = () => {
+      if (!raf) {
+        raf = requestAnimationFrame(tick);
+      }
+    };
 
     const onMove = (e: MouseEvent) => {
       mx = e.clientX;
       my = e.clientY;
+      if (dotRef.current) {
+        dotRef.current.style.transform = `translate3d(${mx}px, ${my}px, 0)`;
+      }
+      ensureLoop();
     };
+
     const onOver = (e: MouseEvent) => {
       const target = e.target instanceof Element ? e.target : null;
       const el = target?.closest<HTMLElement>(
         "a, button, input, textarea, select, [data-cursor]"
       );
-      setState((s) => ({
-        ...s,
-        hover: Boolean(el),
-        text: el?.dataset.cursorText || "",
-      }));
-    };
-    const onDown = () => setState((s) => ({ ...s, down: true }));
-    const onUp = () => setState((s) => ({ ...s, down: false }));
-
-    const tick = () => {
-      rx += (mx - rx) * k;
-      ry += (my - ry) * k;
-      if (dotRef.current) {
-        dotRef.current.style.transform = `translate3d(${mx}px, ${my}px, 0)`;
+      const nextHover = Boolean(el);
+      const nextText = el?.dataset.cursorText || "";
+      if (nextHover !== isHover || nextText !== hoverText) {
+        isHover = nextHover;
+        hoverText = nextText;
+        syncRingAppearance();
       }
-      if (ringRef.current) {
-        ringRef.current.style.transform = `translate3d(${rx}px, ${ry}px, 0)`;
-      }
-      raf = requestAnimationFrame(tick);
     };
-    tick();
 
-    window.addEventListener("mousemove", onMove);
-    document.addEventListener("mouseover", onOver);
-    window.addEventListener("mousedown", onDown);
-    window.addEventListener("mouseup", onUp);
+    const onDown = () => {
+      if (!isDown) {
+        isDown = true;
+        syncRingAppearance();
+      }
+    };
+
+    const onUp = () => {
+      if (isDown) {
+        isDown = false;
+        syncRingAppearance();
+      }
+    };
+
+    window.addEventListener("mousemove", onMove, { passive: true });
+    document.addEventListener("mouseover", onOver, { passive: true });
+    window.addEventListener("mousedown", onDown, { passive: true });
+    window.addEventListener("mouseup", onUp, { passive: true });
 
     return () => {
-      cancelAnimationFrame(raf);
+      if (raf) cancelAnimationFrame(raf);
       document.documentElement.removeAttribute("data-custom-cursor");
       window.removeEventListener("mousemove", onMove);
       document.removeEventListener("mouseover", onOver);
       window.removeEventListener("mousedown", onDown);
       window.removeEventListener("mouseup", onUp);
     };
-  }, [enabled, ease]);
+  }, [accent, color, ease, enabled]);
 
   if (!enabled) return null;
 
-  const base: React.CSSProperties = {
-    position: "fixed",
-    top: 0,
-    left: 0,
-    pointerEvents: "none",
-    zIndex: 9999,
-    transform: "translate3d(-100px,-100px,0)",
-  };
   const circle: React.CSSProperties = {
     display: "grid",
     placeItems: "center",
     borderRadius: "50%",
     transform: "translate(-50%, -50%)",
-    transition: "width .25s, height .25s, background .25s, border-color .25s",
+    transition: "transform .18s ease-out, background .18s, border-color .18s",
   };
-  const ringSize = state.hover ? 72 : state.down ? 32 : 44;
 
   return (
     <>
-      <div ref={dotRef} style={base} aria-hidden="true">
+      <div ref={dotRef} style={BASE_CURSOR_STYLE} aria-hidden="true">
         <span style={{ ...circle, width: 8, height: 8, background: color }} />
       </div>
-      <div ref={ringRef} style={base} aria-hidden="true">
+      <div ref={ringRef} style={BASE_CURSOR_STYLE} aria-hidden="true">
         <span
+          ref={ringInnerRef}
           style={{
             ...circle,
-            width: ringSize,
-            height: ringSize,
-            border: `2px solid ${state.hover ? accent : color}`,
-            background: state.hover ? "rgba(14, 165, 233, 0.14)" : "transparent",
+            width: 44,
+            height: 44,
+            border: `2px solid ${color}`,
+            background: "transparent",
             fontSize: 12,
             fontWeight: 700,
             color: accent,
           }}
-        >
-          {state.text}
-        </span>
+        />
       </div>
     </>
   );

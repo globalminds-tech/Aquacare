@@ -4,6 +4,7 @@ import * as React from "react";
 import { UploadCloud } from "lucide-react";
 import { Input } from "@aquacare/ui/components/ui/input";
 import { Button } from "@aquacare/ui/components/ui/button";
+import { compressImageForUpload } from "@aquacare/ui/lib/image-compress";
 
 export function ImageUploader({
   value,
@@ -34,16 +35,16 @@ export function ImageUploader({
         : "image/*";
 
   async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const rawFile = e.target.files?.[0];
+    if (!rawFile) return;
     setError(null);
-    if (maxSizeMb && file.size > maxSizeMb * 1024 * 1024) {
-      setError(`File exceeds ${maxSizeMb}MB limit`);
-      e.target.value = "";
-      return;
-    }
     setUploading(true);
     try {
+      const file = await compressImageForUpload(rawFile, folder);
+      if (maxSizeMb && file.size > maxSizeMb * 1024 * 1024) {
+        setError(`File exceeds ${maxSizeMb}MB limit`);
+        return;
+      }
       const fd = new FormData();
       fd.append("file", file);
       fd.append("folder", folder);

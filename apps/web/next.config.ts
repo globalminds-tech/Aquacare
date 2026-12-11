@@ -17,6 +17,9 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@aquacare/ui", "@aquacare/db", "@aquacare/storage"],
   cacheComponents: true,
   partialPrefetching: true,
+  images: {
+    remotePatterns: [{ protocol: "https", hostname: "**" }],
+  },
   experimental: {
     proxyClientMaxBodySize: "55mb",
   },
