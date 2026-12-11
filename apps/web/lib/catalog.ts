@@ -84,22 +84,22 @@ export async function getEnrichedProducts(options?: {
         ...(options?.brandSlug ? { brand: { slug: options.brandSlug, isActive: true } } : {}),
         ...(options?.categorySlug
           ? {
-              OR: [
-                { category: { slug: options.categorySlug } },
-                { category: { parent: { slug: options.categorySlug } } },
-              ],
-            }
+            OR: [
+              { category: { slug: options.categorySlug } },
+              { category: { parent: { slug: options.categorySlug } } },
+            ],
+          }
           : {}),
         ...(options?.onlyPopular ? { isPopular: true } : {}),
         ...(options?.search
           ? {
-              OR: [
-                { name: { contains: options.search, mode: "insensitive" } },
-                { sku: { contains: options.search, mode: "insensitive" } },
-                { description: { contains: options.search, mode: "insensitive" } },
-                { brand: { name: { contains: options.search, mode: "insensitive" } } },
-              ],
-            }
+            OR: [
+              { name: { contains: options.search, mode: "insensitive" } },
+              { sku: { contains: options.search, mode: "insensitive" } },
+              { description: { contains: options.search, mode: "insensitive" } },
+              { brand: { name: { contains: options.search, mode: "insensitive" } } },
+            ],
+          }
           : {}),
       },
       include: {
@@ -157,8 +157,11 @@ export async function getEnrichedProducts(options?: {
       isFeatured: p.isFeatured,
       isPopular: p.isPopular,
       viewCount: p.viewCount,
-      avgRating: realReviews?.avgRating ?? 0,
-      reviewCount: realReviews?.reviewCount ?? 0,
+      avgRating:
+        Number(p.avgRating) > 0
+          ? Number(Number(p.avgRating).toFixed(1))
+          : (realReviews?.avgRating ?? 0),
+      reviewCount: p.reviewCount > 0 ? p.reviewCount : (realReviews?.reviewCount ?? 0),
       unitsSoldCount: p.unitsSoldCount,
       createdAt: p.createdAt.toISOString(),
       updatedAt: p.updatedAt.toISOString(),
@@ -240,8 +243,11 @@ export async function getEnrichedProductBySlug(slug: string): Promise<EnrichedPr
     isFeatured: p.isFeatured,
     isPopular: p.isPopular,
     viewCount: p.viewCount,
-    avgRating: realAvgRating,
-    reviewCount: realReviewCount,
+    avgRating:
+      Number(p.avgRating) > 0
+        ? Number(Number(p.avgRating).toFixed(1))
+        : realAvgRating,
+    reviewCount: p.reviewCount > 0 ? p.reviewCount : realReviewCount,
     unitsSoldCount: p.unitsSoldCount,
     createdAt: p.createdAt.toISOString(),
     updatedAt: p.updatedAt.toISOString(),
@@ -279,7 +285,6 @@ export async function getSiteSettingsMap() {
   return {
     company: (map.get("company") || {}) as Record<string, string>,
     commerce: (map.get("commerce") || {}) as Record<string, number | string>,
-    expertGuidance: (map.get("expert_guidance") || {}) as Record<string, string>,
   };
 }
 

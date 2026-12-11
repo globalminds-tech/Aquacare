@@ -3,6 +3,23 @@ import { PrismaNeon } from "@prisma/adapter-neon";
 import { PrismaClient } from "./generated/prisma/client";
 
 neonConfig.poolQueryViaFetch = true;
+neonConfig.fetchFunction = async (
+  input: Parameters<typeof fetch>[0],
+  init?: Parameters<typeof fetch>[1]
+) => {
+  let lastErr: unknown;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      return await fetch(input, init);
+    } catch (err) {
+      lastErr = err;
+      if (attempt < 2) {
+        await new Promise((r) => setTimeout(r, 150 * (attempt + 1)));
+      }
+    }
+  }
+  throw lastErr;
+};
 
 const globalForPrisma = globalThis as unknown as {
   prisma?: PrismaClient;

@@ -203,7 +203,7 @@ export function BrandsManager({ initialBrands }: { initialBrands: BrandItem[] })
               </div>
               <div className="space-y-1.5 md:col-span-2">
                 <Label>Brand Logo</Label>
-                <ImageUploader value={logoUrl} onChange={setLogoUrl} folder="brands" />
+                <ImageUploader value={logoUrl} onChange={setLogoUrl} folder="brands" placeholder="" />
               </div>
               <div className="space-y-1.5 md:col-span-2">
                 <Label>Description</Label>

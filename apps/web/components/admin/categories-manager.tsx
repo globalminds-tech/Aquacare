@@ -269,7 +269,7 @@ export function CategoriesManager({ initialCategories }: { initialCategories: Ca
                 </div>
                 <div className="space-y-1.5 md:col-span-2">
                   <Label>Category Tile Image</Label>
-                  <ImageUploader value={imageUrl} onChange={setImageUrl} folder="categories" />
+                  <ImageUploader value={imageUrl} onChange={setImageUrl} folder="categories" placeholder="" />
                 </div>
                 <div className="space-y-1.5">
                   <Label>Display Order</Label>
