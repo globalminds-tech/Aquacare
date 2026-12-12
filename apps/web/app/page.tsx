@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { prisma, resolveInstagramPermalink } from "@aquacare/db";
@@ -152,13 +153,15 @@ async function HomeContent() {
                 href={`/shop?category=${cat.slug}`}
                 className="category-glass-card group w-[calc((100%-0.75rem)/2)] sm:w-[calc((100%-2rem)/3)] md:w-[calc((100%-3rem)/4)] lg:w-[calc((100%-5rem)/6)] rounded-xl sm:rounded-2xl overflow-hidden flex flex-col items-center text-center transition-all duration-200 hover:-translate-y-0.5"
               >
-                <div className="aspect-[5/4] sm:aspect-square w-full bg-[#F8FBFF]/80 border-b border-sky-200/45 flex items-center justify-center overflow-hidden">
+                <div className="relative aspect-[5/4] sm:aspect-square w-full bg-[#F8FBFF]/80 border-b border-sky-200/45 flex items-center justify-center overflow-hidden">
                   {imgSrc ? (
-                    <img
+                    <Image
                       src={imgSrc}
-                      alt={cat.name}
-                      loading="lazy"
-                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      alt=""
+                      fill
+                      sizes="(max-width: 640px) 46vw, (max-width: 768px) 33vw, (max-width: 1024px) 25vw, 17vw"
+                      unoptimized={imgSrc.startsWith("data:") || imgSrc.endsWith(".svg")}
+                      className="object-cover transition-transform duration-300 group-hover:scale-105"
                     />
                   ) : (
                     <span className="font-bold text-xs text-primary px-3 text-center">

@@ -51,8 +51,31 @@ export function ExpertGuidanceSection({
   company?: Record<string, string>;
   settings?: ExpertGuidanceSettings;
 }) {
+  const sectionRef = React.useRef<HTMLElement | null>(null);
   const videoRef = React.useRef<HTMLVideoElement | null>(null);
+  const [isNearViewport, setIsNearViewport] = React.useState(false);
   const [showEndCard, setShowEndCard] = React.useState(false);
+
+  React.useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || isNearViewport || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setIsNearViewport(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "200px 0px", threshold: 0.01 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [isNearViewport]);
+
+  React.useEffect(() => {
+    if (!isNearViewport || !videoRef.current) return;
+    void videoRef.current.play().catch(() => {});
+  }, [isNearViewport]);
 
   const phonePrimary = company.phonePrimary?.trim() || "+91-7810002366";
   const whatsappRaw = company.whatsapp?.trim() || phonePrimary;
@@ -100,7 +123,7 @@ export function ExpertGuidanceSection({
   }
 
   return (
-    <section className="w-full py-1">
+    <section ref={sectionRef} className="w-full py-1">
       <div className="relative w-full overflow-hidden bg-gradient-to-br from-[#ffffff] via-[#f4faff] to-[#e4f3ff]">
         <div className="relative z-10 grid grid-cols-1 lg:grid-cols-2 lg:min-h-[250px] items-stretch">
           {/* Left Content Column (compact height, aligned with max-w-7xl left edge) */}
@@ -162,27 +185,30 @@ export function ExpertGuidanceSection({
           {/* Right Full-Bleed Video Column */}
           <div className="relative w-full min-h-[240px] sm:min-h-[280px] lg:min-h-full bg-[#07153a] overflow-hidden">
             {youTubeEmbed ? (
-              <iframe
-                src={youTubeEmbed}
-                title="AquaCare Expert Water Purifier Guidance Video"
-                className="lg:absolute lg:inset-0 h-full w-full border-0"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                allowFullScreen
-              />
+              isNearViewport ? (
+                <iframe
+                  src={youTubeEmbed}
+                  title="AquaCare Expert Water Purifier Guidance Video"
+                  className="lg:absolute lg:inset-0 h-full w-full border-0"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  allowFullScreen
+                />
+              ) : null
             ) : videoUrl ? (
               <>
                 <video
                   ref={videoRef}
-                  src={videoUrl}
-                  autoPlay
+                  src={isNearViewport ? videoUrl : undefined}
                   muted
                   playsInline
                   controls
-                  preload="metadata"
+                  preload={isNearViewport ? "metadata" : "none"}
                   onPlay={() => setShowEndCard(false)}
                   onEnded={() => setShowEndCard(true)}
                   className="lg:absolute lg:inset-0 h-full w-full object-cover object-center bg-black block"
-                />
+                >
+                  <track kind="captions" src="/captions/default.vtt" srcLang="en" label="English" />
+                </video>
 
                 {showEndCard && (
                   <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3.5 bg-gradient-to-br from-[#01127E]/95 via-[#07153a]/95 to-[#0A12A1]/95 p-5 text-center text-white backdrop-blur-xs">

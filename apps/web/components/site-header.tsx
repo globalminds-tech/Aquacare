@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
@@ -220,9 +221,12 @@ export function SiteHeader({
               <Menu className="size-5 text-foreground" />
             </button>
             <Link href="/" className="flex items-center">
-              <img
+              <Image
                 src="/logo.png"
                 alt="AquaCareShop.com"
+                width={220}
+                height={78}
+                loading="eager"
                 className="h-12 sm:h-16 w-auto object-contain"
               />
             </Link>
@@ -298,7 +302,14 @@ export function SiteHeader({
                     className="flex items-center justify-between gap-3 rounded-xl p-2 hover:bg-secondary/70"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <img src={p.imageUrl} alt={p.name} className="h-9 w-10 rounded-lg object-cover shrink-0" />
+                      <Image
+                        src={p.imageUrl}
+                        alt={p.name}
+                        width={40}
+                        height={36}
+                        unoptimized={p.imageUrl.startsWith("data:") || p.imageUrl.endsWith(".svg")}
+                        className="h-9 w-10 rounded-lg object-cover shrink-0"
+                      />
                       <div className="min-w-0">
                         <p className="truncate text-xs font-semibold text-foreground">{p.name}</p>
                         <p className="text-[11px] text-muted-foreground">{p.brand.name}</p>
@@ -373,7 +384,13 @@ export function SiteHeader({
           <div className="fixed inset-0 bg-foreground/45 backdrop-blur-xs" onClick={() => setMobileOpen(false)} />
           <div className="relative z-10 w-72 max-w-[85vw] bg-white h-full flex flex-col p-5 shadow-2xl">
             <div className="flex items-center justify-between pb-4 border-b border-border">
-              <img src="/logo.png" alt="AquaCareShop.com" className="h-9 w-auto object-contain" />
+              <Image
+                src="/logo.png"
+                alt="AquaCareShop.com"
+                width={140}
+                height={50}
+                className="h-9 w-auto object-contain"
+              />
               <button type="button" onClick={() => setMobileOpen(false)} aria-label="Close menu">
                 <X className="size-5" />
               </button>

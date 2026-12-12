@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import {
   DEFAULT_FACEBOOK_URL,
@@ -74,9 +75,11 @@ export function SiteFooter({
             {/* Brand & Direct Contact */}
             <div className="col-span-2 lg:col-span-4 pb-6 border-b border-white/15 lg:border-b-0 lg:pb-0 space-y-3.5 text-xs text-sky-100/90 leading-relaxed">
               <div className="inline-block rounded-2xl bg-white px-4 py-2 shadow-sm">
-                <img
+                <Image
                   src="/logo.png"
                   alt="AquaCareShop.com"
+                  width={140}
+                  height={50}
                   className="h-10 w-auto object-contain"
                 />
               </div>

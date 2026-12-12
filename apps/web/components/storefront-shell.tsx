@@ -33,7 +33,7 @@ export function StorefrontShell({ children }: { children: React.ReactNode }) {
       <Suspense fallback={<SiteHeader customer={null} />}>
         <HeaderWithCustomer />
       </Suspense>
-      <div className="flex-1 flex flex-col">{children}</div>
+      <main className="flex-1 flex flex-col">{children}</main>
       <Suspense fallback={<SiteFooter />}>
         <FooterWithSettings />
       </Suspense>
