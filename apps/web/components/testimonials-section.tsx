@@ -236,7 +236,7 @@ export function TestimonialsSection({ items }: { items: TestimonialItem[] }) {
                     target="_blank"
                     rel="noreferrer"
                     onClick={(e) => e.stopPropagation()}
-                    aria-label={`Watch ${r.authorName} on YouTube`}
+                    aria-label={`Watch ${r.authorName} reel ${rIdx + 1} on YouTube`}
                     title="Watch on YouTube"
                     className="absolute top-2.5 right-2.5 z-20 inline-flex size-8 items-center justify-center rounded-full bg-white/95 shadow-md transition-transform hover:scale-110"
                   >

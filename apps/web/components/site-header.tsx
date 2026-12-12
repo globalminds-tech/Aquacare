@@ -224,8 +224,9 @@ export function SiteHeader({
               <Image
                 src="/logo.png"
                 alt="AquaCareShop.com"
-                width={220}
-                height={78}
+                width={180}
+                height={64}
+                sizes="(max-width: 640px) 135px, 180px"
                 loading="eager"
                 className="h-12 sm:h-16 w-auto object-contain"
               />

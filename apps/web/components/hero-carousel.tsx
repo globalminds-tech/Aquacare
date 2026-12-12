@@ -127,7 +127,8 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
                 alt={active.title}
                 fill
                 sizes="100vw"
-                preload={idx === 0}
+                loading="eager"
+                fetchPriority={idx === 0 ? "high" : "auto"}
                 unoptimized={active.imageUrl.startsWith("data:") || active.imageUrl.endsWith(".svg")}
                 draggable={false}
                 className="object-cover block select-none pointer-events-none"
@@ -143,7 +144,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
               ) : active.ctaText?.trim() ? (
                 <Link
                   href={active.ctaUrl || "/shop"}
-                  className="absolute left-[6.3%] bottom-[16%] z-20 inline-flex items-center gap-2 rounded-full bg-[#15803d] hover:bg-[#166534] px-5 py-2 sm:px-7 sm:py-2.5 text-xs sm:text-sm font-bold text-white shadow-[0_6px_18px_rgba(21,128,61,0.45)] border border-white/50 transition-all hover:-translate-y-0.5 active:scale-[0.97]"
+                  className="absolute left-[6.3%] bottom-[16%] z-20 inline-flex items-center gap-1 sm:gap-2 rounded-full bg-[#15803d] hover:bg-[#166534] px-2.5 py-0.5 sm:px-7 sm:py-2.5 text-[9px] sm:text-sm font-bold text-white shadow-[0_6px_18px_rgba(21,128,61,0.45)] border border-white/50 transition-all hover:-translate-y-0.5 active:scale-[0.97]"
                 >
                   <span>{active.ctaText}</span>
                   <span aria-hidden="true">→</span>

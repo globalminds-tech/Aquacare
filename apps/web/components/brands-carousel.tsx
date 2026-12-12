@@ -15,10 +15,10 @@ export type TopBrandItem = {
 export function BrandsCarousel({ brands }: { brands: TopBrandItem[] }) {
   const viewportRef = React.useRef<HTMLDivElement>(null);
   const trackRef = React.useRef<HTMLDivElement>(null);
-  const [paused, setPaused] = React.useState(false);
-  const [index, setIndex] = React.useState(0);
-  const [animate, setAnimate] = React.useState(true);
-  const [cardStride, setCardStride] = React.useState(0);
+  const pausedRef = React.useRef(false);
+  const offsetRef = React.useRef(0);
+  const nudgeRef = React.useRef(0);
+  const cardStrideRef = React.useRef(0);
   const [visibleCount, setVisibleCount] = React.useState(5);
 
   const canScroll = brands.length > visibleCount;
@@ -39,11 +39,12 @@ export function BrandsCarousel({ brands }: { brands: TopBrandItem[] }) {
     const vw = viewport.clientWidth;
     const vis = stride > 0 ? Math.max(1, Math.floor((vw + gap + 2) / stride)) : 5;
 
-    setCardStride(stride);
+    cardStrideRef.current = stride;
     setVisibleCount(vis);
     if (brands.length <= vis) {
-      setAnimate(false);
-      setIndex(0);
+      offsetRef.current = 0;
+      nudgeRef.current = 0;
+      track.style.transform = "translate3d(0px, 0, 0)";
     }
   }, [brands.length]);
 
@@ -63,72 +64,80 @@ export function BrandsCarousel({ brands }: { brands: TopBrandItem[] }) {
 
   const stepBy = React.useCallback(
     (delta: number) => {
-      if (!canScroll || brands.length <= 1) return;
-
-      if (delta < 0 && index === 0) {
-        setAnimate(false);
-        setIndex(brands.length);
-        requestAnimationFrame(() => {
-          requestAnimationFrame(() => {
-            setAnimate(true);
-            setIndex(brands.length - 1);
-          });
-        });
-        return;
-      }
-
-      setAnimate(true);
-      setIndex((prev) => {
-        const next = prev + delta;
-        if (next > brands.length) return brands.length;
-        if (next < 0) return 0;
-        return next;
-      });
+      if (!canScroll || brands.length <= 1 || cardStrideRef.current <= 0) return;
+      nudgeRef.current += delta * cardStrideRef.current;
     },
-    [brands.length, canScroll, index]
+    [brands.length, canScroll]
   );
 
   React.useEffect(() => {
-    if (!canScroll || paused || brands.length <= 1) return;
+    const track = trackRef.current;
+    if (!track || !canScroll || brands.length <= 1) return;
     if (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       return;
     }
-    const timer = setInterval(() => {
-      stepBy(1);
-    }, 3000);
-    return () => clearInterval(timer);
-  }, [canScroll, paused, brands.length, stepBy]);
 
-  function handleTransitionEnd() {
-    if (canScroll && index >= brands.length) {
-      setAnimate(false);
-      setIndex(0);
-    }
-  }
+    let rafId = 0;
+    let lastTime = performance.now();
+    const speedPxPerSec = 55;
+
+    const tick = (now: number) => {
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+
+      const loopWidth = brands.length * cardStrideRef.current;
+      if (loopWidth > 0) {
+        let next = offsetRef.current;
+        if (!pausedRef.current) {
+          next += speedPxPerSec * dt;
+        }
+        if (Math.abs(nudgeRef.current) > 0.5) {
+          const step = nudgeRef.current * Math.min(1, dt * 12);
+          next += step;
+          nudgeRef.current -= step;
+        } else if (nudgeRef.current !== 0) {
+          next += nudgeRef.current;
+          nudgeRef.current = 0;
+        }
+        offsetRef.current = ((next % loopWidth) + loopWidth) % loopWidth;
+        track.style.transform = `translate3d(${-offsetRef.current}px, 0, 0)`;
+      }
+
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [canScroll, brands.length]);
 
   if (brands.length === 0) return null;
-
-  const translateX = canScroll ? -(index * cardStride) : 0;
 
   return (
     <div
       className="relative"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocusCapture={() => setPaused(true)}
-      onBlurCapture={() => setPaused(false)}
-      onTouchStart={() => setPaused(true)}
-      onTouchEnd={() => setPaused(false)}
+      onMouseEnter={() => {
+        pausedRef.current = true;
+      }}
+      onMouseLeave={() => {
+        pausedRef.current = false;
+      }}
+      onFocusCapture={() => {
+        pausedRef.current = true;
+      }}
+      onBlurCapture={() => {
+        pausedRef.current = false;
+      }}
+      onTouchStart={() => {
+        pausedRef.current = true;
+      }}
+      onTouchEnd={() => {
+        pausedRef.current = false;
+      }}
     >
       <div ref={viewportRef} className="overflow-hidden py-1">
         <div
           ref={trackRef}
-          onTransitionEnd={handleTransitionEnd}
-          style={{
-            transform: `translate3d(${translateX}px, 0, 0)`,
-            transition: animate ? "transform 420ms cubic-bezier(0.22, 1, 0.36, 1)" : "none",
-          }}
-          className="flex flex-nowrap gap-3 sm:gap-4"
+          className="flex flex-nowrap gap-3 sm:gap-4 will-change-transform"
         >
           {renderedBrands.map((b, idx) => {
             const isClone = canScroll && idx >= brands.length;
