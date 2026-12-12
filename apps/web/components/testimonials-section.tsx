@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { Play, Quote, Star, Video } from "lucide-react";
 import { Badge } from "@aquacare/ui/components/ui/badge";
@@ -235,7 +236,7 @@ export function TestimonialsSection({ items }: { items: TestimonialItem[] }) {
                     target="_blank"
                     rel="noreferrer"
                     onClick={(e) => e.stopPropagation()}
-                    aria-label={`Watch ${r.authorName} on YouTube`}
+                    aria-label={`Watch ${r.authorName} reel ${rIdx + 1} on YouTube`}
                     title="Watch on YouTube"
                     className="absolute top-2.5 right-2.5 z-20 inline-flex size-8 items-center justify-center rounded-full bg-white/95 shadow-md transition-transform hover:scale-110"
                   >
@@ -283,11 +284,13 @@ export function TestimonialsSection({ items }: { items: TestimonialItem[] }) {
                         className="dk-insta-overlay group relative block h-full w-full"
                       >
                         {r.thumbnailUrl ? (
-                          <img
+                          <Image
                             src={r.thumbnailUrl}
                             alt={r.authorName}
-                            loading="lazy"
-                            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                            fill
+                            sizes="(max-width: 1024px) 50vw, 25vw"
+                            unoptimized={r.thumbnailUrl.startsWith("data:") || r.thumbnailUrl.endsWith(".svg")}
+                            className="object-cover transition-transform duration-300 group-hover:scale-105"
                           />
                         ) : (
                           <div className="h-full w-full bg-gradient-to-br from-[#01127E] via-[#4c1d95] to-[#E1306C]" />
@@ -326,11 +329,13 @@ export function TestimonialsSection({ items }: { items: TestimonialItem[] }) {
                         muted
                         loop
                         playsInline
-                        preload="auto"
+                        preload="metadata"
                         disablePictureInPicture
                         controlsList="nodownload nofullscreen noremoteplayback"
                         className="h-full w-full object-cover bg-black pointer-events-none select-none"
-                      />
+                      >
+                        <track kind="captions" src="/captions/default.vtt" srcLang="en" label="English" />
+                      </video>
                     ) : embedSrc ? (
                       <iframe
                         ref={(node) => {
@@ -368,11 +373,13 @@ export function TestimonialsSection({ items }: { items: TestimonialItem[] }) {
                 ) : (
                   <>
                     {r.thumbnailUrl ? (
-                      <img
+                      <Image
                         src={r.thumbnailUrl}
                         alt={r.authorName}
-                        loading="lazy"
-                        className="h-full w-full object-cover opacity-85"
+                        fill
+                        sizes="(max-width: 1024px) 50vw, 25vw"
+                        unoptimized={r.thumbnailUrl.startsWith("data:") || r.thumbnailUrl.endsWith(".svg")}
+                        className="object-cover opacity-85"
                       />
                     ) : (
                       <div className="h-full w-full bg-gradient-to-br from-[#01127E] via-[#0A12A1] to-[#0EA5E9]" />
@@ -467,10 +474,12 @@ export function TestimonialsSection({ items }: { items: TestimonialItem[] }) {
                         poster={rv.thumbnailUrl || undefined}
                         controls
                         playsInline
-                        preload="metadata"
+                        preload={sectionVisited ? "metadata" : "none"}
                         onPlay={() => pauseOtherPlayers(rv.id)}
                         className="h-full w-full object-cover bg-black"
-                      />
+                      >
+                        <track kind="captions" src="/captions/default.vtt" srcLang="en" label="English" />
+                      </video>
                     ) : sectionVisited ? (
                       embedSrc ? (
                         <iframe
@@ -495,11 +504,13 @@ export function TestimonialsSection({ items }: { items: TestimonialItem[] }) {
                           className="dk-insta-overlay group relative flex h-full w-full items-center justify-center bg-gradient-to-br from-[#01127E] via-[#0A12A1] to-[#0EA5E9]"
                         >
                           {rv.thumbnailUrl && (
-                            <img
+                            <Image
                               src={rv.thumbnailUrl}
                               alt={rv.authorName}
-                              loading="lazy"
-                              className="absolute inset-0 h-full w-full object-cover opacity-80"
+                              fill
+                              sizes="(max-width: 1024px) 50vw, 25vw"
+                              unoptimized={rv.thumbnailUrl.startsWith("data:") || rv.thumbnailUrl.endsWith(".svg")}
+                              className="object-cover opacity-80"
                             />
                           )}
                           <span className="relative z-10 flex size-14 items-center justify-center rounded-full bg-white/95 text-primary shadow-xl transition-transform group-hover:scale-105">
@@ -510,11 +521,13 @@ export function TestimonialsSection({ items }: { items: TestimonialItem[] }) {
                     ) : (
                       <div className="relative h-full w-full flex items-center justify-center bg-gradient-to-br from-[#01127E] via-[#0A12A1] to-[#0EA5E9]">
                         {rv.thumbnailUrl && (
-                          <img
+                          <Image
                             src={rv.thumbnailUrl}
                             alt={rv.authorName}
-                            loading="lazy"
-                            className="absolute inset-0 h-full w-full object-cover opacity-85"
+                            fill
+                            sizes="(max-width: 1024px) 50vw, 25vw"
+                            unoptimized={rv.thumbnailUrl.startsWith("data:") || rv.thumbnailUrl.endsWith(".svg")}
+                            className="object-cover opacity-85"
                           />
                         )}
                         <span className="relative z-10 flex size-12 items-center justify-center rounded-full bg-white/95 text-primary shadow-lg">
@@ -529,7 +542,7 @@ export function TestimonialsSection({ items }: { items: TestimonialItem[] }) {
                       <p className="text-xs sm:text-sm font-bold text-foreground truncate">
                         {rv.authorName}
                       </p>
-                      <div className="flex gap-0.5 shrink-0" aria-label={`Rated ${rv.rating} out of 5`}>
+                      <div className="flex gap-0.5 shrink-0" role="img" aria-label={`Rated ${rv.rating} out of 5`}>
                         {Array.from({ length: rv.rating }).map((_, idx) => (
                           <Star key={idx} className="size-3 fill-amber-400 text-amber-400" />
                         ))}

@@ -146,7 +146,7 @@ export function TrustHighlightMarquee({ reviews }: { reviews: ReviewSnippet[] })
             <span className="h-7 w-px bg-white/25" />
             <div className="leading-tight">
               <p className="text-[11px] font-bold whitespace-nowrap">Google Reviews</p>
-              <div className="flex items-center gap-0.5 mt-0.5" aria-label="4.8 out of 5 stars">
+              <div className="flex items-center gap-0.5 mt-0.5" role="img" aria-label="4.8 out of 5 stars">
                 {[1, 2, 3, 4, 5].map((starIdx) => (
                   <Star
                     key={starIdx}

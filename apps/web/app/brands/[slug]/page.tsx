@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { connection } from "next/server";
@@ -61,26 +62,29 @@ async function BrandDetailContent({ params }: { params: Promise<{ slug: string }
   }));
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 w-full space-y-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 sm:py-8 w-full space-y-5 sm:space-y-8">
       {/* Brand Header */}
-      <div className="aqua-card p-5 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-        <div className="flex flex-col sm:flex-row sm:items-center gap-5 sm:gap-6">
+      <div className="aqua-card p-3.5 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-6">
+        <div className="flex flex-row items-center gap-3.5 sm:gap-6">
           {brand.logoUrl && (
-            <div className="w-44 sm:w-52 aspect-[1552/1013] rounded-2xl overflow-hidden bg-white border border-border/60 shrink-0 shadow-xs flex items-center justify-center">
-              <img
+            <div className="relative w-20 sm:w-52 aspect-[1552/1013] rounded-xl sm:rounded-2xl overflow-hidden bg-white border border-border/60 shrink-0 shadow-xs flex items-center justify-center">
+              <Image
                 src={brand.logoUrl}
                 alt={brand.name}
-                className="h-full w-full object-cover object-center"
+                fill
+                sizes="(max-width: 640px) 80px, 208px"
+                unoptimized={brand.logoUrl.startsWith("data:") || brand.logoUrl.endsWith(".svg")}
+                className="object-cover object-center"
               />
             </div>
           )}
-          <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl sm:text-3xl font-extrabold">{brand.name} Water Purifiers</h1>
-              <Badge variant="aqua">{brandProducts.length} Models Available</Badge>
+          <div className="min-w-0 space-y-1 sm:space-y-1.5">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <h1 className="text-base sm:text-3xl font-extrabold leading-tight">{brand.name} Water Purifiers</h1>
+              <Badge variant="aqua" className="text-[10px] sm:text-xs px-2 py-0.5 sm:px-2.5">{brandProducts.length} Models Available</Badge>
             </div>
             {brand.description && (
-              <p className="text-sm text-muted-foreground max-w-2xl">{brand.description}</p>
+              <p className="text-xs sm:text-sm text-muted-foreground max-w-2xl line-clamp-2 sm:line-clamp-none">{brand.description}</p>
             )}
           </div>
         </div>
@@ -88,13 +92,13 @@ async function BrandDetailContent({ params }: { params: Promise<{ slug: string }
 
       {/* Offer & Discounted Products of this Brand Shown FIRST */}
       {offerProducts.length > 0 && (
-        <section className="rounded-3xl border border-success/25 bg-gradient-to-r from-emerald-50/70 via-white to-sky-50/70 p-5 sm:p-6 space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg sm:text-xl font-extrabold flex items-center gap-2 text-foreground">
-              <Sparkles className="size-5 text-success" />
-              Top {brand.name} Offers &amp; Discounted Deals
+        <section className="rounded-2xl sm:rounded-3xl border border-success/25 bg-gradient-to-r from-emerald-50/70 via-white to-sky-50/70 p-3.5 sm:p-6 space-y-3 sm:space-y-4">
+          <div className="flex items-start sm:items-center justify-between gap-2">
+            <h2 className="text-sm sm:text-xl font-extrabold flex items-start sm:items-center gap-1.5 sm:gap-2 text-foreground leading-snug">
+              <Sparkles className="size-4 sm:size-5 text-success shrink-0 mt-0.5 sm:mt-0" />
+              <span>Top {brand.name} Offers &amp; Discounted Deals</span>
             </h2>
-            <Badge variant="success">{offerProducts.length} On Offer</Badge>
+            <Badge variant="success" className="shrink-0 whitespace-nowrap text-[10px] sm:text-xs">{offerProducts.length} On Offer</Badge>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
             {offerProducts.map((p) => (

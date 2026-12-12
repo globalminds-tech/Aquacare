@@ -1,8 +1,11 @@
 import { Suspense } from "react";
+import { cacheLife } from "next/cache";
 import { connection } from "next/server";
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { prisma, resolveInstagramPermalink } from "@aquacare/db";
+import { Skeleton } from "@aquacare/ui/components/ui/skeleton";
 import { StorefrontShell } from "@/components/storefront-shell";
 import { HomeSkeleton } from "@/components/page-skeletons";
 import { BrandsCarousel } from "@/components/brands-carousel";
@@ -13,17 +16,37 @@ import { TestimonialsSection } from "@/components/testimonials-section";
 import { TrustHighlightMarquee } from "@/components/trust-highlight-marquee";
 import { getEnrichedProducts, getSiteSettingsMap } from "@/lib/catalog";
 
+async function HeroSection() {
+  "use cache";
+  cacheLife("minutes");
+  const now = new Date();
+  const banners = await prisma.banner.findMany({
+    where: {
+      isActive: true,
+      OR: [{ startsAt: null }, { startsAt: { lte: now } }],
+    },
+    orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+  });
+
+  return (
+    <HeroCarousel
+      slides={banners.map((b) => ({
+        id: b.id,
+        title: b.title,
+        subtitle: b.subtitle,
+        imageUrl: b.imageUrl,
+        positionX: b.positionX,
+        positionY: b.positionY,
+        ctaText: b.ctaText,
+        ctaUrl: b.ctaUrl,
+      }))}
+    />
+  );
+}
+
 async function HomeContent() {
   await connection();
-  const now = new Date();
-  const [banners, brands, categories, allProducts, testimonials, settings] = await Promise.all([
-    prisma.banner.findMany({
-      where: {
-        isActive: true,
-        OR: [{ startsAt: null }, { startsAt: { lte: now } }],
-      },
-      orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
-    }),
+  const [brands, categories, allProducts, testimonials, settings] = await Promise.all([
     prisma.brand.findMany({
       where: { isActive: true, showInTopBrands: true },
       orderBy: [{ displayOrder: "asc" }, { name: "asc" }],
@@ -63,20 +86,6 @@ async function HomeContent() {
 
   return (
     <>
-      {/* 1. Slide-style Hero Banner Carousel */}
-      <HeroCarousel
-        slides={banners.map((b) => ({
-          id: b.id,
-          title: b.title,
-          subtitle: b.subtitle,
-          imageUrl: b.imageUrl,
-          positionX: b.positionX,
-          positionY: b.positionY,
-          ctaText: b.ctaText,
-          ctaUrl: b.ctaUrl,
-        }))}
-      />
-
       {/* 2. TOP BRANDS Strip */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-4 pb-4 w-full">
         <div className="flex items-center justify-between mb-2.5">
@@ -152,13 +161,15 @@ async function HomeContent() {
                 href={`/shop?category=${cat.slug}`}
                 className="category-glass-card group w-[calc((100%-0.75rem)/2)] sm:w-[calc((100%-2rem)/3)] md:w-[calc((100%-3rem)/4)] lg:w-[calc((100%-5rem)/6)] rounded-xl sm:rounded-2xl overflow-hidden flex flex-col items-center text-center transition-all duration-200 hover:-translate-y-0.5"
               >
-                <div className="aspect-[5/4] sm:aspect-square w-full bg-[#F8FBFF]/80 border-b border-sky-200/45 flex items-center justify-center overflow-hidden">
+                <div className="relative aspect-[5/4] sm:aspect-square w-full bg-[#F8FBFF]/80 border-b border-sky-200/45 flex items-center justify-center overflow-hidden">
                   {imgSrc ? (
-                    <img
+                    <Image
                       src={imgSrc}
-                      alt={cat.name}
-                      loading="lazy"
-                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      alt=""
+                      fill
+                      sizes="(max-width: 640px) 46vw, (max-width: 768px) 33vw, (max-width: 1024px) 25vw, 17vw"
+                      unoptimized={imgSrc.startsWith("data:") || imgSrc.endsWith(".svg")}
+                      className="object-cover transition-transform duration-300 group-hover:scale-105"
                     />
                   ) : (
                     <span className="font-bold text-xs text-primary px-3 text-center">
@@ -221,6 +232,9 @@ async function HomeContent() {
 export default function HomePage() {
   return (
     <StorefrontShell>
+      <Suspense fallback={<Skeleton className="w-full aspect-[1903/595] min-h-[160px] sm:min-h-0 rounded-none" />}>
+        <HeroSection />
+      </Suspense>
       <Suspense fallback={<HomeSkeleton />}>
         <HomeContent />
       </Suspense>

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { Check, Eye, Heart } from "lucide-react";
 import { formatINR, formatViewCount } from "@aquacare/ui/lib/format";
@@ -220,14 +221,24 @@ export function ProductCard({
           </button>
         </div>
 
-        <Link href={`/products/${product.slug}`} className="relative block h-full w-full">
+        <Link
+          href={`/products/${product.slug}`}
+          aria-label={product.name}
+          className="relative block h-full w-full"
+        >
           {(hasHovered ? imageList : imageList.slice(0, 1)).map((img, i) => (
-            <img
+            <Image
               key={img.id || i}
               src={img.url}
               alt={img.altText || product.name}
-              loading={i === 0 ? "lazy" : "eager"}
-              className={`absolute inset-0 h-full w-full object-cover transition-all duration-300 group-hover:scale-105 ${i === activeImgIdx ? "opacity-100" : "opacity-0"
+              fill
+              sizes={
+                layout === "list"
+                  ? "(max-width: 640px) 100vw, 224px"
+                  : "(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
+              }
+              unoptimized={img.url.startsWith("data:") || img.url.endsWith(".svg")}
+              className={`object-cover transition-all duration-300 group-hover:scale-105 ${i === activeImgIdx ? "opacity-100" : "opacity-0"
                 }`}
             />
           ))}
