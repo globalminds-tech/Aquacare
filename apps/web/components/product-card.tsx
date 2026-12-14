@@ -191,19 +191,19 @@ export function ProductCard({
         }`}
       >
         {/* Top-left view count */}
-        <div className="absolute left-2.5 top-2.5 z-10 flex items-center max-w-[calc(100%-3.5rem)]">
+        <div className="absolute left-1 top-1 sm:left-2.5 sm:top-2.5 z-10 flex items-center max-w-[calc(100%-3.5rem)]">
           <span
-            className="inline-flex items-center gap-1 rounded-full bg-white/95 backdrop-blur-xs px-2.5 py-0.5 text-[11px] font-semibold text-primary/80 shadow-xs"
+            className="inline-flex items-center gap-0.5 sm:gap-1 rounded-full bg-white/95 backdrop-blur-xs px-1 py-[1px] sm:px-2.5 sm:py-0.5 text-[8px] sm:text-[11px] font-semibold text-primary/80 shadow-xs"
             title={`${product.viewCount.toLocaleString("en-IN")} views`}
             aria-label={`${product.viewCount} views`}
           >
-            <Eye className="size-3.5 text-primary/75 shrink-0" />
+            <Eye className="size-2 sm:size-3.5 text-primary/75 shrink-0" />
             <span>{formatViewCount(product.viewCount)}</span>
           </span>
         </div>
 
         {/* Top-right Wishlist Icon Button */}
-        <div className="absolute right-2.5 top-2.5 z-10 flex items-center">
+        <div className="absolute right-1 top-1 sm:right-2.5 sm:top-2.5 z-10 flex items-center">
           <button
             type="button"
             onClick={(e) => {
@@ -213,10 +213,10 @@ export function ProductCard({
             }}
             aria-label="Toggle wishlist"
             title="Save to wishlist"
-            className="rounded-full bg-white/95 backdrop-blur-xs size-8 sm:size-9 flex items-center justify-center shadow-xs hover:scale-105 transition-transform"
+            className="rounded-full bg-white/95 backdrop-blur-xs size-5 sm:size-9 flex items-center justify-center shadow-xs hover:scale-105 transition-transform"
           >
             <Heart
-              className={`size-4 ${isWished ? "fill-destructive text-destructive" : "text-foreground/80"}`}
+              className={`size-2.5 sm:size-4 ${isWished ? "fill-destructive text-destructive" : "text-foreground/80"}`}
             />
           </button>
         </div>
