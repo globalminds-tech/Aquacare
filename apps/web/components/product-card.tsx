@@ -190,8 +190,8 @@ export function ProductCard({
               : "aspect-[11/10] w-full rounded-2xl shadow-xs group-hover:shadow-md"
         }`}
       >
-        {/* Top-left view count */}
-        <div className="absolute left-1 top-1 sm:left-2.5 sm:top-2.5 z-10 flex items-center max-w-[calc(100%-3.5rem)]">
+        {/* Top-right view count */}
+        <div className="absolute right-1 top-1 sm:right-2.5 sm:top-2.5 z-10 flex items-center max-w-[calc(100%-1rem)]">
           <span
             className="inline-flex items-center gap-0.5 sm:gap-1 rounded-full bg-white/95 backdrop-blur-xs px-1 py-[1px] sm:px-2.5 sm:py-0.5 text-[8px] sm:text-[11px] font-semibold text-primary/80 shadow-xs"
             title={`${product.viewCount.toLocaleString("en-IN")} views`}
@@ -200,25 +200,6 @@ export function ProductCard({
             <Eye className="size-2 sm:size-3.5 text-primary/75 shrink-0" />
             <span>{formatViewCount(product.viewCount)}</span>
           </span>
-        </div>
-
-        {/* Top-right Wishlist Icon Button */}
-        <div className="absolute right-1 top-1 sm:right-2.5 sm:top-2.5 z-10 flex items-center">
-          <button
-            type="button"
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              toggleWishlist(product.id);
-            }}
-            aria-label="Toggle wishlist"
-            title="Save to wishlist"
-            className="rounded-full bg-white/95 backdrop-blur-xs size-5 sm:size-9 flex items-center justify-center shadow-xs hover:scale-105 transition-transform"
-          >
-            <Heart
-              className={`size-2.5 sm:size-4 ${isWished ? "fill-destructive text-destructive" : "text-foreground/80"}`}
-            />
-          </button>
         </div>
 
         <Link
@@ -298,14 +279,14 @@ export function ProductCard({
           </p>
         )}
 
-        <div className={layout === "list" ? "pt-1" : "mt-auto pt-1"}>
+        <div className={`flex items-center gap-1.5 sm:gap-2 ${layout === "list" ? "pt-1" : "mt-auto pt-1"}`}>
           <Button
             type="button"
             size="sm"
             variant={added ? "secondary" : "default"}
             onClick={onAdd}
             disabled={outOfStock || adding}
-            className={layout === "list" ? "w-full sm:w-auto rounded-full px-5" : "w-full rounded-full"}
+            className={layout === "list" ? "flex-1 sm:flex-none sm:w-auto rounded-full px-5" : "flex-1 min-w-0 rounded-full"}
           >
             {outOfStock ? (
               "Out of Stock"
@@ -319,6 +300,21 @@ export function ProductCard({
               "Add to Cart"
             )}
           </Button>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              toggleWishlist(product.id);
+            }}
+            aria-label="Toggle wishlist"
+            title="Save to wishlist"
+            className="shrink-0 rounded-full border border-border bg-white hover:bg-secondary/70 size-8 sm:size-9 flex items-center justify-center shadow-2xs transition-colors"
+          >
+            <Heart
+              className={`size-4 ${isWished ? "fill-destructive text-destructive" : "text-foreground/80"}`}
+            />
+          </button>
         </div>
       </div>
     </article>
