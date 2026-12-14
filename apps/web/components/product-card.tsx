@@ -289,9 +289,9 @@ export function ProductCard({
         </div>
 
         {product.pricing.baseSellingPrice >= 8 && (
-          <p className="text-xs sm:text-[13px] font-medium text-red-500 whitespace-nowrap">
+          <p className="text-xs sm:text-[13px] font-medium text-red-600 whitespace-nowrap">
             EMI{" "}
-            <span className="font-semibold text-red-600">
+            <span className="font-semibold text-red-700">
               {formatINR(product.pricing.baseSellingPrice / 8)}
             </span>
             /month
