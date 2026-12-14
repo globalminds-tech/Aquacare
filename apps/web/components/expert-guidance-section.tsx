@@ -136,7 +136,7 @@ export function ExpertGuidanceSection({
             </div>
 
             <h2 className="text-xl sm:text-2xl lg:text-[1.75rem] font-extrabold leading-tight tracking-tight text-foreground">
-              {title} <span className="text-[#0EA5E9]">{highlightText}</span>
+              {title} <span className="text-[#0369a1]">{highlightText}</span>
             </h2>
 
             <p className="text-xs sm:text-[13px] text-muted-foreground leading-snug max-w-md">

@@ -267,7 +267,7 @@ export function TestimonialsSection({ items }: { items: TestimonialItem[] }) {
                             href={cleanUrl}
                             target="_blank"
                             rel="noreferrer"
-                            aria-label={`Open ${r.authorName} reel on Instagram`}
+                            aria-label={`Open ${r.authorName} reel ${rIdx + 1} on Instagram`}
                             title="Open on Instagram"
                             className="absolute top-2.5 right-2.5 z-20 inline-flex size-8 items-center justify-center rounded-full bg-white/95 text-[#E1306C] shadow-md transition-transform hover:scale-110"
                           >
@@ -280,7 +280,7 @@ export function TestimonialsSection({ items }: { items: TestimonialItem[] }) {
                         href={cleanUrl}
                         target="_blank"
                         rel="noreferrer"
-                        aria-label={`Watch ${r.authorName} reel on Instagram`}
+                        aria-label={`Watch ${r.authorName} reel ${rIdx + 1} on Instagram`}
                         className="dk-insta-overlay group relative block h-full w-full"
                       >
                         {r.thumbnailUrl ? (
@@ -457,7 +457,7 @@ export function TestimonialsSection({ items }: { items: TestimonialItem[] }) {
                         href={cleanUrl}
                         target="_blank"
                         rel="noreferrer"
-                        aria-label={`Watch ${rv.authorName} review on YouTube`}
+                        aria-label={`Watch ${rv.authorName} review ${rvIdx + 1} on YouTube`}
                         title="Watch on YouTube"
                         className="absolute top-2.5 right-2.5 z-20 inline-flex size-8 items-center justify-center rounded-full bg-white/95 shadow-md transition-transform hover:scale-110"
                       >
