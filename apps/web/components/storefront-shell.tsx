@@ -1,25 +1,34 @@
 import { Suspense } from "react";
+import { cacheLife } from "next/cache";
 import { connection } from "next/server";
+import { prisma } from "@aquacare/db";
 import { getCurrentCustomer } from "@/lib/auth";
-import { getSiteSettingsMap } from "@/lib/catalog";
 import { StorefrontProvider } from "@/components/storefront-context";
 import { CustomCursor } from "@/components/custom-cursor";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 
+async function getCachedCompanySettings(): Promise<Record<string, string>> {
+  "use cache";
+  cacheLife("minutes");
+  const row = await prisma.siteSetting.findUnique({ where: { key: "company" } });
+  return ((row?.value as Record<string, string> | null) ?? {});
+}
+
 async function HeaderWithCustomer() {
   await connection();
-  const [customer, settings] = await Promise.all([
+  const [customer, company] = await Promise.all([
     getCurrentCustomer(),
-    getSiteSettingsMap(),
+    getCachedCompanySettings(),
   ]);
-  return <SiteHeader customer={customer} company={settings.company} />;
+  return <SiteHeader customer={customer} company={company} />;
 }
 
 async function FooterWithSettings() {
-  await connection();
-  const settings = await getSiteSettingsMap();
-  return <SiteFooter company={settings.company} year={new Date().getFullYear()} />;
+  "use cache";
+  cacheLife("minutes");
+  const company = await getCachedCompanySettings();
+  return <SiteFooter company={company} year={new Date().getFullYear()} />;
 }
 
 /**

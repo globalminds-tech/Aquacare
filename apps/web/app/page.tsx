@@ -44,13 +44,38 @@ async function HeroSection() {
   );
 }
 
+async function TopBrandsSection() {
+  "use cache";
+  cacheLife("minutes");
+  const brands = await prisma.brand.findMany({
+    where: { isActive: true, showInTopBrands: true },
+    orderBy: [{ displayOrder: "asc" }, { name: "asc" }],
+  });
+
+  return (
+    <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-4 pb-4 w-full">
+      <div className="flex items-center justify-between mb-2.5">
+        <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight">Top Brands</h2>
+        <Link href="/brands" className="text-xs sm:text-sm font-bold text-primary hover:underline flex items-center gap-1">
+          All Brands <ArrowRight className="size-4" />
+        </Link>
+      </div>
+
+      <BrandsCarousel
+        brands={brands.map((b) => ({
+          id: b.id,
+          name: b.name,
+          slug: b.slug,
+          logoUrl: b.logoUrl,
+        }))}
+      />
+    </section>
+  );
+}
+
 async function HomeContent() {
   await connection();
-  const [brands, categories, allProducts, testimonials, settings] = await Promise.all([
-    prisma.brand.findMany({
-      where: { isActive: true, showInTopBrands: true },
-      orderBy: [{ displayOrder: "asc" }, { name: "asc" }],
-    }),
+  const [categories, allProducts, testimonials, settings] = await Promise.all([
     prisma.category.findMany({
       where: { isActive: true, parentId: null },
       orderBy: { displayOrder: "asc" },
@@ -86,25 +111,6 @@ async function HomeContent() {
 
   return (
     <>
-      {/* 2. TOP BRANDS Strip */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-4 pb-4 w-full">
-        <div className="flex items-center justify-between mb-2.5">
-          <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight">Top Brands</h2>
-          <Link href="/brands" className="text-xs sm:text-sm font-bold text-primary hover:underline flex items-center gap-1">
-            All Brands <ArrowRight className="size-4" />
-          </Link>
-        </div>
-
-        <BrandsCarousel
-          brands={brands.map((b) => ({
-            id: b.id,
-            name: b.name,
-            slug: b.slug,
-            logoUrl: b.logoUrl,
-          }))}
-        />
-      </section>
-
       {/* 3. Popular / Best-Selling Products */}
       <section className="w-full pt-2 pb-4">
         <div className="w-full bg-gradient-to-b from-[#eaf5ff] via-[#eef7ff] to-[#e2f1ff] border-y border-sky-200/60 py-8 sm:py-11">
@@ -234,6 +240,9 @@ export default function HomePage() {
     <StorefrontShell>
       <Suspense fallback={<Skeleton className="w-full aspect-[1903/595] min-h-[160px] sm:min-h-0 rounded-none" />}>
         <HeroSection />
+      </Suspense>
+      <Suspense fallback={<div className="max-w-7xl mx-auto px-4 sm:px-6 pt-4 pb-4 w-full"><Skeleton className="h-28 w-full rounded-2xl" /></div>}>
+        <TopBrandsSection />
       </Suspense>
       <Suspense fallback={<HomeSkeleton />}>
         <HomeContent />
