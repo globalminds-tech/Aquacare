@@ -28,11 +28,22 @@ export async function POST(req: Request) {
     .update(rawBody)
     .digest("hex");
 
-  if (!signature || signature !== expected) {
+  const sigValid =
+    Boolean(signature) &&
+    signature!.length === expected.length &&
+    crypto.timingSafeEqual(Buffer.from(signature!, "utf8"), Buffer.from(expected, "utf8"));
+
+  if (!sigValid) {
     return Response.json({ error: "Invalid webhook signature" }, { status: 400 });
   }
 
-  const body = JSON.parse(rawBody) as RazorpayWebhookPayload;
+  let body: RazorpayWebhookPayload;
+  try {
+    body = JSON.parse(rawBody) as RazorpayWebhookPayload;
+  } catch {
+    return Response.json({ error: "Invalid JSON payload" }, { status: 400 });
+  }
+
   const rzpOrderId = body.payload?.payment?.entity?.order_id;
   const rzpPaymentId = body.payload?.payment?.entity?.id;
 
@@ -54,14 +65,22 @@ export async function POST(req: Request) {
     });
   } else if (body.event === "payment.failed") {
     await prisma.$transaction(async (tx) => {
-      await tx.payment.update({
-        where: { id: payment.id },
-        data: { providerPaymentId: rzpPaymentId, status: PaymentStatus.FAILED },
-      });
       const existingOrder = await tx.order.findUnique({
         where: { id: payment.orderId },
         select: { couponCode: true, paymentStatus: true },
       });
+      if (!existingOrder || existingOrder.paymentStatus === PaymentStatus.PAID) {
+        return;
+      }
+
+      const failedClaim = await tx.payment.updateMany({
+        where: { id: payment.id, status: PaymentStatus.PENDING },
+        data: { providerPaymentId: rzpPaymentId, status: PaymentStatus.FAILED },
+      });
+      if (failedClaim.count === 0) {
+        return;
+      }
+
       const released = await releaseOrderReservation(tx, {
         orderId: payment.orderId,
         reason: `Razorpay payment failed (${rzpPaymentId})`,
@@ -69,7 +88,7 @@ export async function POST(req: Request) {
       });
       if (
         released &&
-        existingOrder?.couponCode &&
+        existingOrder.couponCode &&
         existingOrder.paymentStatus !== PaymentStatus.FAILED
       ) {
         await releaseCouponUsage(tx, existingOrder.couponCode);

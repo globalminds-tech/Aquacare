@@ -1,6 +1,5 @@
 import {
   OrderStatus,
-  PaymentMethod,
   PaymentStatus,
   prisma,
   recordStockMovement,
@@ -98,58 +97,31 @@ export async function confirmRazorpayOrderPayment(options: {
 }
 
 /**
- * Checks Razorpay directly for an order whose payment is still PENDING in DB
- * (e.g., if popup callback was interrupted or webhook couldn't reach localhost)
- * and confirms it if Razorpay already captured the payment.
+ * Checks the database for an order's current payment status (updated by the
+ * Razorpay webhook) without mutating order/payment status.
  */
 export async function reconcileRazorpayPayment(
   orderId: string,
   cartId?: string | null
-): Promise<{ reconciled: boolean; orderNumber?: string }> {
-  const keyId = process.env.RAZORPAY_KEY_ID;
-  const keySecret = process.env.RAZORPAY_KEY_SECRET;
-  if (!keyId || !keySecret) return { reconciled: false };
-
-  const payment = await prisma.payment.findFirst({
-    where: {
-      orderId,
-      provider: PaymentMethod.RAZORPAY,
-      status: PaymentStatus.PENDING,
-    },
-    orderBy: { createdAt: "desc" },
+): Promise<{ reconciled: boolean; failed?: boolean; orderNumber?: string }> {
+  const order = await prisma.order.findUnique({
+    where: { id: orderId },
+    select: { orderNumber: true, paymentStatus: true, userId: true },
   });
+  if (!order) return { reconciled: false };
 
-  if (!payment?.providerOrderId || payment.providerOrderId.startsWith("order_test_")) {
-    return { reconciled: false };
+  if (order.paymentStatus === PaymentStatus.PAID) {
+    if (cartId) {
+      await prisma.cartItem.deleteMany({ where: { cartId } }).catch(() => {});
+    } else if (order.userId) {
+      await prisma.cartItem.deleteMany({ where: { cart: { userId: order.userId } } }).catch(() => {});
+    }
+    return { reconciled: true, orderNumber: order.orderNumber };
   }
 
-  try {
-    const auth = Buffer.from(`${keyId}:${keySecret}`).toString("base64");
-    const res = await fetch(
-      `https://api.razorpay.com/v1/orders/${encodeURIComponent(payment.providerOrderId)}/payments`,
-      {
-        headers: { Authorization: `Basic ${auth}` },
-        signal: AbortSignal.timeout(6000),
-      }
-    );
-    if (!res.ok) return { reconciled: false };
-
-    const data = (await res.json()) as {
-      items?: Array<{ id?: string; status?: string; captured?: boolean }>;
-    };
-    const captured = data.items?.find(
-      (it) => it.id && (it.status === "captured" || it.captured === true)
-    );
-    if (!captured?.id) return { reconciled: false };
-
-    const confirmed = await confirmRazorpayOrderPayment({
-      orderId,
-      razorpayPaymentId: captured.id,
-      cartId,
-    });
-    return { reconciled: true, orderNumber: confirmed.orderNumber };
-  } catch (err) {
-    console.error("[razorpay] Reconcile check failed:", err);
-    return { reconciled: false };
+  if (order.paymentStatus === PaymentStatus.FAILED) {
+    return { reconciled: false, failed: true, orderNumber: order.orderNumber };
   }
+
+  return { reconciled: false };
 }
