@@ -325,10 +325,31 @@ export function CheckoutClient({
             });
             const verifyData = (await verifyRes.json().catch(() => null)) as {
               orderNumber?: string;
+              paymentStatus?: string;
+              awaitingWebhook?: boolean;
               error?: string;
             } | null;
             if (verifyRes.ok && verifyData?.orderNumber) {
-              await finishRazorpaySuccess(verifyData.orderNumber);
+              if (verifyData.paymentStatus === "PAID" || !verifyData.awaitingWebhook) {
+                await finishRazorpaySuccess(verifyData.orderNumber);
+                return;
+              }
+              // Wait briefly for the webhook to update the order status in DB
+              for (let attempt = 0; attempt < 7; attempt++) {
+                await new Promise((r) => setTimeout(r, 1500));
+                const reconciledOrder = await tryReconcile(data.orderId);
+                if (reconciledOrder) {
+                  await finishRazorpaySuccess(reconciledOrder);
+                  return;
+                }
+              }
+              setActiveRzpOrderId(null);
+              document.querySelectorAll(".razorpay-container").forEach((el) => el.remove());
+              document.body.style.overflow = "";
+              showToast("Payment received! Order will confirm once webhook arrives.");
+              await refreshCart();
+              router.replace(`/orders/${verifyData.orderNumber}`);
+              router.refresh();
               return;
             }
             const reconciledOrder = await tryReconcile(data.orderId);

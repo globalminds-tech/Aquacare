@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
+import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { ArrowRight } from "lucide-react";
@@ -40,10 +41,13 @@ async function BrandsListContent() {
           >
             <div className="relative aspect-[1552/1013] w-full bg-white flex items-center justify-center overflow-hidden">
               {b.logoUrl ? (
-                <img
+                <Image
                   src={b.logoUrl}
                   alt={b.name}
-                  className="h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-105"
+                  fill
+                  sizes="(max-width: 640px) 46vw, (max-width: 1024px) 32vw, 240px"
+                  unoptimized={b.logoUrl.startsWith("data:") || b.logoUrl.endsWith(".svg")}
+                  className="object-cover object-center transition-transform duration-300 group-hover:scale-105"
                 />
               ) : (
                 <span className="text-lg font-extrabold text-primary px-3 text-center">{b.name}</span>
