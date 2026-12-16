@@ -386,7 +386,14 @@ export function TestimonialsSection({ items }: { items: TestimonialItem[] }) {
                     )}
                     <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
                     <div className="absolute top-3 left-3">
-                      <Badge variant={r.platform === "YOUTUBE" ? "destructive" : "aqua"} className="gap-1.5">
+                      <Badge
+                        variant={r.platform === "YOUTUBE" ? "destructive" : "aqua"}
+                        className={
+                          r.platform === "YOUTUBE"
+                            ? "gap-1.5 bg-red-700 text-white"
+                            : "gap-1.5"
+                        }
+                      >
                         {r.platform === "YOUTUBE" ? (
                           <>
                             <span className="inline-flex size-4 items-center justify-center rounded-full bg-white">

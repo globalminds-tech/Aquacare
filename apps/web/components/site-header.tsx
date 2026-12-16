@@ -59,7 +59,6 @@ const NAV_LINKS = [
   { href: "/brands", label: "Brands" },
   { href: "/offers", label: "Offers" },
   { href: "/shop?category=spares-pumps", label: "Spares" },
-  { href: "/about", label: "About Us" },
   { href: "/contact", label: "Contact Us" },
 ];
 
@@ -209,13 +208,13 @@ export function SiteHeader({
 
       {/* Main Sticky Header */}
       <div className="bg-gradient-to-b from-[#ffffff] via-[#e7f4ff] to-[#cde9ff] backdrop-blur border-b border-sky-200/80 shadow-xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-18 sm:h-20 flex items-center justify-between gap-3">
-          {/* Mobile menu button + Logo */}
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-18 sm:h-20 flex items-center justify-between gap-3 xl:gap-4">
+          {/* Mobile / Tablet menu button + Logo */}
           <div className="flex items-center gap-2.5 shrink-0">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="lg:hidden rounded-xl border border-sky-200/80 bg-white/80 p-2 hover:bg-white"
+              className="xl:hidden rounded-xl border border-sky-200/80 bg-white/80 p-2 hover:bg-white"
               aria-label="Open menu"
             >
               <Menu className="size-5 text-foreground" />
@@ -234,11 +233,95 @@ export function SiteHeader({
           </div>
 
           {/* Desktop Navigation */}
-          <nav className="hidden xl:flex items-center gap-0.5 2xl:gap-1 shrink-0" aria-label="Main navigation">
+          <nav className="hidden xl:flex items-center justify-center gap-1 2xl:gap-1.5 shrink-0" aria-label="Main navigation">
             <React.Suspense fallback={<>{renderDesktopNav(null)}</>}>
               <ActiveDesktopNav />
             </React.Suspense>
-            <div className="ml-1.5 flex items-center gap-1.5">
+          </nav>
+
+          {/* Right Utilities: Search + Social + Actions */}
+          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+            {/* Search Bar with Live Suggestions */}
+            <div className="relative hidden md:block w-[132px] lg:w-[144px]">
+              <form
+                onSubmit={onSearchSubmit}
+                className="group relative flex items-center h-8 w-full rounded-full border border-sky-200/90 bg-white/95 shadow-xs transition-all hover:border-primary/40 hover:bg-white focus-within:border-primary/70 focus-within:bg-white focus-within:ring-3 focus-within:ring-primary/15"
+              >
+                <Search className="pointer-events-none ml-3 size-3.5 text-primary/70 group-focus-within:text-primary shrink-0 transition-colors" />
+                <input
+                  type="search"
+                  value={query}
+                  onFocus={() => setSearchFocused(true)}
+                  onBlur={() => setTimeout(() => setSearchFocused(false), 180)}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    setQuery(v);
+                    if (v.trim().length < 2) setResults(null);
+                  }}
+                  placeholder="Search"
+                  className="h-full w-full min-w-0 bg-transparent pl-2 pr-3 text-xs text-foreground placeholder:text-muted-foreground/90 focus:outline-none appearance-none [&::-webkit-search-cancel-button]:hidden"
+                />
+                {query.length > 0 && (
+                  <button
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      setQuery("");
+                      setResults(null);
+                    }}
+                    aria-label="Clear search"
+                    className="mr-1.5 inline-flex size-5 items-center justify-center rounded-full text-muted-foreground hover:bg-sky-100 hover:text-primary transition-colors shrink-0"
+                  >
+                    <X className="size-3" />
+                  </button>
+                )}
+              </form>
+
+              {searchFocused && results && (results.products.length > 0 || results.brands.length > 0) && (
+                <div className="absolute right-0 top-10 w-80 z-50 rounded-2xl border border-border bg-white p-3 shadow-xl space-y-2">
+                  {results.brands.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 pb-2 border-b border-border">
+                      {results.brands.map((b) => (
+                        <Link
+                          key={b.slug}
+                          href={`/brands/${b.slug}`}
+                          className="rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold text-primary hover:bg-primary hover:text-white"
+                        >
+                          Brand: {b.name}
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                  {results.products.map((p) => (
+                    <Link
+                      key={p.id}
+                      href={`/products/${p.slug}`}
+                      className="flex items-center justify-between gap-3 rounded-xl p-2 hover:bg-secondary/70"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <Image
+                          src={p.imageUrl}
+                          alt={p.name}
+                          width={40}
+                          height={36}
+                          unoptimized={p.imageUrl.startsWith("data:") || p.imageUrl.endsWith(".svg")}
+                          className="h-9 w-10 rounded-lg object-cover shrink-0"
+                        />
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-semibold text-foreground">{p.name}</p>
+                          <p className="text-[11px] text-muted-foreground">{p.brand.name}</p>
+                        </div>
+                      </div>
+                      <span className="text-xs font-bold text-primary shrink-0">
+                        {formatINR(p.sellingPrice)}
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="hidden xl:flex items-center gap-1.5">
               <a
                 href={instagramUrl}
                 target="_blank"
@@ -260,107 +343,46 @@ export function SiteHeader({
                 <FacebookIcon />
               </a>
             </div>
-          </nav>
 
-          {/* Search Bar with Live Suggestions */}
-          <div className="relative flex-1 min-w-[96px] max-w-[130px] xl:max-w-[140px] 2xl:max-w-[160px] hidden md:block">
-            <form onSubmit={onSearchSubmit} className="relative">
-              <Search className="absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-              <input
-                type="search"
-                value={query}
-                onFocus={() => setSearchFocused(true)}
-                onBlur={() => setTimeout(() => setSearchFocused(false), 180)}
-                onChange={(e) => {
-                  const v = e.target.value;
-                  setQuery(v);
-                  if (v.trim().length < 2) setResults(null);
-                }}
-                placeholder="Search"
-                className="h-8 w-full rounded-full border border-sky-200/90 bg-white/90 pl-8 pr-3 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:bg-white focus:outline-none focus:ring-3 focus:ring-primary/15 shadow-2xs"
-              />
-            </form>
+            <span className="hidden xl:block h-5 w-px bg-sky-200/90" aria-hidden="true" />
 
-            {searchFocused && results && (results.products.length > 0 || results.brands.length > 0) && (
-              <div className="absolute right-0 top-10 w-80 z-50 rounded-2xl border border-border bg-white p-3 shadow-xl space-y-2">
-                {results.brands.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5 pb-2 border-b border-border">
-                    {results.brands.map((b) => (
-                      <Link
-                        key={b.slug}
-                        href={`/brands/${b.slug}`}
-                        className="rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold text-primary hover:bg-primary hover:text-white"
-                      >
-                        Brand: {b.name}
-                      </Link>
-                    ))}
-                  </div>
+            {/* Action Icons */}
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+              <Link
+                href="/wishlist"
+                aria-label="Wishlist"
+                className="relative rounded-full p-2 text-foreground/85 hover:bg-white/80 hover:text-primary transition-colors"
+              >
+                <Heart className="size-5" />
+                {wishlistIds.length > 0 && (
+                  <span className="absolute -right-0.5 -top-0.5 flex size-4 items-center justify-center rounded-full bg-destructive text-[10px] font-bold text-white">
+                    {wishlistIds.length}
+                  </span>
                 )}
-                {results.products.map((p) => (
-                  <Link
-                    key={p.id}
-                    href={`/products/${p.slug}`}
-                    className="flex items-center justify-between gap-3 rounded-xl p-2 hover:bg-secondary/70"
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <Image
-                        src={p.imageUrl}
-                        alt={p.name}
-                        width={40}
-                        height={36}
-                        unoptimized={p.imageUrl.startsWith("data:") || p.imageUrl.endsWith(".svg")}
-                        className="h-9 w-10 rounded-lg object-cover shrink-0"
-                      />
-                      <div className="min-w-0">
-                        <p className="truncate text-xs font-semibold text-foreground">{p.name}</p>
-                        <p className="text-[11px] text-muted-foreground">{p.brand.name}</p>
-                      </div>
-                    </div>
-                    <span className="text-xs font-bold text-primary shrink-0">
-                      {formatINR(p.sellingPrice)}
-                    </span>
-                  </Link>
-                ))}
-              </div>
-            )}
-          </div>
+              </Link>
 
-          {/* Action Icons */}
-          <div className="flex items-center gap-2 shrink-0">
-            <Link
-              href="/wishlist"
-              aria-label="Wishlist"
-              className="relative rounded-full p-2 text-foreground/85 hover:bg-white/80 hover:text-primary transition-colors"
-            >
-              <Heart className="size-5" />
-              {wishlistIds.length > 0 && (
-                <span className="absolute -right-0.5 -top-0.5 flex size-4 items-center justify-center rounded-full bg-destructive text-[10px] font-bold text-white">
-                  {wishlistIds.length}
+              <Link
+                href="/cart"
+                aria-label="Shopping Cart"
+                className="relative rounded-full p-2 text-foreground/85 hover:bg-white/80 hover:text-primary transition-colors"
+              >
+                <ShoppingCart className="size-5" />
+                <span className="absolute -right-0.5 -top-0.5 flex size-4 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-white">
+                  {cartCount}
                 </span>
-              )}
-            </Link>
+              </Link>
 
-            <Link
-              href="/cart"
-              aria-label="Shopping Cart"
-              className="relative rounded-full p-2 text-foreground/85 hover:bg-white/80 hover:text-primary transition-colors"
-            >
-              <ShoppingCart className="size-5" />
-              <span className="absolute -right-0.5 -top-0.5 flex size-4 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-white">
-                {cartCount}
-              </span>
-            </Link>
-
-            <Link
-              href={customer ? "/account" : "/login"}
-              title={customer ? customer.name : "Login"}
-              className="inline-flex items-center gap-1.5 rounded-full border border-sky-200/80 bg-white/90 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary hover:text-white transition-colors shadow-2xs shrink-0"
-            >
-              <User className="size-4 shrink-0" />
-              <span className="hidden sm:inline-block max-w-[96px] truncate">
-                {customer ? customer.name.split(" ")[0] : "Login"}
-              </span>
-            </Link>
+              <Link
+                href={customer ? "/account" : "/login"}
+                title={customer ? customer.name : "Login"}
+                className="inline-flex items-center gap-1.5 rounded-full border border-sky-200/80 bg-white/90 px-3 h-8 text-xs font-semibold text-primary hover:bg-primary hover:text-white transition-colors shadow-2xs shrink-0"
+              >
+                <User className="size-4 shrink-0" />
+                <span className="hidden sm:inline-block max-w-[96px] truncate">
+                  {customer ? customer.name.split(" ")[0] : "Login"}
+                </span>
+              </Link>
+            </div>
           </div>
         </div>
 
@@ -379,9 +401,9 @@ export function SiteHeader({
         </div>
       </div>
 
-      {/* Mobile Navigation Drawer */}
+      {/* Mobile / Tablet Navigation Drawer */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
+        <div className="fixed inset-0 z-50 xl:hidden flex">
           <div className="fixed inset-0 bg-foreground/45 backdrop-blur-xs" onClick={() => setMobileOpen(false)} />
           <div className="relative z-10 w-72 max-w-[85vw] bg-white h-full flex flex-col p-5 shadow-2xl">
             <div className="flex items-center justify-between pb-4 border-b border-border">
