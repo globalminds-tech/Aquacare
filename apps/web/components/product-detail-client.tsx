@@ -19,6 +19,7 @@ import { Input } from "@aquacare/ui/components/ui/input";
 import { Textarea } from "@aquacare/ui/components/ui/textarea";
 import { useStorefront } from "@/components/storefront-context";
 import { ProductCard } from "@/components/product-card";
+import { ProductWhatsAppButton } from "@/components/product-whatsapp-button";
 import { CountdownTimer } from "@/components/countdown-timer";
 import type { EnrichedProduct } from "@/lib/catalog";
 
@@ -282,11 +283,13 @@ export function ProductDetailClient({
             <Button
               onClick={handleAddToCart}
               disabled={outOfStock}
-              className="flex-1 h-11 rounded-full text-sm font-bold gap-2"
+              className="flex-1 min-w-[130px] h-11 rounded-full px-4 text-sm font-bold gap-2"
             >
               <ShoppingCart className="size-4" />
               {outOfStock ? "Out of Stock" : "Add to Cart"}
             </Button>
+
+            <ProductWhatsAppButton product={product} size="md" />
 
             <Button
               type="button"
@@ -501,9 +504,12 @@ export function ProductDetailClient({
             {outOfStock ? "Out of stock" : "Free Delivery & Install"}
           </p>
         </div>
-        <Button onClick={handleAddToCart} disabled={outOfStock} className="rounded-full px-6">
-          {outOfStock ? "Out of Stock" : "Add to Cart"}
-        </Button>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <Button onClick={handleAddToCart} disabled={outOfStock} size="sm" className="rounded-full px-3.5 h-9 text-xs">
+            {outOfStock ? "Out of Stock" : "Add to Cart"}
+          </Button>
+          <ProductWhatsAppButton product={product} size="sm" />
+        </div>
       </div>
     </div>
   );

@@ -20,8 +20,17 @@ import {
 } from "@aquacare/ui/lib/validation";
 import { Label } from "@aquacare/ui/components/ui/label";
 import { Textarea } from "@aquacare/ui/components/ui/textarea";
+import { AboutIntroSplit, AboutStatsGrid } from "@/components/about-intro-stats";
 
-export function ContactClient({ company }: { company: Record<string, string> }) {
+export function ContactClient({
+  company,
+  brandCount = 8,
+  children,
+}: {
+  company: Record<string, string>;
+  brandCount?: number;
+  children?: React.ReactNode;
+}) {
   const [name, setName] = React.useState("");
   const [phone, setPhone] = React.useState("");
   const [subject, setSubject] = React.useState("");
@@ -66,7 +75,7 @@ export function ContactClient({ company }: { company: Record<string, string> }) 
   }
 
   return (
-    <div className="relative flex-1 overflow-hidden bg-gradient-to-b from-[#d8efff] via-[#eaf6ff] to-[#d6eeff]">
+    <section className="relative flex-1 overflow-hidden bg-gradient-to-b from-[#d8efff] via-[#eaf6ff] to-[#d6eeff]">
       {/* Top Soft Wave Accent */}
       <div
         aria-hidden="true"
@@ -125,7 +134,7 @@ export function ContactClient({ company }: { company: Record<string, string> }) 
         />
       </svg>
 
-      <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-12 w-full space-y-8 sm:space-y-10">
+      <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pt-10 pb-20 sm:pt-12 sm:pb-24 w-full space-y-8 sm:space-y-10">
         {/* Centered Header + Droplet Divider */}
         <div className="text-center space-y-3">
           <h1 className="text-3xl sm:text-4xl lg:text-[40px] font-extrabold tracking-tight text-foreground">
@@ -141,14 +150,14 @@ export function ContactClient({ company }: { company: Record<string, string> }) 
           </p>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
           {/* Left Form Card */}
-          <div className="lg:col-span-7 rounded-2xl bg-white/95 backdrop-blur-xs border border-sky-200/70 shadow-[0_14px_34px_-12px_rgba(14,165,233,0.28)] p-6 sm:p-8">
-            <h2 className="flex items-center gap-2.5 text-lg sm:text-xl font-extrabold text-foreground mb-5">
+          <div id="contact-form" className="lg:col-span-7 flex flex-col rounded-2xl bg-white/95 backdrop-blur-xs border border-sky-200/70 shadow-[0_14px_34px_-12px_rgba(14,165,233,0.28)] p-5 sm:p-6 scroll-mt-24">
+            <h2 className="flex items-center gap-2.5 text-lg font-extrabold text-foreground mb-4">
               <span className="h-5 w-[3px] rounded-full bg-primary shrink-0" />
               <span>Send Us a Message</span>
             </h2>
-            <form onSubmit={submit} className="space-y-4">
+            <form onSubmit={submit} className="flex-1 flex flex-col gap-3">
               {status && (
                 <div
                   className={`rounded-xl p-3 text-sm font-semibold ${
@@ -158,23 +167,23 @@ export function ContactClient({ company }: { company: Record<string, string> }) 
                   {status.text}
                 </div>
               )}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="space-y-1">
                   <Label className="text-xs font-semibold text-foreground/90">Your Name</Label>
                   <div className="relative">
-                    <User className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-primary/70" />
+                    <User className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-4 text-primary/70" />
                     <Input
                       required
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      className="h-10 rounded-full bg-[#f8fbff] border-sky-200/90 pl-10 pr-4 text-sm focus-visible:ring-primary/20"
+                      className="h-9 rounded-full bg-[#f8fbff] border-sky-200/90 pl-9 pr-3 text-sm focus-visible:ring-primary/20"
                     />
                   </div>
                 </div>
-                <div className="space-y-1.5">
+                <div className="space-y-1">
                   <Label className="text-xs font-semibold text-foreground/90">Phone / WhatsApp</Label>
                   <div className="relative">
-                    <Phone className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-primary/70" />
+                    <Phone className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-4 text-primary/70" />
                     <Input
                       required
                       type="tel"
@@ -183,57 +192,59 @@ export function ContactClient({ company }: { company: Record<string, string> }) 
                       title={PHONE_VALIDATION_MESSAGE}
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
-                      className="h-10 rounded-full bg-[#f8fbff] border-sky-200/90 pl-10 pr-4 text-sm focus-visible:ring-primary/20"
+                      className="h-9 rounded-full bg-[#f8fbff] border-sky-200/90 pl-9 pr-3 text-sm focus-visible:ring-primary/20"
                     />
                   </div>
                 </div>
-                <div className="space-y-1.5 sm:col-span-2">
+                <div className="space-y-1">
                   <Label className="text-xs font-semibold text-foreground/90">Subject</Label>
                   <div className="relative">
-                    <Tag className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-primary/70" />
+                    <Tag className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-4 text-primary/70" />
                     <Input
                       required
                       value={subject}
                       onChange={(e) => setSubject(e.target.value)}
-                      placeholder="e.g. Purifier recommendation or AMC"
-                      className="h-10 rounded-full bg-[#f8fbff] border-sky-200/90 pl-10 pr-4 text-sm focus-visible:ring-primary/20"
+                      placeholder="e.g. Purifier or AMC"
+                      className="h-9 rounded-full bg-[#f8fbff] border-sky-200/90 pl-9 pr-3 text-sm focus-visible:ring-primary/20"
                     />
                   </div>
                 </div>
               </div>
-              <div className="space-y-1.5">
+              <div className="space-y-1 flex-1 flex flex-col">
                 <Label className="text-xs font-semibold text-foreground/90">Message</Label>
-                <div className="relative">
-                  <MessageSquare className="pointer-events-none absolute left-3.5 top-3.5 size-4 text-primary/70" />
+                <div className="relative flex-1 flex flex-col">
+                  <MessageSquare className="pointer-events-none absolute left-3.5 top-3 size-4 text-primary/70" />
                   <Textarea
                     required
-                    rows={4}
+                    rows={2}
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
-                    className="rounded-2xl bg-[#f8fbff] border-sky-200/90 pl-10 pt-3 pr-4 text-sm focus-visible:ring-primary/20"
+                    className="flex-1 min-h-[64px] rounded-2xl bg-[#f8fbff] border-sky-200/90 pl-10 pt-2.5 pr-4 text-sm focus-visible:ring-primary/20"
                   />
                 </div>
               </div>
-              <Button
-                type="submit"
-                disabled={loading}
-                className="rounded-full bg-primary hover:bg-primary-hover px-6 h-10 gap-2 text-sm font-bold shadow-sm"
-              >
-                <Send className="size-4" />
-                {loading ? "Sending..." : "Submit Inquiry"}
-              </Button>
+              <div className="pt-1">
+                <Button
+                  type="submit"
+                  disabled={loading}
+                  className="rounded-full bg-primary hover:bg-primary-hover px-6 h-10 gap-2 text-sm font-bold shadow-sm"
+                >
+                  <Send className="size-4" />
+                  {loading ? "Sending..." : "Submit Inquiry"}
+                </Button>
+              </div>
             </form>
           </div>
 
-          {/* Right Info + Map Cards */}
-          <div className="lg:col-span-5 space-y-5">
-            <div className="rounded-2xl bg-white/95 backdrop-blur-xs border border-sky-200/70 shadow-[0_14px_34px_-12px_rgba(14,165,233,0.28)] p-6 space-y-4 text-sm">
+          {/* Right Company Contact Card */}
+          <div className="lg:col-span-5 flex flex-col justify-between gap-4 rounded-2xl bg-white/95 backdrop-blur-xs border border-sky-200/70 shadow-[0_14px_34px_-12px_rgba(14,165,233,0.28)] p-5 sm:p-6 text-sm">
+            <div className="space-y-4">
               <h2 className="flex items-center gap-2.5 text-lg font-extrabold text-foreground">
                 <span className="h-5 w-[3px] rounded-full bg-primary shrink-0" />
                 <span>{companyDisplayName}</span>
               </h2>
               <p className="flex items-start gap-2.5 text-foreground/80 leading-relaxed">
-                <MapPin className="size-4 text-primary shrink-0 mt-1" />
+                <MapPin className="size-4 text-primary shrink-0 mt-0.5" />
                 <span>
                   {company.address ||
                     "15A, Shasthir Nagar Main Road, Near Kakkan Bridge, Adambakkam, Chennai, Tamil Nadu - 600088"}
@@ -248,30 +259,27 @@ export function ContactClient({ company }: { company: Record<string, string> }) 
                   {company.phonePrimary || "+91-7810002366"}
                 </a>
               </p>
-              <a
-                href={`https://wa.me/${company.whatsapp || "917810002366"}`}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center justify-center gap-2 w-full rounded-full bg-success hover:bg-[#258220] text-white font-bold py-2.5 text-sm shadow-sm transition-colors"
-              >
-                <MessageCircle className="size-4" />
-                Chat on WhatsApp
-              </a>
             </div>
-
-            <div className="rounded-2xl bg-white/95 p-1.5 border border-sky-200/70 shadow-[0_14px_34px_-12px_rgba(14,165,233,0.28)]">
-              <div className="rounded-xl overflow-hidden h-52 sm:h-56">
-                <iframe
-                  title="Aqua Care Hi-Tech System Chennai Location"
-                  src="https://www.openstreetmap.org/export/embed.html?bbox=80.195%2C12.980%2C80.220%2C13.000&layer=mapnik"
-                  className="h-full w-full border-0"
-                  loading="lazy"
-                />
-              </div>
-            </div>
+            <a
+              href={`https://wa.me/${company.whatsapp || "917810002366"}`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center justify-center gap-2 w-full rounded-full bg-success hover:bg-[#258220] text-white font-bold h-10 text-sm shadow-sm transition-colors"
+            >
+              <MessageCircle className="size-4" />
+              Chat on WhatsApp
+            </a>
           </div>
         </div>
+
+        {/* Full-Width About Aqua Care Section */}
+        <div className="rounded-2xl bg-white/95 backdrop-blur-xs border border-sky-200/70 shadow-[0_14px_34px_-12px_rgba(14,165,233,0.28)] p-6 sm:p-8 space-y-6">
+          <AboutIntroSplit companyName={companyDisplayName} heading="About Aqua Care" />
+          <AboutStatsGrid brandCount={brandCount} surface="tint" />
+        </div>
+
+        {children}
       </div>
-    </div>
+    </section>
   );
 }

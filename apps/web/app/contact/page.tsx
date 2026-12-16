@@ -1,8 +1,11 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import type { Metadata } from "next";
+import { prisma } from "@aquacare/db";
 import { StorefrontShell } from "@/components/storefront-shell";
 import { ContentPageSkeleton } from "@/components/page-skeletons";
 import { ContactClient } from "@/components/contact-client";
+import { AboutContent } from "@/components/about-content";
 import { getSiteSettingsMap } from "@/lib/catalog";
 
 export const metadata: Metadata = {
@@ -12,8 +15,21 @@ export const metadata: Metadata = {
 };
 
 async function ContactContent() {
-  const settings = await getSiteSettingsMap();
-  return <ContactClient company={settings.company} />;
+  await connection();
+  const [brands, settings] = await Promise.all([
+    prisma.brand.findMany({
+      where: { isActive: true },
+      orderBy: [{ displayOrder: "asc" }, { name: "asc" }],
+      select: { id: true, name: true, slug: true },
+    }),
+    getSiteSettingsMap(),
+  ]);
+
+  return (
+    <ContactClient company={settings.company} brandCount={brands.length}>
+      <AboutContent company={settings.company} brands={brands} embedded />
+    </ContactClient>
+  );
 }
 
 export default function ContactPage() {

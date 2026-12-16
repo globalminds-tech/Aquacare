@@ -3,11 +3,11 @@
 import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Check, Eye, Heart } from "lucide-react";
+import { Check, Eye, Heart, ShoppingCart } from "lucide-react";
 import { formatINR, formatViewCount } from "@aquacare/ui/lib/format";
 import { Badge } from "@aquacare/ui/components/ui/badge";
-import { Button } from "@aquacare/ui/components/ui/button";
 import { useStorefront } from "@/components/storefront-context";
+import { ProductWhatsAppButton } from "@/components/product-whatsapp-button";
 import type { EnrichedProduct } from "@/lib/catalog";
 
 type BatchListener = (visible: boolean, delayMs: number) => void;
@@ -279,27 +279,26 @@ export function ProductCard({
           </p>
         )}
 
-        <div className={`flex items-center gap-1.5 sm:gap-2 ${layout === "list" ? "pt-1" : "mt-auto pt-1"}`}>
-          <Button
-            type="button"
+        <div className={`flex items-center gap-1 sm:gap-1.5 ${layout === "list" ? "pt-1" : "mt-auto pt-1"}`}>
+          <ProductWhatsAppButton
+            product={product}
             size="sm"
-            variant={added ? "secondary" : "default"}
+            className={layout === "list" ? "px-4" : "flex-1 min-w-0"}
+          />
+          <button
+            type="button"
             onClick={onAdd}
             disabled={outOfStock || adding}
-            className={layout === "list" ? "flex-1 sm:flex-none sm:w-auto rounded-full px-5" : "flex-1 min-w-0 rounded-full"}
+            aria-label={outOfStock ? "Out of Stock" : added ? "Added to cart" : "Add to Cart"}
+            title={outOfStock ? "Out of Stock" : added ? "Added to cart" : "Add to Cart"}
+            className="shrink-0 rounded-full border border-border bg-white hover:bg-secondary/70 disabled:opacity-50 disabled:cursor-not-allowed size-8 sm:size-9 flex items-center justify-center shadow-2xs transition-colors"
           >
-            {outOfStock ? (
-              "Out of Stock"
-            ) : added ? (
-              <>
-                <Check className="size-3.5" /> Added
-              </>
-            ) : adding ? (
-              "Adding..."
+            {added ? (
+              <Check className="size-4 text-success" />
             ) : (
-              "Add to Cart"
+              <ShoppingCart className={`size-4 text-foreground/80 ${adding ? "animate-pulse" : ""}`} />
             )}
-          </Button>
+          </button>
           <button
             type="button"
             onClick={(e) => {

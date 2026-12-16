@@ -79,7 +79,23 @@ export function ProductsManager({
   const [statusFilter, setStatusFilter] = React.useState("");
   const [sortBy, setSortBy] = React.useState<"newest" | "price" | "views">("newest");
   const [page, setPage] = React.useState(1);
+  const catalogTopRef = React.useRef<HTMLDivElement | null>(null);
+  const isFirstPageRender = React.useRef(true);
   const [selectedIds, setSelectedIds] = React.useState<string[]>([]);
+
+  React.useEffect(() => {
+    if (isFirstPageRender.current) {
+      isFirstPageRender.current = false;
+      return;
+    }
+    const frame = requestAnimationFrame(() => {
+      window.scrollTo({ top: 0, behavior: "instant" });
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+      catalogTopRef.current?.scrollIntoView({ behavior: "instant", block: "start" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [page]);
 
   const [editorOpen, setEditorOpen] = React.useState(false);
   const [viewingProduct, setViewingProduct] = React.useState<AdminProduct | null>(null);
@@ -721,6 +737,7 @@ export function ProductsManager({
       )}
 
       {/* List & Filters */}
+      <div ref={catalogTopRef} className="scroll-mt-20" />
       <Card>
         <CardContent className="p-4 space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
@@ -887,10 +904,20 @@ export function ProductsManager({
               Page {page} of {totalPages} ({filtered.length} products)
             </span>
             <div className="flex gap-2">
-              <Button size="xs" variant="outline" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+              <Button
+                size="xs"
+                variant="outline"
+                disabled={page <= 1}
+                onClick={() => setPage((p) => p - 1)}
+              >
                 Prev
               </Button>
-              <Button size="xs" variant="outline" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
+              <Button
+                size="xs"
+                variant="outline"
+                disabled={page >= totalPages}
+                onClick={() => setPage((p) => p + 1)}
+              >
                 Next
               </Button>
             </div>
