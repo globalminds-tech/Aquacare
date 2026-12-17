@@ -77,9 +77,9 @@ export function ExpertGuidanceSection({
     void videoRef.current.play().catch(() => {});
   }, [isNearViewport]);
 
-  const phonePrimary = company.phonePrimary?.trim() || "+91-7810002366";
+  const phonePrimary = company.phonePrimary?.trim() || "+91-6383321623";
   const whatsappRaw = company.whatsapp?.trim() || phonePrimary;
-  const digits = whatsappRaw.replace(/\D/g, "") || "917810002366";
+  const digits = whatsappRaw.replace(/\D/g, "") || "916383321623";
   const websiteLabel = company.brandName?.trim() || "AquaCareShop.com";
   const companyName = company.name?.trim() || "Aqua Care Hi-Tech Systems";
 

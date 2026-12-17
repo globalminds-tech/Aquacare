@@ -41,7 +41,7 @@ export async function GET(
     { x: 42, y, size: 9, font, color: muted }
   );
   y -= 14;
-  page.drawText("Phone: +91-7810002366 | Email: aquacarehs@gmail.com", {
+  page.drawText("Phone: +91-6383321623 | Email: aquacarehs@gmail.com", {
     x: 42,
     y,
     size: 9,

@@ -253,15 +253,15 @@ export function ContactClient({
               <p className="flex items-center gap-2.5">
                 <Phone className="size-4 text-primary shrink-0" />
                 <a
-                  href={`tel:${company.phonePrimary || "+917810002366"}`}
+                  href={`tel:${company.phonePrimary || "+916383321623"}`}
                   className="font-bold text-foreground hover:text-primary hover:underline transition-colors"
                 >
-                  {company.phonePrimary || "+91-7810002366"}
+                  {company.phonePrimary || "+91-6383321623"}
                 </a>
               </p>
             </div>
             <a
-              href={`https://wa.me/${company.whatsapp || "917810002366"}`}
+              href={`https://wa.me/${company.whatsapp || "916383321623"}`}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center justify-center gap-2 w-full rounded-full bg-success hover:bg-[#258220] text-white font-bold h-10 text-sm shadow-sm transition-colors"

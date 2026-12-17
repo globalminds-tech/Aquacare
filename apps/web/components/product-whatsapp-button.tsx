@@ -4,7 +4,7 @@ import * as React from "react";
 import { formatINR } from "@aquacare/ui/lib/format";
 import type { EnrichedProduct } from "@/lib/catalog";
 
-const WHATSAPP_NUMBER = "917810002366";
+const WHATSAPP_NUMBER = "916383321623";
 
 export function buildWhatsAppUrl(message: string, brand?: string): string {
   const isFromGoogleAds =

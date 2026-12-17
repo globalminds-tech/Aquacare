@@ -209,7 +209,7 @@ export async function PATCH(
     const companyVal = (companySetting?.value || {}) as Record<string, string>;
     await sendOrderStatusEmail(result.updated, result.statusChangedTo, {
       note: result.emailNote,
-      supportPhone: companyVal.phonePrimary || "+91-7810002366",
+      supportPhone: companyVal.phonePrimary || "+91-6383321623",
     });
   }
 

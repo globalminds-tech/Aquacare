@@ -3,7 +3,7 @@
 import { PhoneCall } from "lucide-react";
 import { buildWhatsAppUrl, WhatsAppIcon } from "@/components/product-whatsapp-button";
 
-const PHONE_NUMBER = "+917810002366";
+const PHONE_NUMBER = "+916383321623";
 const DEFAULT_WHATSAPP_MESSAGE =
   "Hi AquaCare! I would like to know more about your water purifiers and services.";
 const DEFAULT_WHATSAPP_URL = buildWhatsAppUrl(DEFAULT_WHATSAPP_MESSAGE, "Web");

@@ -62,7 +62,7 @@ export async function AboutContent({
     /\bSystems\b/gi,
     "System"
   );
-  const phone = company?.phonePrimary || "+91 7810002366";
+  const phone = company?.phonePrimary || "+91 6383321623";
   const email = company?.email || "aquacarehs@gmail.com";
   const locationLabel = company?.address || "Head Office – Adambakkam, Chennai";
 
