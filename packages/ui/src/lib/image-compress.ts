@@ -7,7 +7,7 @@ export type ImageCompressOptions = {
 const DEFAULT_MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
 const FOLDER_DEFAULTS: Record<string, { maxDimension: number; quality: number }> = {
-  banners: { maxDimension: 2048, quality: 0.9 },
+  banners: { maxDimension: 3840, quality: 0.96 },
   products: { maxDimension: 1600, quality: 0.88 },
   categories: { maxDimension: 1000, quality: 0.88 },
   brands: { maxDimension: 800, quality: 0.9 },

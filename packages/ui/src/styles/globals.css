@@ -269,13 +269,13 @@
 .aqua-marquee-track {
   display: flex;
   width: max-content;
-  animation: aqua-marquee-scroll 34s linear infinite;
+  animation: aqua-marquee-scroll 65s linear infinite;
 }
 
 .aqua-marquee-track-slow {
   display: flex;
   width: max-content;
-  animation: aqua-marquee-scroll 140s linear infinite;
+  animation: aqua-marquee-scroll 320s linear infinite;
 }
 
 .aqua-marquee-container:hover .aqua-marquee-track,

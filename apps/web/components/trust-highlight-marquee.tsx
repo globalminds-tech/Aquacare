@@ -12,7 +12,7 @@ type ReviewSnippet = {
 
 const TOP_TICKER_ITEMS = [
   "4 Lakhs+ Happy Customers",
-  "3 Branches Across Chennai",
+  "4 Branches Across Chennai",
   "20+ Years Experience",
   "130+ Purifier Models",
   "Genuine Products Only",
@@ -50,7 +50,7 @@ const FALLBACK_REVIEWS: ReviewSnippet[] = [
 
 const HIGHLIGHT_CARDS = [
   { icon: Users, label: "4 Lakhs+ Customers" },
-  { icon: MapPin, label: "3 Branches" },
+  { icon: MapPin, label: "4 Branches" },
   { icon: Award, label: "20+ Years Experience" },
   { icon: Layers, label: "130+ Purifier Models" },
   { icon: ShieldCheck, label: "Genuine Products Only" },
@@ -142,11 +142,11 @@ export function TrustHighlightMarquee({ reviews }: { reviews: ReviewSnippet[] })
                 d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
               />
             </svg>
-            <span className="text-xl sm:text-2xl font-extrabold leading-none">4.8</span>
+            <span className="text-xl sm:text-2xl font-extrabold leading-none">4.9</span>
             <span className="h-7 w-px bg-white/25" />
             <div className="leading-tight">
               <p className="text-[11px] font-bold whitespace-nowrap">Google Reviews</p>
-              <div className="flex items-center gap-0.5 mt-0.5" role="img" aria-label="4.8 out of 5 stars">
+              <div className="flex items-center gap-0.5 mt-0.5" role="img" aria-label="4.9 out of 5 stars">
                 {[1, 2, 3, 4, 5].map((starIdx) => (
                   <Star
                     key={starIdx}
