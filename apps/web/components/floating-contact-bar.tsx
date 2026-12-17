@@ -1,12 +1,12 @@
 "use client";
 
 import { PhoneCall } from "lucide-react";
-import { WhatsAppIcon } from "@/components/product-whatsapp-button";
+import { buildWhatsAppUrl, WhatsAppIcon } from "@/components/product-whatsapp-button";
 
 const PHONE_NUMBER = "+917810002366";
-const DEFAULT_WHATSAPP_URL =
-  "https://wa.me/917810002366?text=" +
-  encodeURIComponent("Hi AquaCare! I would like to know more about your water purifiers and services.");
+const DEFAULT_WHATSAPP_MESSAGE =
+  "Hi AquaCare! I would like to know more about your water purifiers and services.";
+const DEFAULT_WHATSAPP_URL = buildWhatsAppUrl(DEFAULT_WHATSAPP_MESSAGE, "Web");
 
 export function FloatingContactBar() {
   return (
@@ -18,6 +18,10 @@ export function FloatingContactBar() {
         href={DEFAULT_WHATSAPP_URL}
         target="_blank"
         rel="noopener noreferrer"
+        onClick={(e) => {
+          e.preventDefault();
+          window.open(buildWhatsAppUrl(DEFAULT_WHATSAPP_MESSAGE, "Web"), "_blank", "noopener,noreferrer");
+        }}
         aria-label="Chat on WhatsApp"
         className="group inline-flex items-center justify-center rounded-full bg-[#25D366] hover:bg-[#1ebe5d] h-12 min-w-12 px-3 hover:px-4 sm:hover:px-4.5 text-sm font-semibold text-white shadow-lg transition-all duration-200 hover:-translate-y-0.5"
       >

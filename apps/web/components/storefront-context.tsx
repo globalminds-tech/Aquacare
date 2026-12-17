@@ -75,6 +75,10 @@ export function StorefrontProvider({ children }: { children: React.ReactNode }) 
   }, [applyCartData]);
 
   React.useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("gclid")) {
+      sessionStorage.setItem("fromGoogleAds", "1");
+    }
     fetch("/api/cart", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
