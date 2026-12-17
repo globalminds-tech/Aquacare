@@ -123,7 +123,7 @@ async function HomeContent() {
                 href="/shop?sort=popularity"
                 className="inline-flex items-center gap-1 rounded-full border border-border bg-white px-4 py-1.5 text-xs font-bold text-primary hover:bg-primary hover:text-white transition-colors"
               >
-                View All Products <ArrowRight className="size-3.5" />
+                View All <ArrowRight className="size-3.5" />
               </Link>
             </div>
 
@@ -158,41 +158,41 @@ async function HomeContent() {
             </div>
 
             <div className="flex flex-wrap justify-center gap-3 sm:gap-4 max-w-[92%] sm:max-w-none mx-auto">
-          {categories.map((cat) => {
-            const imgSrc = cat.imageUrl || categoryFallbackImg.get(cat.id);
+              {categories.map((cat) => {
+                const imgSrc = cat.imageUrl || categoryFallbackImg.get(cat.id);
 
-            return (
-              <Link
-                key={cat.id}
-                href={`/shop?category=${cat.slug}`}
-                className="category-glass-card group w-[calc((100%-0.75rem)/2)] sm:w-[calc((100%-2rem)/3)] md:w-[calc((100%-3rem)/4)] lg:w-[calc((100%-5rem)/6)] rounded-xl sm:rounded-2xl overflow-hidden flex flex-col items-center text-center transition-all duration-200 hover:-translate-y-0.5"
-              >
-                <div className="relative aspect-[5/4] sm:aspect-square w-full bg-[#F8FBFF]/80 border-b border-sky-200/45 flex items-center justify-center overflow-hidden">
-                  {imgSrc ? (
-                    <Image
-                      src={imgSrc}
-                      alt=""
-                      fill
-                      sizes="(max-width: 640px) 46vw, (max-width: 768px) 33vw, (max-width: 1024px) 25vw, 17vw"
-                      unoptimized={imgSrc.startsWith("data:") || imgSrc.endsWith(".svg")}
-                      className="object-cover transition-transform duration-300 group-hover:scale-105"
-                    />
-                  ) : (
-                    <span className="font-bold text-xs text-primary px-3 text-center">
-                      {cat.name}
-                    </span>
-                  )}
-                </div>
+                return (
+                  <Link
+                    key={cat.id}
+                    href={`/shop?category=${cat.slug}`}
+                    className="category-glass-card group w-[calc((100%-0.75rem)/2)] sm:w-[calc((100%-2rem)/3)] md:w-[calc((100%-3rem)/4)] lg:w-[calc((100%-5rem)/6)] rounded-xl sm:rounded-2xl overflow-hidden flex flex-col items-center text-center transition-all duration-200 hover:-translate-y-0.5"
+                  >
+                    <div className="relative aspect-[5/4] sm:aspect-square w-full bg-[#F8FBFF]/80 border-b border-sky-200/45 flex items-center justify-center overflow-hidden">
+                      {imgSrc ? (
+                        <Image
+                          src={imgSrc}
+                          alt=""
+                          fill
+                          sizes="(max-width: 640px) 46vw, (max-width: 768px) 33vw, (max-width: 1024px) 25vw, 17vw"
+                          unoptimized={imgSrc.startsWith("data:") || imgSrc.endsWith(".svg")}
+                          className="object-cover transition-transform duration-300 group-hover:scale-105"
+                        />
+                      ) : (
+                        <span className="font-bold text-xs text-primary px-3 text-center">
+                          {cat.name}
+                        </span>
+                      )}
+                    </div>
 
-                <div className="px-2.5 py-2 sm:px-3.5 sm:py-3 w-full flex-1 flex items-center justify-center">
-                  <p className="text-[11px] sm:text-sm font-bold text-foreground leading-snug line-clamp-2 group-hover:text-primary transition-colors w-full">
-                    {cat.name}
-                  </p>
-                </div>
-              </Link>
-            );
-          })}
-        </div>
+                    <div className="px-2.5 py-2 sm:px-3.5 sm:py-3 w-full flex-1 flex items-center justify-center">
+                      <p className="text-[11px] sm:text-sm font-bold text-foreground leading-snug line-clamp-2 group-hover:text-primary transition-colors w-full">
+                        {cat.name}
+                      </p>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
 
             <div className="text-center mt-6">
               <Link
