@@ -51,7 +51,7 @@ export function SiteFooter({
   year?: number;
 }) {
   const email = company?.email?.trim() || "aquacarehs@gmail.com";
-  const phoneDisplay = company?.phonePrimary?.trim() || "+91-7810002366";
+  const phoneDisplay = company?.phonePrimary?.trim() || "+91-6383321623";
   const whatsappRaw = (company?.whatsapp?.trim() || phoneDisplay).replace(/\D/g, "");
   const whatsappUrl = whatsappRaw ? `https://wa.me/${whatsappRaw}` : `tel:${phoneDisplay}`;
   const address =

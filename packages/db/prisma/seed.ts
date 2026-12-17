@@ -31,7 +31,7 @@ async function main() {
     create: {
       name: "Aquacare Admin",
       email: "admin@aquacareshop.com",
-      phone: "+91-7810002366",
+      phone: "+91-6383321623",
       passwordHash: hashPassword("Admin@123"),
       role: UserRole.ADMIN,
       emailVerifiedAt: new Date(),
@@ -895,7 +895,7 @@ async function main() {
     {
       slug: "warranty-policy",
       title: "Warranty & Service Policy",
-      content: `Every water purifier sold on AquaCareShop.com carries an official 1-year to 2-year manufacturer comprehensive warranty (plus extended RO membrane coverage on select models) backed by a valid GST tax invoice.\n\nNeed periodic filter change or AMC support? Reach our service desk at +91-7810002366 or aquacarehs@gmail.com.`,
+      content: `Every water purifier sold on AquaCareShop.com carries an official 1-year to 2-year manufacturer comprehensive warranty (plus extended RO membrane coverage on select models) backed by a valid GST tax invoice.\n\nNeed periodic filter change or AMC support? Reach our service desk at +91-6383321623 or aquacarehs@gmail.com.`,
     },
     {
       slug: "privacy-policy",
@@ -989,9 +989,9 @@ async function main() {
         brandName: "AquaCareShop.com",
         tagline: "Pure Water. Smarter Living.",
         address: "15A, Shasthir Nagar Main Road, Near Kakkan Bridge, Adambakkam, Chennai, Tamil Nadu - 600088, India",
-        phonePrimary: "+91-7810002366",
+        phonePrimary: "+91-6383321623",
         phoneSecondary: "+91-6383321623",
-        whatsapp: "917810002366",
+        whatsapp: "916383321623",
         email: "aquacarehs@gmail.com",
         instagramUrl: "https://www.instagram.com/aqua_care_shop?fqnt=Zjg5MmJqOGdsOGw4",
         facebookUrl: "https://www.facebook.com/share/1EDCEAt3QD/?mibextid=wwXIfr",

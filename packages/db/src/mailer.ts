@@ -433,7 +433,7 @@ export async function sendOrderStatusEmail(
 
   const addr = (order.shippingAddress || {}) as Record<string, string>;
   const customerName = addr.fullName || order.user?.name || "Customer";
-  const supportPhone = options?.supportPhone?.trim() || "+91-7810002366";
+  const supportPhone = options?.supportPhone?.trim() || "+91-6383321623";
 
   const statusMeta: Record<
     string,

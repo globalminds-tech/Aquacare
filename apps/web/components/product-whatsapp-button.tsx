@@ -4,7 +4,14 @@ import * as React from "react";
 import { formatINR } from "@aquacare/ui/lib/format";
 import type { EnrichedProduct } from "@/lib/catalog";
 
-const WHATSAPP_NUMBER = "917810002366";
+const WHATSAPP_NUMBER = "916383321623";
+
+export function buildWhatsAppUrl(message: string, brand?: string): string {
+  const isFromGoogleAds =
+    typeof window !== "undefined" && Boolean(sessionStorage.getItem("fromGoogleAds"));
+  const tag = isFromGoogleAds ? ` (G-${brand?.trim() || "Web"})` : "";
+  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message + tag)}`;
+}
 
 export function buildProductWhatsAppUrl(product: EnrichedProduct, origin = "https://aquacareshop.com"): string {
   const priceLine =
@@ -20,7 +27,7 @@ export function buildProductWhatsAppUrl(product: EnrichedProduct, origin = "http
     `Link: ${origin}/products/${product.slug}`,
   ].filter(Boolean);
 
-  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join("\n"))}`;
+  return buildWhatsAppUrl(lines.join("\n"), product.brand?.name);
 }
 
 export function WhatsAppIcon({ className = "size-3.5" }: { className?: string }) {
