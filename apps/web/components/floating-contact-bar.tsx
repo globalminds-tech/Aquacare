@@ -12,17 +12,17 @@ export function FloatingContactBar() {
   return (
     <div
       aria-label="Quick contact options"
-      className="fixed bottom-16 md:bottom-5 right-3 sm:right-5 z-40 flex flex-col items-end gap-2"
+      className="fixed bottom-16 md:bottom-5 right-3 sm:right-5 z-40 flex flex-col items-end gap-2.5"
     >
       <a
         href={DEFAULT_WHATSAPP_URL}
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Chat on WhatsApp"
-        className="group inline-flex items-center justify-center rounded-full bg-[#25D366] hover:bg-[#1ebe5d] h-10 min-w-10 sm:h-11 sm:min-w-11 px-2.5 sm:px-3 hover:px-4 text-xs sm:text-sm font-semibold text-white shadow-lg transition-all duration-200 hover:-translate-y-0.5"
+        className="group inline-flex items-center justify-center rounded-full bg-[#25D366] hover:bg-[#1ebe5d] h-12 min-w-12 px-3 hover:px-4 sm:hover:px-4.5 text-sm font-semibold text-white shadow-lg transition-all duration-200 hover:-translate-y-0.5"
       >
-        <WhatsAppIcon className="size-4 sm:size-5 shrink-0" />
-        <span className="max-w-0 opacity-0 overflow-hidden whitespace-nowrap transition-all duration-200 group-hover:max-w-[110px] group-hover:opacity-100 group-hover:ml-1.5 group-focus-visible:max-w-[110px] group-focus-visible:opacity-100 group-focus-visible:ml-1.5">
+        <WhatsAppIcon className="size-6 shrink-0" />
+        <span className="max-w-0 opacity-0 overflow-hidden whitespace-nowrap transition-all duration-200 group-hover:max-w-[120px] group-hover:opacity-100 group-hover:ml-2 group-focus-visible:max-w-[120px] group-focus-visible:opacity-100 group-focus-visible:ml-2">
           WhatsApp
         </span>
       </a>
@@ -30,10 +30,10 @@ export function FloatingContactBar() {
       <a
         href={`tel:${PHONE_NUMBER}`}
         aria-label="Call AquaCare"
-        className="group inline-flex items-center justify-center rounded-full border border-primary/20 bg-white/95 backdrop-blur-xs h-10 min-w-10 sm:h-11 sm:min-w-11 px-2.5 sm:px-3 hover:px-4 text-xs sm:text-sm font-semibold text-primary shadow-lg transition-all duration-200 hover:-translate-y-0.5 hover:bg-secondary"
+        className="group inline-flex items-center justify-center rounded-full border border-primary/20 bg-white/95 backdrop-blur-xs h-12 min-w-12 px-3 hover:px-4 sm:hover:px-4.5 text-sm font-semibold text-primary shadow-lg transition-all duration-200 hover:-translate-y-0.5 hover:bg-secondary"
       >
-        <PhoneCall className="size-4 sm:size-5 shrink-0" />
-        <span className="max-w-0 opacity-0 overflow-hidden whitespace-nowrap transition-all duration-200 group-hover:max-w-[110px] group-hover:opacity-100 group-hover:ml-1.5 group-focus-visible:max-w-[110px] group-focus-visible:opacity-100 group-focus-visible:ml-1.5">
+        <PhoneCall className="size-6 shrink-0" />
+        <span className="max-w-0 opacity-0 overflow-hidden whitespace-nowrap transition-all duration-200 group-hover:max-w-[120px] group-hover:opacity-100 group-hover:ml-2 group-focus-visible:max-w-[120px] group-focus-visible:opacity-100 group-focus-visible:ml-2">
           Contact Us
         </span>
       </a>
