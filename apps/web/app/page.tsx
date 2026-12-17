@@ -121,7 +121,7 @@ async function HomeContent() {
               </h2>
               <Link
                 href="/shop?sort=popularity"
-                className="inline-flex items-center gap-1 rounded-full border border-border bg-white px-4 py-1.5 text-xs font-bold text-primary hover:bg-primary hover:text-white transition-colors"
+                className="shrink-0 whitespace-nowrap inline-flex items-center gap-1 rounded-full border border-border bg-white px-3.5 sm:px-4 py-1.5 text-xs font-bold text-primary hover:bg-primary hover:text-white transition-colors"
               >
                 View All <ArrowRight className="size-3.5" />
               </Link>
