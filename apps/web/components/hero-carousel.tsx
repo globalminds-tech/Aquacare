@@ -127,6 +127,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
                 alt={active.title}
                 fill
                 sizes="100vw"
+                quality={95}
                 loading="eager"
                 fetchPriority={idx === 0 ? "high" : "auto"}
                 unoptimized={active.imageUrl.startsWith("data:") || active.imageUrl.endsWith(".svg")}

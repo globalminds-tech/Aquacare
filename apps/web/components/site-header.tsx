@@ -35,20 +35,34 @@ type SearchResult = {
   categories: Array<{ name: string; slug: string }>;
 };
 
-function InstagramIcon({ className = "size-4" }: { className?: string }) {
+function InstagramIcon({ className = "size-4.5" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
-      <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
-      <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
-      <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+      <defs>
+        <radialGradient id="ig-header-grad" cx="30%" cy="107%" r="150%">
+          <stop offset="0%" stopColor="#fdf497" />
+          <stop offset="5%" stopColor="#fdf497" />
+          <stop offset="45%" stopColor="#fd5949" />
+          <stop offset="60%" stopColor="#d6249f" />
+          <stop offset="90%" stopColor="#285AEB" />
+        </radialGradient>
+      </defs>
+      <rect width="22" height="22" x="1" y="1" rx="6" fill="url(#ig-header-grad)" />
+      <rect width="12.5" height="12.5" x="5.75" y="5.75" rx="3.5" fill="none" stroke="#fff" strokeWidth="1.75" />
+      <circle cx="12" cy="12" r="3.1" fill="none" stroke="#fff" strokeWidth="1.75" />
+      <circle cx="15.8" cy="8.2" r="1.05" fill="#fff" />
     </svg>
   );
 }
 
-function FacebookIcon({ className = "size-4" }: { className?: string }) {
+function FacebookIcon({ className = "size-4.5" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
-      <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+      <circle cx="12" cy="12" r="11" fill="#0866FF" />
+      <path
+        fill="#fff"
+        d="M15.12 15.42l.49-3.17h-3.04v-2.06c0-.87.43-1.71 1.79-1.71h1.38V5.78s-1.25-.21-2.45-.21c-2.5 0-4.13 1.51-4.13 4.26v2.42H6.38v3.17h2.78v7.67a11.1 11.1 0 0 0 3.41 0v-7.67h2.55z"
+      />
     </svg>
   );
 }
@@ -97,7 +111,7 @@ function ActiveDesktopNav() {
 const ANNOUNCEMENT_SLIDES = [
   { text: "4 Lakhs+ People Trusted AquaCare", ctaLabel: "Shop Now", ctaHref: "/shop" },
   { text: "Free Delivery & Installation on Water Purifiers", ctaLabel: "Explore Products", ctaHref: "/shop" },
-  { text: "20+ Years Experience · 3 Branches Across Chennai", ctaLabel: "Contact Us", ctaHref: "/contact" },
+  { text: "20+ Years Experience · 4 Branches Across Chennai", ctaLabel: "Contact Us", ctaHref: "/contact" },
   { text: "Save Big on RO, UV & Alkaline Flash Deals", ctaLabel: "View Offers", ctaHref: "/offers" },
 ];
 
@@ -328,9 +342,9 @@ export function SiteHeader({
                 rel="noreferrer"
                 aria-label="AquaCare on Instagram"
                 title="Instagram"
-                className="inline-flex size-8 items-center justify-center rounded-full border border-sky-200/80 bg-white/90 text-[#E1306C] hover:border-[#E1306C]/40 hover:bg-white transition-colors shadow-2xs"
+                className="inline-flex size-7 items-center justify-center transition-transform hover:scale-110"
               >
-                <InstagramIcon />
+                <InstagramIcon className="size-5.5" />
               </a>
               <a
                 href={facebookUrl}
@@ -338,9 +352,9 @@ export function SiteHeader({
                 rel="noreferrer"
                 aria-label="AquaCare on Facebook"
                 title="Facebook"
-                className="inline-flex size-8 items-center justify-center rounded-full border border-sky-200/80 bg-white/90 text-[#1877F2] hover:border-[#1877F2]/40 hover:bg-white transition-colors shadow-2xs"
+                className="inline-flex size-7 items-center justify-center transition-transform hover:scale-110"
               >
-                <FacebookIcon />
+                <FacebookIcon className="size-5.5" />
               </a>
             </div>
 

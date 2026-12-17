@@ -4,12 +4,11 @@ import * as React from "react";
 import { Crop, UploadCloud, X } from "lucide-react";
 import { Input } from "@aquacare/ui/components/ui/input";
 import { Button } from "@aquacare/ui/components/ui/button";
-import { compressImageForUpload } from "@aquacare/ui/lib/image-compress";
 
 const TARGET_WIDTH = 1903;
 const TARGET_HEIGHT = 595;
 const TARGET_RATIO = TARGET_WIDTH / TARGET_HEIGHT;
-const MAX_BANNER_BYTES = 5 * 1024 * 1024;
+const MAX_BANNER_BYTES = 10 * 1024 * 1024;
 const MAX_VIDEO_BYTES = 20 * 1024 * 1024;
 
 type CropState = {
@@ -81,7 +80,7 @@ export function BannerUploader({
     const isVideo = file.type.startsWith("video/");
     const limit = isVideo ? MAX_VIDEO_BYTES : MAX_BANNER_BYTES;
     if (file.size > limit) {
-      setError(isVideo ? "Video exceeds 20MB limit" : "Banner file exceeds 5MB limit");
+      setError(isVideo ? "Video exceeds 20MB limit" : "Banner file exceeds 10MB limit");
       return false;
     }
     setUploading(true);
@@ -152,47 +151,46 @@ export function BannerUploader({
 
     try {
       const { sx, sy, cropW, cropH } = computeCropRect(crop);
-      const canvas = document.createElement("canvas");
-      canvas.width = TARGET_WIDTH;
-      canvas.height = TARGET_HEIGHT;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) {
-        setError("Canvas crop is not supported in this browser.");
-        setUploading(false);
-        return;
+      const useHiDpi = cropW >= TARGET_WIDTH * 1.5 && cropH >= TARGET_HEIGHT * 1.5;
+      const outW = useHiDpi ? TARGET_WIDTH * 2 : TARGET_WIDTH;
+      const outH = useHiDpi ? TARGET_HEIGHT * 2 : TARGET_HEIGHT;
+
+      const renderCropped = async (w: number, h: number) => {
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return null;
+
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(imgRef.current!, sx, sy, cropW, cropH, 0, 0, w, h);
+
+        let mime = "image/png";
+        let ext = "png";
+        let blob = await canvasToBlob(canvas, mime);
+        if (blob && blob.size > MAX_BANNER_BYTES) {
+          mime = "image/webp";
+          ext = "webp";
+          blob = await canvasToBlob(canvas, mime, 0.98);
+        }
+        return blob ? { blob, mime, ext } : null;
+      };
+
+      let result = await renderCropped(outW, outH);
+      if (result && useHiDpi && result.blob.size > MAX_BANNER_BYTES) {
+        result = await renderCropped(TARGET_WIDTH, TARGET_HEIGHT);
       }
 
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = "high";
-      ctx.drawImage(
-        imgRef.current,
-        sx,
-        sy,
-        cropW,
-        cropH,
-        0,
-        0,
-        TARGET_WIDTH,
-        TARGET_HEIGHT
-      );
-
-      let mime = "image/webp";
-      let ext = "webp";
-      let blob = await canvasToBlob(canvas, mime, 0.9);
-      if (!blob || blob.type !== "image/webp") {
-        mime = "image/png";
-        ext = "png";
-        blob = await canvasToBlob(canvas, mime);
-      }
-      if (!blob) {
+      if (!result) {
         setError("Failed to export cropped banner.");
         setUploading(false);
         return;
       }
 
       const baseName = crop.file.name.replace(/\.[^.]+$/, "") || "hero-banner";
-      const croppedFile = new File([blob], `${baseName}-1903x595.${ext}`, {
-        type: mime,
+      const croppedFile = new File([result.blob], `${baseName}-${outW}x${outH}.${result.ext}`, {
+        type: result.mime,
       });
 
       const ok = await uploadFileToR2(croppedFile);
@@ -208,9 +206,7 @@ export function BannerUploader({
 
   async function handleUploadOriginal() {
     if (!crop) return;
-    setUploading(true);
-    const compressed = await compressImageForUpload(crop.file, "banners");
-    const ok = await uploadFileToR2(compressed);
+    const ok = await uploadFileToR2(crop.file);
     if (ok) setCrop(null);
   }
 
