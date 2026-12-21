@@ -162,7 +162,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
               type="button"
               onClick={prev}
               aria-label="Previous banner"
-              className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 z-30 rounded-full bg-white/95 size-9 sm:size-10 flex items-center justify-center shadow-[0_4px_14px_rgba(1,18,126,0.2)] border border-[#0A12A1]/20 text-[#0A12A1] hover:bg-[#0A12A1] hover:text-white transition-all hover:scale-105"
+              className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 z-30 rounded-full bg-white/95 size-9 sm:size-10 hidden sm:flex items-center justify-center shadow-[0_4px_14px_rgba(1,18,126,0.2)] border border-[#0A12A1]/20 text-[#0A12A1] hover:bg-[#0A12A1] hover:text-white transition-all hover:scale-105"
             >
               <ChevronLeft className="size-4 sm:size-5" />
             </button>
@@ -170,7 +170,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
               type="button"
               onClick={next}
               aria-label="Next banner"
-              className="absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 z-30 rounded-full bg-white/95 size-9 sm:size-10 flex items-center justify-center shadow-[0_4px_14px_rgba(1,18,126,0.2)] border border-[#0A12A1]/20 text-[#0A12A1] hover:bg-[#0A12A1] hover:text-white transition-all hover:scale-105"
+              className="absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 z-30 rounded-full bg-white/95 size-9 sm:size-10 hidden sm:flex items-center justify-center shadow-[0_4px_14px_rgba(1,18,126,0.2)] border border-[#0A12A1]/20 text-[#0A12A1] hover:bg-[#0A12A1] hover:text-white transition-all hover:scale-105"
             >
               <ChevronRight className="size-4 sm:size-5" />
             </button>
