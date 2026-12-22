@@ -593,15 +593,32 @@ export function TestimonialsSection({ items }: { items: TestimonialItem[] }) {
         )}
       </div>
 
-      {/* Written Text Testimonials */}
-      {textReviews.length > 0 && (
-        <div ref={textReviewsRef} className="space-y-5 pt-2">
-          <h3
-            data-visible={textReviewsVisible}
-            className="dk-reveal-top text-xl sm:text-2xl font-extrabold tracking-tight"
+      {/* Written Text Testimonials & Google Business Profile Reviews */}
+      <div ref={textReviewsRef} className="space-y-5 pt-2">
+        <div
+          data-visible={textReviewsVisible}
+          className="dk-reveal-top flex flex-wrap items-center justify-between gap-3"
+        >
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h3 className="text-xl sm:text-2xl font-extrabold tracking-tight">
+              Google Reviews
+            </h3>
+            <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 px-3 py-1 text-xs font-bold text-amber-800">
+              <Star className="size-3.5 fill-amber-400 text-amber-400" />
+              4.9 on Google
+            </span>
+          </div>
+          <a
+            href="https://share.google/F8cDciO2gEjCBB9Q7"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-white px-4 py-1.5 text-xs font-bold text-primary hover:bg-primary hover:text-white transition-colors"
           >
-            Reviews
-          </h3>
+            View More Reviews on Google
+          </a>
+        </div>
+
+        {textReviews.length > 0 && (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {textReviews.map((t, tIdx) => (
               <div
@@ -628,8 +645,8 @@ export function TestimonialsSection({ items }: { items: TestimonialItem[] }) {
               </div>
             ))}
           </div>
-        </div>
-      )}
+        )}
+      </div>
       </div>
     </section>
   );

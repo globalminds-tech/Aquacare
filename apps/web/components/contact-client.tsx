@@ -272,6 +272,37 @@ export function ContactClient({
           </div>
         </div>
 
+        {/* Google Business Profile / Map Embed */}
+        <div className="rounded-2xl bg-white/95 backdrop-blur-xs border border-sky-200/70 shadow-[0_14px_34px_-12px_rgba(14,165,233,0.28)] p-5 sm:p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-extrabold text-foreground">Find Us on Google Maps</h2>
+              <p className="text-xs text-muted-foreground">
+                {company.address ||
+                  "15A, Shasthir Nagar Main Road, Near Kakkan Bridge, Adambakkam, Chennai, Tamil Nadu - 600088"}
+              </p>
+            </div>
+            <a
+              href="https://share.google/F8cDciO2gEjCBB9Q7"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-full bg-primary hover:bg-primary-hover px-4 py-2 text-xs font-bold text-white shadow-xs transition-colors"
+            >
+              <MapPin className="size-3.5" />
+              Open in Google Maps
+            </a>
+          </div>
+          <div className="overflow-hidden rounded-xl border border-sky-200/70 bg-secondary/30 h-64 sm:h-80 w-full">
+            <iframe
+              title="Aqua Care Hi-Tech Systems Google Map"
+              src="https://maps.google.com/maps?q=Aqua%20Care%20Hi-Tech%20Systems%2C%2015A%2C%20Shasthir%20Nagar%20Main%20Road%2C%20Adambakkam%2C%20Chennai%20600088&t=&z=16&ie=UTF8&iwloc=&output=embed"
+              className="h-full w-full border-0"
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+            />
+          </div>
+        </div>
+
         {/* Full-Width About Aqua Care Section */}
         <div className="rounded-2xl bg-white/95 backdrop-blur-xs border border-sky-200/70 shadow-[0_14px_34px_-12px_rgba(14,165,233,0.28)] p-6 sm:p-8 space-y-6">
           <AboutIntroSplit companyName={companyDisplayName} heading="About Aqua Care" />
