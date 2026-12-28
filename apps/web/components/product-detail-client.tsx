@@ -218,6 +218,20 @@ export function ProductDetailClient({
 
           {/* Price Block */}
           <div className="aqua-card p-5 space-y-3 bg-gradient-to-br from-white to-[#F2F8FF]">
+            {product.pricing.baseSellingPrice >= 8 && (
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 space-y-0.5">
+                <p className="text-xl sm:text-2xl font-extrabold tracking-tight text-foreground">
+                  Pay just <span className="text-emerald-700">₹500</span> now
+                </p>
+                <p className="text-xs sm:text-sm font-medium text-foreground">
+                  Balance in easy EMI:{" "}
+                  <span className="font-bold text-red-600">
+                    {formatINR(product.pricing.baseSellingPrice / 8)}/month
+                  </span>
+                </p>
+              </div>
+            )}
+
             <div className="flex flex-wrap items-baseline gap-3">
               <span className="text-3xl font-extrabold text-foreground">
                 {formatINR(product.pricing.effectivePrice)}
@@ -289,7 +303,11 @@ export function ProductDetailClient({
               {outOfStock ? "Out of Stock" : "Add to Cart"}
             </Button>
 
-            <ProductWhatsAppButton product={product} size="md" />
+            <ProductWhatsAppButton
+              product={product}
+              size="md"
+              className="flex-1 sm:flex-none h-11 px-4 text-sm"
+            />
 
             <Button
               type="button"
