@@ -35,10 +35,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <main className="flex-1 flex items-center justify-center min-h-screen px-6 text-center">
           <div className="space-y-2">
             <p className="text-xl sm:text-2xl font-medium tracking-tight text-neutral-900">
-              Deployment paused temporarily, free limit exceeded.
+              Monthly server usage &amp; compute hours limit exceeded.
             </p>
             <p className="text-sm sm:text-base text-neutral-600">
-              Please contact administration.
+              Please contact the administration.
             </p>
           </div>
         </main>
