@@ -28,8 +28,18 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${poppins.variable} ${poppins.className} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-background text-foreground">
-        {children}
+      <body className="min-h-full flex flex-col bg-white text-neutral-900">
+        {/* {children} */}
+        <main className="flex-1 flex items-center justify-center min-h-screen px-6 text-center">
+          <div className="space-y-2">
+            <p className="text-xl sm:text-2xl font-medium tracking-tight text-neutral-900">
+              Deployment paused temporarily, free limit exceeded.
+            </p>
+            <p className="text-sm sm:text-base text-neutral-600">
+              Please contact administration.
+            </p>
+          </div>
+        </main>
       </body>
     </html>
   );
