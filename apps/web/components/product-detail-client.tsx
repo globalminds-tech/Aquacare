@@ -19,6 +19,7 @@ import { Input } from "@aquacare/ui/components/ui/input";
 import { Textarea } from "@aquacare/ui/components/ui/textarea";
 import { useStorefront } from "@/components/storefront-context";
 import { ProductCard } from "@/components/product-card";
+import { ProductShareButton } from "@/components/product-share-button";
 import { ProductWhatsAppButton } from "@/components/product-whatsapp-button";
 import { CountdownTimer } from "@/components/countdown-timer";
 import type { EnrichedProduct } from "@/lib/catalog";
@@ -158,6 +159,13 @@ export function ProductDetailClient({
         <div className="lg:col-span-5">
           <div className="w-full max-w-[380px] sm:max-w-[400px] mx-auto space-y-3">
             <div className="relative w-full rounded-2xl border border-border/80 bg-white overflow-hidden shadow-xs">
+              <div className="absolute top-3 right-3 z-20">
+                <ProductShareButton
+                  productName={product.name}
+                  productSlug={product.slug}
+                  effectivePrice={product.pricing.effectivePrice}
+                />
+              </div>
               <img
                 src={images[activeImg]?.url}
                 alt={images[activeImg]?.altText || product.name}
