@@ -38,12 +38,6 @@ export function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // Temporarily pause deployment (remove this block to restore the site)
-  return new NextResponse(
-    `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Deployment Paused</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:system-ui,-apple-system,sans-serif;background:#fff;color:#171717;text-align:center;padding:24px}h1{font-size:1.35rem;font-weight:500;margin:0 0 8px}p{font-size:.95rem;color:#525252;margin:0}</style></head><body><main><h1>Monthly server usage &amp; compute hours limit exceeded.</h1><p>Please contact the administration.</p></main></body></html>`,
-    { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" } }
-  );
-
   const isAdminHost = isAdminRequestHost(request);
 
   if (!isAdminHost) {
